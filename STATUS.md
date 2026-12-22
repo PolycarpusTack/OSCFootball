@@ -3,7 +3,7 @@
 ## Where things stand
 
 - **`feature/A-cup` has the 2026-12-22 quality pass** (`3104ab5`, `15f1685`) **and the review's
-  fixes** (`dc714a7`; both below), **not pushed**. `main`, `origin/main` and `origin/feature/A-cup` are at `f60a37a`.
+  fixes** (`dc714a7`, `6afc64f`; both below), **not pushed**. `main`, `origin/main` and `origin/feature/A-cup` are at `f60a37a`.
 - **Feature work is paused** (your decision, 2026-10-26). Done:
   - EPICs A–G of the player backlog (`docs/gpm/backlog-player.md`): cup, saves, Team
     Instructions, league season, injuries, replays, Tactic Slots;
@@ -12,7 +12,7 @@
 - **Tests:** 47 tests in `game/tests/*_test.gd`. The last full run (2026-12-22, with those fixes)
   passed all 47, in about 6 minutes. Run at most 2 Godot instances at a time (more has OOM-killed
   desktop apps).
-- **Builds**, both from `dc714a7` (so without the cup and season fixes):
+- **Builds**, both from `6afc64f`:
   - `build/OSCF.x86_64` started cleanly;
   - `build/OSCF.exe` has the same code, but has never been run (no Windows or Wine here).
 
@@ -137,7 +137,7 @@ Paste this into a new session in `~/Claude/Games/OSCF`:
 ```
 Read STATUS.md in the repo root and pick up where we left off (2026-12-22: EPICs A–G, polish
 slices 1–2, a quality pass and a review of every screen done).
-1. Check git: feature/A-cup at dc714a7 or later, tree clean; has it been pushed or merged to main yet?
+1. Check git: feature/A-cup at 6afc64f or later, tree clean; has it been pushed or merged to main yet?
 2. If other Claude sessions are running (ListAgents), coordinate before touching the working
    tree. Leave ~/Claude/oscf-c9 alone.
 3. Ask me what I found playtesting the new build (keeper, 3D colours, indoor hall, Windows
