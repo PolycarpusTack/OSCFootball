@@ -4,7 +4,7 @@
 
 - **`feature/A-cup` has the 2026-12-22 quality pass** (`3104ab5`, `15f1685`) **and the review's
   fixes** (`dc714a7`, `6afc64f`, `30e6480`, `5d6d281`; all below), **not pushed**. `main`, `origin/main` and `origin/feature/A-cup` are at `f60a37a`.
-- **Feature work is paused** (your decision, 2026-10-26). Done:
+- **Feature work is paused** (your decision, 2026-10-26; asked again on 2026-12-22, not answered yet). Done:
   - EPICs A–G of the player backlog (`docs/gpm/backlog-player.md`): cup, saves, Team
     Instructions, league season, injuries, replays, Tactic Slots;
   - polish slice 1, menus, fonts, commentary (`docs/gpm/backlog-polish.md`);
@@ -95,35 +95,96 @@ two players.
 
 ## Open / next
 
-1. **Playtest the new build:**
-   - the quality pass: the referee, the dives, cup and season line-ups, 3D;
-   - the review's fixes: quitting a cup tie or a season's match, the team sheet (T) in a cup or
-     season, replays, the bracket when you're knocked out;
-   - the last three findings: the specials line, Brugge's Pixel shirt, a real gamepad (only tried with
-     made-up button presses), the sound steps;
-   - the keeper fix (carry it out of the box: you can pass, they can tackle);
-   - the 3D colours;
-   - the indoor hall;
-   - the Windows .exe's first launch;
-   - the keyboard specials (hold special + a button), untried since 2026-10-25;
-   - injury rates.
-2. **Possible slice 3 (3D polish):**
-   - 3D players drawn larger, to match the sprites' screen size;
-   - an outline;
-   - keeper holds, get-ups, injuries and the trophy: FIFA 96 has 37 animations the game never
-     plays. Each needs the game to play it first, then a pose.
-3. **Technical debt:**
-   - TD-S1: the facing still flicks back within 0.4 s 4.2 times a player-minute (was 7.2).
-4. **Your decisions:**
-   - the deviations listed in `docs/gpm/state/phase-*.md`, still awaiting your review;
-   - manager mode, your answers to its questions (`docs/gpm/backlog-manager.md`);
-   - F-5 (save a goal), on hold;
-   - N-14 shielding: which key (`docs/gpm/backlog-player.md`);
-   - whether features stay paused.
-5. **Older, from 2026-10-21 (not rechecked since):**
-   - tuning the ratings effects by feel;
-   - the probe's `DECISIONS` list lacks "through ball";
-   - unbuilt ratings ideas (shielding by strength, gkKicking distribution, …).
+Checked against the code on 2026-12-22. The codes are the stories in `docs/gpm/backlog-player.md`,
+`backlog-manager.md` and `backlog-polish.md`, which have the acceptance criteria. Sizes are the
+plans' own: S, M, L.
+
+**Proposed next, waiting for your yes:** your playtest, then N-1, N-2, N-7, N-4 and N-8. They're
+features, so they need the pause lifted.
+
+### 1. Playtest the new build
+
+- the last three findings: the specials line, Brugge's Pixel shirt, the sound steps, a real gamepad
+  (only tried with made-up button presses);
+- the review's fixes: quitting a cup tie or a season's match, the team sheet (T) in a cup or season,
+  replays, the bracket when you're knocked out;
+- the quality pass: the referee, the dives, cup and season line-ups, 3D and its colours;
+- the keeper fix (carry it out of the box: you can pass, they can tackle);
+- injury rates (`Match.INJURY`, `SEVERE`, `INJURY_UNSEEN`), the indoor hall, the keyboard specials;
+- the Windows .exe's first launch.
+
+### 2. Your decisions
+
+- Do features stay paused? Most of what follows depends on it.
+- Manager mode's three questions: watch every match or also a text/radar view; single matches or a
+  career; how much Chaos (`docs/gpm/backlog-manager.md`).
+- N-14 shielding: which key.
+- F-5, saving a goal to disk: on hold, because it's a large job.
+- Push, and merge to `main`?
+- The deviations listed in `docs/gpm/state/phase-*.md`, still awaiting your review.
+
+### 3. Player backlog (A–G are done)
+
+| Code | Still to build | Size |
+|---|---|---|
+| I | Two-legged cup ties | S |
+| J | Weather and pitch condition | M |
+| K | Difficulty levels; action/simulation switch | S |
+| M-1 to M-4 | Game speed, radar, forfeit at 5 sent off, silver goal | S each |
+| M-5, M-6 | Practice with best times; challenges | S each |
+| M-7, M-8 | Restart formations; set-piece jobs | S each |
+| M-9, M-10 | Idle animations (art first); an opening line by context | S each |
+| N-1, N-2 | Rematch / swap sides; half-time panel | S each |
+| N-3, N-4 | Strength bars on team select; shoot-out tally | S each |
+| N-5 | Card chip by the player's name (the subs screen has it) | S |
+| N-6, N-7 | Free-kick distance and landing ring; quick match and random clubs | S each |
+| N-8 | Banners for hat-tricks, equalisers and so on (commentary only now) | S |
+| N-9, N-10 | Off-screen arrow; ticker icons | S each |
+| N-11, N-13 | Pre-match versus card; celebrations by context | S–M, M |
+| N-12 | Pause menu hotkeys (the key hints are done) | S |
+| N-14 | Shielding (needs your key) | S–M |
+| O-1 to O-3 | Big ball, invisible walls outdoors, laser ball | S each |
+| O-4 | Chaos cards for two players | S |
+| O-5 | More Chaos commentary (partly there) | S |
+| H, L | Crowd chants, spoken commentary: hold, they need your own recordings | S–M, L |
+
+### 4. Manager mode (nothing built; planned after I and J)
+
+- **Ready:** MA managed match, MB shouts, MC player instructions, MD opposition report, ME form and
+  morale, MF board confidence (not the sack), MG manager roles.
+- **Waiting for your answers:** MH called specials, MI cards, MJ touchline ban, MK half-time talk, ML
+  career.
+
+### 5. Possible slice 3 (3D polish)
+
+- 3D players drawn larger, to match the sprites' screen size; an outline;
+- keeper holds, get-ups, a limp and the trophy: FIFA 96 has 37 animations the game never plays. Each
+  needs the game to play it first, then a pose.
+
+### 6. Only in the older plan (`ROADMAP.md`, `IDEAS_TO_IMPLEMENT.md`)
+
+- **Matches:** the best free-kick taker takes them (now the nearest man); indoors, smaller goals,
+  rolling subs, a wall-pass special.
+- **Competitions:** group stages, qualifying rounds, the shoot-out as its own mode.
+- **Chaos:** C.9, a balance pass from playtests; C.8, own art for the moves that borrow standard
+  animations. Four drawn moves are unused: Elastic Save, Rubber Boot, Rising Steal, Flying Intercept.
+- **Atmosphere:** music beyond the title screen, fireworks and flags, more stadiums and pitches.
+- **Settings:** gamepad rebinding, HUD toggles, passing and shooting assists.
+- **Modifiers:** big heads, curve ball.
+- **Before the game could be shared:** replace FIFA 96's grass, net, stands, some boards, sounds and
+  Pixel players; decide separately about the EA ratings, photos, crests and real names.
+
+### 7. Small fixes and technical debt
+
+- A long commentary line runs under the tactic name after the clock.
+- A crash or a killed process mid-match keeps the save from before it, so that match can be replayed
+  instead of being lost 0-3.
+- TD-S1: the facing still flicks back within 0.4 s 4.2 times a player-minute (was 7.2).
+- The TACTICS page's pitch drawing doesn't show what the instructions do.
+- Out of date: "Known simplifications" in `README.md` and `game/README.md` (the wall, advantage,
+  cards and offside exist), and some statuses in `ROADMAP.md` (volume, the indoor hall).
+- `main.gd` is large; its HUD is the easiest part to take out (see "Structure" above).
+- The engine probe's `DECISIONS` list lacks "through ball".
 
 ## How to work here
 
@@ -146,12 +207,15 @@ Paste this into a new session in `~/Claude/Games/OSCF`:
 
 ```
 Read STATUS.md in the repo root and pick up where we left off (2026-12-22: EPICs A–G, polish
-slices 1–2, a quality pass and a review of every screen done).
-1. Check git: feature/A-cup at 5d6d281 or later, tree clean; has it been pushed or merged to main yet?
+slices 1–2, a quality pass, a review of every screen and all its findings are done and built).
+1. Check git: feature/A-cup at 035ba6b or later; at most STATUS.md uncommitted. Has it been pushed or
+   merged to main yet?
 2. If other Claude sessions are running (ListAgents), coordinate before touching the working
    tree. Leave ~/Claude/oscf-c9 alone.
-3. Ask me what I found playtesting the new build (keeper, 3D colours, indoor hall, Windows
-   .exe, keyboard specials), then which "Open / next" item to do:
-   slice 3 (3D polish), the TD items, or one of my decisions (manager mode, F-5, N-14).
-Run Godot tests at most 2 at a time. Push only when I say so.
+3. Ask me what I found playtesting the build ("Open / next", 1) and fix that first.
+4. Then ask whether features are still paused. If not, the proposal is N-1 (rematch / swap
+   sides), N-2 (half-time panel), N-7 (quick match, random clubs), N-4 (shoot-out tally) and
+   N-8 (banners), from docs/gpm/backlog-player.md: a failing test first, one story at a time.
+   If they are, offer the small fixes ("Open / next", 7) or slice 3 (5).
+Run Godot tests at most 2 at a time. Commit and push only when I say so.
 ```
