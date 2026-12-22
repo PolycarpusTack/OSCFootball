@@ -9,10 +9,10 @@
     Instructions, league season, injuries, replays, Tactic Slots;
   - polish slice 1, menus, fonts, commentary (`docs/gpm/backlog-polish.md`);
   - polish slice 2, the match engine for Pixel and 3D (`docs/gpm/backlog-polish.md`, ADR-005).
-- **Tests:** 46 tests in `game/tests/*_test.gd`. The last full run (2026-12-22, the
-  review's fixes in) passed all 46, in under 6 minutes. Run at most 2 Godot instances at a time (more has
-  OOM-killed desktop apps).
-- **Builds**, both from `dc714a7`:
+- **Tests:** 47 tests in `game/tests/*_test.gd`. The last full run (2026-12-22, with those fixes)
+  passed all 47, in about 6 minutes. Run at most 2 Godot instances at a time (more has OOM-killed
+  desktop apps).
+- **Builds**, both from `dc714a7` (so without the cup and season fixes):
   - `build/OSCF.x86_64` started cleanly;
   - `build/OSCF.exe` has the same code, but has never been run (no Windows or Wine here).
 
@@ -44,7 +44,10 @@ players, pause, replay, full time.
 
 | What | Where |
 |---|---|
-| A cup tie you quit (menu or window) is lost 0-3 and saved so (your decision); F1 can't restart one | `main.gd`, `leave()` |
+| A cup tie or a season's match you quit (menu or window) is lost 0-3 and saved so (your decision). Its cards and injuries count, its goals and ratings don't. F1 can't restart one | `main.gd`, `leave()` |
+| Cup and season matches took the last friendly's options (indoors, 20-minute halves, no fouls). Now always outdoors with normal rules and no modifiers; the half length is picked on the setup screen and saved; the friendly's options come back afterwards | `main.gd`, `NORMAL_RULES`, `play_fixture()` |
+| No way to the team sheet from a cup or season: now T (gamepad X), with who misses the next match marked OUT | `cup_screen.gd`, `season_screen.gd`, `team_manager.gd` |
+| START on a save slot in use replaced it without asking: now it asks, "no" first | `cup_screen.gd`, `season_screen.gd` |
 | Replays showed the live match's shot arrow, referee's view and mood, captain's C and prompts, floating where nobody stood; the "R" covered an energy bar | `replay.gd`, `_live_drawings()` |
 | The intro video played again on every return to the title | `title.gd` |
 | Knocked out in a semi-final, the bracket said "FINAL · KNOCKED OUT" | `cup.gd`, `last_human_round()` |
@@ -59,20 +62,12 @@ about 54 frames a second on this laptop.
 
 **Found, not changed: your call**, most important first:
 
-1. **A cup or season match takes the options of your last friendly.** After an indoor friendly with
-   20-minute halves and fouls off, a cup tie was 5 a side with 20-minute halves and no fouls. The
-   cup and season screens neither show nor change them.
-2. **No way to your team sheet from the cup or season.** The season screen lists who's suspended or
-   injured, but changing the line-up or tactics means going through a friendly.
-3. **Saves can be overwritten without a question.** With three slots full, a new cup or season
-   offers slot 1 and START replaces it. Finished ones keep their slot.
-4. **A season match you quit is simply played again**, though the menu says "THIS MATCH IS LOST".
-5. **Match options are forgotten when the game closes**, and there's no full-screen or volume
+1. **Match options are forgotten when the game closes**, and there's no full-screen or volume
    setting.
-6. **Hard to read:** the specials line (small, grey, straight on the crowd; player 2's wraps); in
+2. **Hard to read:** the specials line (small, grey, straight on the crowd; player 2's wraps); in
    Pixel, Club Brugge look almost black from the side, close to Anderlecht's purple and the
    referee's black (Rendered and 3D show them blue).
-7. **Keyboard only:** Controls on the title, highlights (H) at full time, the tactics.
+3. **Keyboard only:** Controls on the title, highlights (H) at full time, the tactics.
 
 **Structure:** sound, with almost no unused code. Two things to tidy when next working there:
 - `main.gd` has 2,809 of the 11,207 lines of script; its HUD (about 200 lines) is the easiest part
@@ -93,7 +88,8 @@ about 54 frames a second on this laptop.
 
 1. **Playtest the new build:**
    - the quality pass: the referee, the dives, cup and season line-ups, 3D;
-   - the review's fixes: quitting a cup tie, replays, the bracket when you're knocked out;
+   - the review's fixes: quitting a cup tie or a season's match, the team sheet (T) in a cup or
+     season, replays, the bracket when you're knocked out;
    - the keeper fix (carry it out of the box: you can pass, they can tackle);
    - the 3D colours;
    - the indoor hall;

@@ -114,16 +114,18 @@ static var away_formation := Team.DEFAULT_FORMATION
 static var home_sheet := {}  # {"xi", "bench", "instructions"} from the team management screen (Lineup); {} plays the default XI
 static var away_sheet := {}
 # match options screen (match_options.gd); kept between matches like the above
-static var half_minutes := 3  # real minutes per half; the clock shows 45 match minutes (ASSUMED default length)
+const HALF_LENGTHS := [2, 3, 5, 10, 20, 45]  # real minutes per half to pick from; the clock shows 45 match minutes
+const HALF_LENGTH := 3  # the default (ASSUMED)
+static var half_minutes := HALF_LENGTH
 static var offside_on := true  # the option; indoors there's no offside either way (see offside_rule)
 static var fouls_on := true  # off: a slide never takes the man (no free kicks or penalties from fouls)
 static var cards_on := true
 static var injuries_on := true  # off: fouls and body checks never hurt anyone
 static var replays_on := true  # an instant replay after a goal (never on autoplay)
 static var knockout := false  # level at full time: extra time (golden goal), then penalties
-static var competition: Competition = null  # the cup this match is a tie of (CupScreen); null for a one-off
-static var competition_fixture := {}  # that tie, from the cup's current round
-static var _knockout_before := false  # the match option, put back when the competition is left
+static var competition: Competition = null  # the cup or season this match is part of; null for a one-off
+static var competition_fixture := {}  # its fixture, from the competition's current round
+static var _rules_before := {}  # the friendly's rules(), put back when the competition is left
 static var rendered := false  # player art: Pixel (FIFA 96's sprites) or Rendered (ours, tools/blender; see AnimLibrary)
 static var solid := false  # the 3D edition: players and ball as 3D bodies (Puppet, ADR-005); `rendered` is on with it
 const PLAYER_ART := ["PIXEL", "RENDERED", "3D"]
@@ -135,6 +137,10 @@ static var strictness := 1
 ## Chaos Football only.
 const MODIFIERS := ["giant players", "super goalie", "crazy bounce", "hot potato", "catch-up"]
 static var modifiers: Array[String] = []
+## What a cup or season is played by, whatever the last friendly had: with its own half length and
+## `knockout` (play_fixture).
+const NORMAL_RULES := {"indoor": false, "offside": true, "fouls": true, "cards": true, "injuries": true, "strictness": 1,
+	"modifiers": []}
 
 var ball: Ball
 var home: Team
@@ -2646,23 +2652,24 @@ func _unhandled_input(event: InputEvent) -> void:
 func _leave_full_time() -> void:
 	if competition:
 		competition.finish(competition_fixture, competition_result(competition_fixture))
-		get_tree().change_scene_to_file(SeasonScreen.SCENE if competition is Season else CupScreen.SCENE)
+		get_tree().change_scene_to_file(competition_screen())
 		return
 	get_tree().change_scene_to_file("res://scenes/title.tscn")
 
 
-## Out of the match before the bracket shows (the pause menu, the window closed): a cup tie not
-## played to its end is lost 0-3, and saved, so CONTINUE finds him knocked out.
+## Out of the match before the bracket or table shows (the pause menu, the window closed): one not
+## played to its end is lost 0-3, and saved. Its goals and ratings don't count; its cards and
+## injuries do.
 func leave() -> void:
-	if not competition is Cup or not competition_fixture.result.is_empty():
+	if competition == null or not competition_fixture.result.is_empty():
 		return
 	var r := competition_result(competition_fixture)
 	if state != State.FULL_TIME:
 		var mine := "home" if home.name == r.home else "away"  # the human plays at home here
 		var theirs := "away" if mine == "home" else "home"
-		r.merge({mine + "_goals": 0, theirs + "_goals": 3, "winner": r[theirs], "scorers": [], "pens": []}, true)
+		r.merge({mine + "_goals": 0, theirs + "_goals": 3, "winner": r[theirs], "scorers": [], "pens": [], "ratings": []}, true)
 	competition.finish(competition_fixture, r)
-	SaveGame.save(CupScreen.slot, competition)
+	SaveGame.save(SeasonScreen.slot if competition is Season else CupScreen.slot, competition)
 
 
 func _notification(what: int) -> void:
@@ -2670,15 +2677,44 @@ func _notification(what: int) -> void:
 		leave()
 
 
-## `c` becomes the competition being played; the knockout option is kept to put back.
+## The match options that are rules of play (not the player art or the replays), as they stand.
+static func rules() -> Dictionary:
+	return {"indoor": Pitch.indoor, "half_minutes": half_minutes, "offside": offside_on, "fouls": fouls_on,
+		"cards": cards_on, "injuries": injuries_on, "knockout": knockout, "strictness": strictness,
+		"modifiers": modifiers.duplicate()}
+
+
+static func set_rules(r: Dictionary) -> void:
+	Pitch.indoor = r.indoor
+	half_minutes = r.half_minutes
+	offside_on = r.offside
+	fouls_on = r.fouls
+	cards_on = r.cards
+	injuries_on = r.injuries
+	knockout = r.knockout
+	strictness = r.strictness
+	modifiers.assign(r.modifiers)
+
+
+## The half length `step` places on from `minutes` in HALF_LENGTHS, round and round.
+static func next_half_length(minutes: int, step: int) -> int:
+	return HALF_LENGTHS[posmod(maxi(0, HALF_LENGTHS.find(minutes)) + step, HALF_LENGTHS.size())]
+
+
+## `c` becomes the competition being played; the friendly's rules are kept to put back.
 static func enter_competition(c: Competition) -> void:
 	if competition == null:
-		_knockout_before = knockout
+		_rules_before = rules()
 	competition = c
 
 
+## The bracket or the table: where a competition's match and its team sheet come back to.
+static func competition_screen() -> String:
+	return SeasonScreen.SCENE if competition is Season else CupScreen.SCENE
+
+
 ## Sets up fixture `f` of `c` for the human: his club at home, his saved team sheet and its
-## formation, the CPU's default ones; `ko`: a knockout match (a cup tie).
+## formation, the CPU's default ones; NORMAL_RULES; `ko`: a knockout match (a cup tie).
 static func play_fixture(c: Competition, f: Dictionary, ko: bool) -> void:
 	var mine: String = f.home if f.home in c.humans else f.away
 	enter_competition(c)
@@ -2692,16 +2728,16 @@ static func play_fixture(c: Competition, f: Dictionary, ko: bool) -> void:
 	if not Team.FORMATIONS.has(home_formation):
 		home_formation = Team.DEFAULT_FORMATION
 	away_formation = Team.DEFAULT_FORMATION
-	knockout = ko
+	set_rules(NORMAL_RULES.merged({"half_minutes": c.half_minutes, "knockout": ko}))
 
 
-## Out of the competition (to the title): the knockout option as it was.
+## Out of the competition (to the title): the friendly's rules as they were.
 static func leave_competition() -> void:
 	if competition == null:
 		return
 	competition = null
 	competition_fixture = {}
-	knockout = _knockout_before
+	set_rules(_rules_before)
 
 
 ## This match as the Result of fixture `f` (ResultSim's shape), its home and away as in the fixture:

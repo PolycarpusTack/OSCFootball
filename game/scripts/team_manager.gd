@@ -3,7 +3,9 @@ extends Control
 ## Team management, between team select and the match options: CM3's squad and tactics screens
 ## in OSCF's colours. Each human sets up their club (player 1, then player 2 when two play); the
 ## CPU plays its default sheet. Sheets are saved per club (Lineup) and handed to the match
-## through Match's static vars.
+## through Match's static vars. From a cup's bracket or a season's table (T) it's the human's club
+## there, with who misses the next match marked OUT (the match replaces him if he's left in), and
+## done or back returns there.
 ##
 ## SQUAD page: ↑/↓ (W/S, d-pad) choose a player; SPACE (A) picks him and SPACE on another swaps
 ## the two, so a reserve can go into the XI or onto the bench; ←/→ (A/D, gamepad Y) change the
@@ -19,6 +21,7 @@ const PORTRAITS := "res://assets/portraits/"
 const CRESTS := "res://assets/clubs/"
 const YELLOW := Color(1, 0.85, 0.2)
 const GREY := Color(0.8, 0.8, 0.8)
+const RED := Color(1, 0.45, 0.4)
 const ROW := 16.0
 const LIST_TOP := 138.0
 const COL := 44.0  # width of a stat column
@@ -94,7 +97,7 @@ static func band(v: int) -> Color:
 
 func _open(side: int) -> void:
 	_side = side
-	_club = Match.home_club if side == 0 else Match.away_club
+	_club = Match.competition.humans[0] if Match.competition else Match.home_club if side == 0 else Match.away_club
 	for d in Team.league():
 		if d.name == _club:
 			_short = d.short
@@ -136,6 +139,9 @@ func _entry(row: int) -> Dictionary:
 
 func _done() -> void:
 	Lineup.save(_club, _formation, _sheet())
+	if Match.competition:  # its next match reads the saved sheet (Match.play_fixture)
+		_back()
+		return
 	if _side == 0:
 		Match.home_formation = _formation
 		Match.home_sheet = _sheet()
@@ -152,10 +158,20 @@ func _done() -> void:
 
 
 func _back() -> void:
-	if _side == 1:
+	if Match.competition:
+		get_tree().change_scene_to_file(Match.competition_screen())
+	elif _side == 1:
 		_open(0)
 	else:
 		get_tree().change_scene_to_file(TEAM_SELECT)
+
+
+## Why player `e` misses the competition's next match; "" when he can play, and in a friendly.
+func _missing(e: Dictionary) -> String:
+	if Match.competition == null or not e.name in Match.competition.unavailable(_club):
+		return ""
+	var hurt: int = Match.competition.injuries.get(_club, {}).get(e.name, 0)
+	return "SUSPENDED FOR THE NEXT MATCH" if hurt == 0 else "INJURED FOR THE NEXT %s" % ("MATCH" if hurt == 1 else "%d MATCHES" % hurt)
 
 
 func _swap(a: int, b: int) -> void:
@@ -346,7 +362,9 @@ func _squad_page() -> void:
 			tag = "SUB"
 		_label(tag, 13, tag_colour, Vector2(44, y - 2))
 		_label("%d" % e.number, 13, GREY, Vector2(92, y - 2), 26, HORIZONTAL_ALIGNMENT_RIGHT)
-		_label(e.name, 13, Color.WHITE if r < 11 + Lineup.BENCH else GREY, Vector2(126, y - 2), 184)
+		var missing := _missing(e) != ""
+		_label(("OUT  " if missing else "") + e.name, 13, RED if missing else Color.WHITE if r < 11 + Lineup.BENCH else GREY,
+			Vector2(126, y - 2), 184)
 		_label(e.position, 13, GREY, Vector2(316, y - 2))
 		var values := _values(e, view)
 		for c in values.size():
@@ -407,7 +425,8 @@ func _card(e: Dictionary, row: int) -> void:
 			else "OUT OF POSITION"]
 	elif row < 11 + Lineup.BENCH:
 		where = "ON THE BENCH"
-	_label(where, 14, YELLOW, Vector2(x + 16, 202))
+	var missing := _missing(e)
+	_label(where if missing == "" else missing, 14, YELLOW if missing == "" else RED, Vector2(x + 16, 202))
 	for col in CARD_COLUMNS.size():
 		var cx := x + 16 + col * 204
 		var y := 232.0

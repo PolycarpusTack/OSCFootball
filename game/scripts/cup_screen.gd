@@ -1,18 +1,20 @@
 class_name CupScreen
 extends Control
-## The cup (title screen ▲/▼ to CUP): first the setup (how many clubs, yours, the save slot), then
-## the bracket; or (▲/▼ to CONTINUE) the three save slots, Space loading one (a saved season goes
-## on to SeasonScreen).
-## Enter on the bracket plays your next tie (start_tie: a knockout match, your club at home);
-## at full time the match hands its result back (Competition.finish, from Match._leave_full_time), the
-## other ties are simulated (ResultSim) and the bracket shows the next round. Knocked out,
-## Enter simulates the rest. ↑/↓ picks a setup row, ←/→ changes it; Esc goes back to the title.
+## The cup (title screen ▲/▼ to CUP): first the setup (how many clubs, yours, the half length, the
+## save slot; START on a slot in use asks before it replaces the save), then the bracket; or (▲/▼ to
+## CONTINUE) the three save slots, Space loading one (a saved season goes on to SeasonScreen).
+## Enter on the bracket plays your next tie (start_tie: a knockout match, your club at home), T opens
+## your team sheet (TeamManager, which comes back here). At full time the match hands its result
+## back (Competition.finish, from Match._leave_full_time), the other ties are
+## simulated (ResultSim) and the bracket shows the next round. Knocked out, Enter simulates the
+## rest. ↑/↓ picks a setup row, ←/→ changes it; Esc goes back to the title.
 ## The cup is saved (SaveGame, its slot) every time the bracket shows, and when a tie is left before
 ## its end, which loses it (Match.leave).
 
 const SCENE := "res://scenes/cup.tscn"
 const TITLE := "res://scenes/title.tscn"
 const MATCH := "res://scenes/main.tscn"
+const TEAM_MANAGER := "res://scenes/team_manager.tscn"
 const BACKGROUND := "res://brand/title.png"
 const YELLOW := Color("ffe34d")
 const GREY := Color(0.62, 0.62, 0.62)
@@ -24,7 +26,9 @@ static var continuing := false  # opened from CONTINUE: the slot list instead of
 
 var _size_index := 1  # into Cup.SIZES
 var _club := 0  # into _clubs
-var _row := 0  # setup: 0 clubs, 1 your club, 2 slot, 3 start; continuing: the slot
+var _half := Match.HALF_LENGTH  # real minutes per half
+var _row := 0  # setup: 0 clubs, 1 your club, 2 half length, 3 slot, 4 start; continuing: the slot; asking: 0 no, 1 yes
+var _asking := false  # START, and the slot has a save: replace it?
 var _clubs: Array = []
 var _setup: Array[Label] = []
 var _prompt: Label
@@ -54,8 +58,8 @@ func _ready() -> void:
 		var empty := range(SaveGame.SLOTS).filter(func(i): return saves[i].is_empty())
 		if not empty.is_empty():
 			slot = empty[0] + 1
-	for i in 4:
-		var l := _label("", 26, Color.WHITE, Vector2(0, 230 + i * 60), 1280)
+	for i in 5:
+		var l := _label("", 26, Color.WHITE, Vector2(0, 210 + i * 60), 1280)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_setup.append(l)
 	_refresh()
@@ -92,9 +96,13 @@ func _refresh() -> void:
 			rows = range(SaveGame.SLOTS).map(func(i): return "SLOT %d   %s" % [i + 1, describe(saves[i])])
 			_heading.text = "CONTINUE"
 			_prompt.text = UiText.hint([["↑/↓", "choose"], ["SPACE", "load"], ["ESC", "back"]])
+		elif _asking:
+			rows = replace_rows(saves[slot - 1])
+			_heading.text = "SLOT %d HAS A SAVE" % slot
+			_prompt.text = UiText.hint([["↑/↓", "choose"], ["SPACE", "OK"], ["ESC", "back"]])
 		else:
 			rows = ["CLUBS   ◀  %d  ▶" % Cup.SIZES[_size_index], "YOUR CLUB   ◀  %s  ▶" % _clubs[_club],
-				"SAVE IN   ◀  SLOT %d: %s  ▶" % [slot, describe(saves[slot - 1])], "START"]
+				"HALF LENGTH   ◀  %d MIN  ▶" % _half, "SAVE IN   ◀  SLOT %d: %s  ▶" % [slot, describe(saves[slot - 1])], "START"]
 			_heading.text = "OSCF CUP"
 			_prompt.text = UiText.hint([["↑/↓", "choose"], ["←/→", "change"], ["SPACE", "start"], ["ESC", "back"]])
 		for i in _setup.size():
@@ -112,7 +120,7 @@ func _refresh() -> void:
 	else:
 		var f := cup.next_fixture()
 		_heading.text = "%s · %s" % [cup.name, cup.round_name()]  # the bracket's first column says the round too
-		_prompt.text = UiText.hint([["SPACE", "play %s v %s" % [f.home, f.away]], ["ESC", "title (saved)"]])
+		_prompt.text = UiText.hint([["SPACE", "play %s v %s" % [f.home, f.away]], ["T", "team sheet"], ["ESC", "title (saved)"]])
 
 
 ## One column per round, each tie as two lines (the winner in white, the loser grey, the
@@ -152,12 +160,19 @@ func _draw_bracket(cup: Cup) -> void:
 
 
 func _start_cup() -> void:
+	if not _asking and not SaveGame.list()[slot - 1].is_empty():
+		_asking = true
+		_row = 0
+		_refresh()
+		return
+	_asking = false
 	var size: int = Cup.SIZES[_size_index]
 	var mine: String = _clubs[_club]
 	var others: Array = _clubs.filter(func(c): return c != mine)
 	others.shuffle()
 	var cup := Cup.create([mine] + others.slice(0, size - 1), [mine], randi())
 	if cup:
+		cup.half_minutes = _half
 		Match.enter_competition(cup)
 	_refresh()
 
@@ -185,6 +200,11 @@ static func describe(save: Dictionary) -> String:
 	return "%s · %s · %s" % [save.club, save.round, save.date.left(16)]
 
 
+## START on a slot in use: keep its `save` (picked first) or replace it.
+static func replace_rows(save: Dictionary) -> Array:
+	return ["NO, KEEP IT", "YES, REPLACE  %s" % describe(save)]
+
+
 ## Any save to continue (the title screen offers CONTINUE then).
 static func any_saved() -> bool:
 	return SaveGame.list().any(func(s): return not s.is_empty() and not s.get("unreadable", false))
@@ -200,13 +220,17 @@ func _unhandled_input(event: InputEvent) -> void:
 	var go := code in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER] or pad in [JOY_BUTTON_A, JOY_BUTTON_START]
 	var back := code == KEY_ESCAPE or pad in [JOY_BUTTON_B, JOY_BUTTON_BACK]
 	var cup := Match.competition as Cup
-	if back:
+	if _asking and (back or go and _row == 0):  # the save stays: to the slot row, for another one
+		_asking = false
+		_row = 3
+		_refresh()
+	elif back:
 		leave_cup()
 		continuing = false
 		get_tree().change_scene_to_file(TITLE)
 	elif cup == null:
-		var rows := SaveGame.SLOTS if continuing else 4
-		var step := -1 if code in [KEY_LEFT, KEY_A] or pad == JOY_BUTTON_DPAD_LEFT else \
+		var rows := SaveGame.SLOTS if continuing else 2 if _asking else 5
+		var step := 0 if _asking else -1 if code in [KEY_LEFT, KEY_A] or pad == JOY_BUTTON_DPAD_LEFT else \
 			1 if code in [KEY_RIGHT, KEY_D] or pad == JOY_BUTTON_DPAD_RIGHT else 0
 		if code in [KEY_UP, KEY_W] or pad == JOY_BUTTON_DPAD_UP:
 			_row = (_row + rows - 1) % rows
@@ -219,11 +243,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif step != 0 and _row == 1:
 			_club = (_club + step + _clubs.size()) % _clubs.size()
 		elif step != 0 and _row == 2:
+			_half = Match.next_half_length(_half, step)
+		elif step != 0 and _row == 3:
 			slot = (slot - 1 + step + SaveGame.SLOTS) % SaveGame.SLOTS + 1
 		elif go:
 			_start_cup()
 			return
 		_refresh()
+	elif (code == KEY_T or pad == JOY_BUTTON_X) and not cup.next_fixture().is_empty():
+		get_tree().change_scene_to_file(TEAM_MANAGER)
 	elif go:
 		if cup.done:
 			leave_cup()

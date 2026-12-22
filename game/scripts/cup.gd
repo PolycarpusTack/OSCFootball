@@ -111,7 +111,7 @@ func close_round() -> bool:
 
 func to_dict() -> Dictionary:
 	return {"version": 1, "kind": "cup", "name": name, "clubs": clubs, "humans": humans, "rounds": rounds,
-		"winner": winner, "done": done, "injuries": injuries, "seed": str(rng.seed), "state": str(rng.state)}
+		"winner": winner, "done": done, "injuries": injuries, "half_minutes": half_minutes, "seed": str(rng.seed), "state": str(rng.state)}
 
 
 static func from_dict(d: Dictionary) -> Cup:
@@ -125,6 +125,7 @@ static func from_dict(d: Dictionary) -> Cup:
 	cup.winner = d.winner
 	cup.done = d.done
 	cup.injuries = _counts(d.get("injuries", {}))
+	cup.half_minutes = int(d.get("half_minutes", cup.half_minutes))  # not in the first saves
 	cup.rng.seed = int(d.seed)  # 64-bit, kept as text: JSON numbers are doubles
 	cup.rng.state = int(d.state)
 	return cup

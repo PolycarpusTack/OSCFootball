@@ -12,6 +12,7 @@ var humans: Array = []  # the clubs people play: their fixtures are never simula
 var winner := ""
 var done := false
 var rng := RandomNumberGenerator.new()
+var half_minutes := Match.HALF_LENGTH  # real minutes per half, picked on the setup screen
 var injuries := {}  # club -> {player name: fixtures still to miss}
 
 

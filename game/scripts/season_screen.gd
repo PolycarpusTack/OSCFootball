@@ -1,16 +1,19 @@
 class_name SeasonScreen
 extends Control
-## The league season (title screen ▲/▼ to SEASON): first the setup (your club, the save slot),
-## then the season itself: the table, this round's fixtures and results, your next match and who's
-## suspended for it. SPACE plays your match (Match.play_fixture; the round's other fixtures are
-## simulated first, so their goals come in during it), S simulates it; TAB shows the scorers,
-## cards and best-rated tables. At full time the match hands its result back
-## (Competition.finish, from Match._leave_full_time) and this screen shows the next round. Saved
-## (SaveGame, its slot) every time it shows; Esc goes back to the title.
+## The league season (title screen ▲/▼ to SEASON): first the setup (your club, the half length,
+## the save slot; START on a slot in use asks before it replaces the save), then the season
+## itself: the table, this round's fixtures and results, your next match and who's suspended for
+## it. SPACE plays your match (Match.play_fixture; the round's other fixtures are simulated first,
+## so their goals come in during it), S simulates it; T opens your team sheet (TeamManager, which
+## comes back here); TAB shows the scorers, cards and best-rated tables. At full time the match
+## hands its result back (Competition.finish, from Match._leave_full_time) and this screen shows
+## the next round. Saved (SaveGame, its slot) every time it shows, and when a match is left before
+## its end, which loses it (Match.leave); Esc goes back to the title.
 
 const SCENE := "res://scenes/season.tscn"
 const TITLE := "res://scenes/title.tscn"
 const MATCH := "res://scenes/main.tscn"
+const TEAM_MANAGER := "res://scenes/team_manager.tscn"
 const BACKGROUND := "res://brand/title.png"
 const YELLOW := Color("ffe34d")
 const GREY := Color(0.62, 0.62, 0.62)
@@ -21,7 +24,9 @@ const LIST := 10  # rows in each stats table
 static var slot := 1  # the season's save slot
 
 var _club := 0  # into _clubs
-var _row := 0  # setup: 0 your club, 1 slot, 2 start
+var _half := Match.HALF_LENGTH  # real minutes per half
+var _row := 0  # setup: 0 your club, 1 half length, 2 slot, 3 start; asking: 0 no, 1 yes
+var _asking := false  # START, and the slot has a save: replace it?
 var _stats := false  # TAB: the stats tables instead of the table and fixtures
 var _clubs: Array = []
 var _page := Control.new()  # everything that changes, rebuilt on each refresh
@@ -81,19 +86,20 @@ func _refresh() -> void:
 		_prompt.text = UiText.hint([["TAB", "table" if _stats else "stats"], ["SPACE", "back to the title"]])
 	else:
 		_heading.text = "%s · ROUND %d OF %d" % [season.name, season.round + 1, season.rounds.size()]
-		_prompt.text = UiText.hint([["SPACE", "play"], ["S", "simulate my match"], ["TAB", "table" if _stats else "stats"],
+		_prompt.text = UiText.hint([["SPACE", "play"], ["S", "simulate my match"], ["T", "team sheet"], ["TAB", "table" if _stats else "stats"],
 			["ESC", "title (saved)"]])
 
 
 func _setup() -> void:
 	var saves := SaveGame.list()
-	var rows := ["YOUR CLUB   ◀  %s  ▶" % _clubs[_club],
-		"SAVE IN   ◀  SLOT %d: %s  ▶" % [slot, CupScreen.describe(saves[slot - 1])], "START"]
+	var rows := CupScreen.replace_rows(saves[slot - 1]) if _asking else ["YOUR CLUB   ◀  %s  ▶" % _clubs[_club],
+		"HALF LENGTH   ◀  %d MIN  ▶" % _half, "SAVE IN   ◀  SLOT %d: %s  ▶" % [slot, CupScreen.describe(saves[slot - 1])], "START"]
 	for i in rows.size():
 		_label(("▶  " if i == _row else "") + rows[i], 26, YELLOW if i == _row else Color.WHITE,
-			Vector2(0, 250 + i * 60), 1280).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_heading.text = "LEAGUE SEASON"
-	_prompt.text = UiText.hint([["↑/↓", "choose"], ["←/→", "change"], ["SPACE", "start"], ["ESC", "back"]])
+			Vector2(0, 230 + i * 60), 1280).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_heading.text = "SLOT %d HAS A SAVE" % slot if _asking else "LEAGUE SEASON"
+	_prompt.text = UiText.hint([["↑/↓", "choose"], ["SPACE", "OK"], ["ESC", "back"]] if _asking \
+		else [["↑/↓", "choose"], ["←/→", "change"], ["SPACE", "start"], ["ESC", "back"]])
 
 
 ## The table, top first; the humans' clubs in yellow.
@@ -163,8 +169,15 @@ func _stats_page(season: Season) -> void:
 
 
 func _start_season() -> void:
+	if not _asking and not SaveGame.list()[slot - 1].is_empty():
+		_asking = true
+		_row = 0
+		_refresh()
+		return
+	_asking = false
 	var season := Season.create(_clubs, [_clubs[_club]], randi())
 	if season:
+		season.half_minutes = _half
 		Match.enter_competition(season)
 	_refresh()
 
@@ -179,19 +192,26 @@ func _unhandled_input(event: InputEvent) -> void:
 	var go := code in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER] or pad in [JOY_BUTTON_A, JOY_BUTTON_START]
 	var back := code == KEY_ESCAPE or pad in [JOY_BUTTON_B, JOY_BUTTON_BACK]
 	var season := Match.competition as Season
-	if back:
+	if _asking and (back or go and _row == 0):  # the save stays: to the slot row, for another one
+		_asking = false
+		_row = 2
+		_refresh()
+	elif back:
 		Match.leave_competition()
 		get_tree().change_scene_to_file(TITLE)
 	elif season == null:
-		var step := -1 if code in [KEY_LEFT, KEY_A] or pad == JOY_BUTTON_DPAD_LEFT else \
+		var rows := 2 if _asking else 4
+		var step := 0 if _asking else -1 if code in [KEY_LEFT, KEY_A] or pad == JOY_BUTTON_DPAD_LEFT else \
 			1 if code in [KEY_RIGHT, KEY_D] or pad == JOY_BUTTON_DPAD_RIGHT else 0
 		if code in [KEY_UP, KEY_W] or pad == JOY_BUTTON_DPAD_UP:
-			_row = (_row + 2) % 3
+			_row = (_row + rows - 1) % rows
 		elif code in [KEY_DOWN, KEY_S] or pad == JOY_BUTTON_DPAD_DOWN:
-			_row = (_row + 1) % 3
+			_row = (_row + 1) % rows
 		elif step != 0 and _row == 0:
 			_club = (_club + step + _clubs.size()) % _clubs.size()
 		elif step != 0 and _row == 1:
+			_half = Match.next_half_length(_half, step)
+		elif step != 0 and _row == 2:
 			slot = (slot - 1 + step + SaveGame.SLOTS) % SaveGame.SLOTS + 1
 		elif go:
 			_start_season()
@@ -204,6 +224,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if go:
 			Match.leave_competition()
 			get_tree().change_scene_to_file(TITLE)
+	elif code == KEY_T or pad == JOY_BUTTON_X:
+		get_tree().change_scene_to_file(TEAM_MANAGER)
 	elif code == KEY_S or pad == JOY_BUTTON_Y:
 		simulate_mine(season)
 		_refresh()

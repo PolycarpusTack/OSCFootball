@@ -13,14 +13,13 @@ card (any key skips), then the OSCF title screen with
 the title music, Space to kick off. Left/Right on the title screen picks **Chaos Football**
 (energy bars and super-shots, the default) or **Classic Football** (plain FIFA 96 rules:
 same players, ball and AI, no energy, combos are just shots). Up/Down picks 1 or 2 players,
-or **CUP**: a knockout cup of 4, 8 or 16 league clubs (pick the size and your club, then a random
-draw). The bracket shows every round; Space plays your next tie (a knockout match: extra time,
+or **CUP**: a knockout cup of 4, 8 or 16 league clubs (pick the size, your club and the half length,
+then a random draw). The bracket shows every round; Space plays your next tie (a knockout match: extra time,
 golden goal, penalties), and at full time Space takes the result back to the bracket, where the
 other ties are simulated from the clubs' ratings (`result_sim.gd`). Knocked out, Space simulates
-the rest. The cup is saved to one of 3 slots (pick it on the setup screen) every time the bracket
-shows; **CONTINUE** (on Up/Down once a save exists) lists the slots and picks a cup up again. A tie
-left before its end is lost 0-3 and saved so, whether you quit from the pause menu or close the window.
-Esc leaves the cup; its save stays.
+the rest. The cup is saved to one of 3 slots (pick it on the setup screen; one in use asks before it's
+replaced) every time the bracket shows; **CONTINUE** (on Up/Down once a save exists) lists the slots
+and picks a cup up again. Esc leaves the cup; its save stays.
 Or **SEASON**: the Jupiler Pro League, the 18 clubs twice each, 34 rounds. The season screen
 shows:
 - the table (3 points for a win, then goal difference and goals scored);
@@ -32,6 +31,15 @@ Space plays your match, and the round's other scores come in on the banner as yo
 ("LATEST"). S simulates your match instead. TAB shows the top scorers, the cards and the best
 rated (from your matches on the pitch). A red card costs the next match, as does every fifth
 yellow. A season saves to the same 3 slots as a cup, and CONTINUE picks either up again.
+
+In a cup and a season alike:
+- **T** (gamepad X) on the bracket or the table opens your team sheet and tactics. Whoever misses the
+  next match is marked OUT, and his card says why. Enter saves it, Esc doesn't; both come back.
+- Matches are always played outdoors with offside, fouls, cards and injuries on, a normal referee and
+  no modifiers, whatever your last friendly had. The half length is the one picked at the start. The
+  friendly's options come back when you leave the competition.
+- A match left before its end is lost 0-3 and saved so, whether you quit from the pause menu or close
+  the window. Its cards and injuries count; its goals and ratings don't.
 
 **Injuries** (a match option, on by default):
 - A slide that takes the man, or a Chaos body check, can hurt him. A foul from behind hurts most
@@ -65,7 +73,7 @@ Classic, the same setting as on the title screen), pitch (outdoor 11 a side, or 
 side: see Indoor), half length (2, 3, 5, 10, 20 or 45 real
 minutes; the clock always shows 45 match minutes a half), offside, fouls, cards, injuries and replays on
 or off, and Friendly or Knockout (extra time and penalties when level). The choices are kept for
-the next match until the game is closed.
+the next friendly until the game is closed.
 
 ## Chaos special actions
 
@@ -141,6 +149,7 @@ godot --headless --path game -s res://tests/cup_flow_test.gd                    
 godot --headless --path game -s res://tests/cup_smoke_test.gd                    # a whole cup of 4 to a winner
 godot --headless --path game -s res://tests/season_test.gd                       # season: fixtures, table, scorers, cards, suspensions, save round trip
 godot --headless --path game -s res://tests/season_smoke_test.gd                 # a 4-club season: 2 matches on the pitch, the rest simulated, to a champion
+godot --headless --path game -s res://tests/competition_screens_test.gd          # cup and season: normal rules, half length, T: team sheet, a slot in use asks, a match left is lost
 godot --headless --path game -s res://tests/injury_test.gd                       # injuries: odds by foul, slower and worse, forced subs, missed fixtures
 godot --headless --path game -s res://tests/replay_test.gd                       # replays: 10 s buffer, instant replay after a goal, pause-menu replay, highlights
 godot --headless --path game -s res://tests/tactics_test.gd                      # Tactic Slots: defaults, editing, saving, switching in play, cooldown, HUD

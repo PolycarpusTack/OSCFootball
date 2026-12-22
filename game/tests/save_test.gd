@@ -74,7 +74,7 @@ func _initialize() -> void:
 	var match_script: GDScript = load("res://scripts/main.gd")
 	ok = ok and not screen_script.any_saved()
 	screen_script.slot = 2
-	match_script.competition = cup
+	match_script.enter_competition(cup)
 	var screen: Node = load("res://scenes/cup.tscn").instantiate()
 	root.add_child(screen)
 	await process_frame

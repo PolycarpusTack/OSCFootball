@@ -1,12 +1,12 @@
 extends Control
 ## Match options, between the team sheet and kick-off: Up / Down (W / S, d-pad) picks a row,
 ## Left / Right (A / D) changes it, Space / Enter / Start kicks off, Esc goes back. The
-## choices live in Match's static vars, so they're kept for the next match.
+## choices live in Match's static vars, so they're kept for the next friendly (a cup or season has
+## its own rules: Match.NORMAL_RULES).
 
 const MATCH := "res://scenes/main.tscn"
 const TEAM_MANAGER := "res://scenes/team_manager.tscn"
 const BACKGROUND := "res://brand/title.png"
-const HALF_LENGTHS := [2, 3, 5, 10, 20, 45]  # real minutes per half
 const TOP := 172.0
 const ROW := 31.0
 const ROWS := 11  # the rows before the Chaos modifiers, shown in Chaos Football only
@@ -79,9 +79,7 @@ func _change(step: int) -> void:
 	match _row:
 		0: Match.chaos = not Match.chaos
 		1: Pitch.indoor = not Pitch.indoor
-		2:
-			var i := HALF_LENGTHS.find(Match.half_minutes)
-			Match.half_minutes = HALF_LENGTHS[posmod((i if i >= 0 else 1) + step, HALF_LENGTHS.size())]
+		2: Match.half_minutes = Match.next_half_length(Match.half_minutes, step)
 		3: Match.offside_on = not Match.offside_on
 		4: Match.fouls_on = not Match.fouls_on
 		5: Match.cards_on = not Match.cards_on

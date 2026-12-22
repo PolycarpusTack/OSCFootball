@@ -228,7 +228,7 @@ static func ordinal(n: int) -> String:
 
 func to_dict() -> Dictionary:
 	return {"version": 1, "kind": "season", "name": name, "clubs": clubs, "humans": humans, "rounds": rounds,
-		"round": round, "bans": bans, "yellows": yellows, "injuries": injuries, "winner": winner, "done": done,
+		"round": round, "bans": bans, "yellows": yellows, "injuries": injuries, "half_minutes": half_minutes, "winner": winner, "done": done,
 		"seed": str(rng.seed), "state": str(rng.state)}
 
 
@@ -244,6 +244,7 @@ static func from_dict(d: Dictionary) -> Season:
 	s.bans = _counts(d.bans)
 	s.yellows = _counts(d.yellows)
 	s.injuries = _counts(d.get("injuries", {}))
+	s.half_minutes = int(d.get("half_minutes", s.half_minutes))  # not in the first saves
 	s.winner = d.winner
 	s.done = d.done
 	s.rng.seed = int(d.seed)  # 64-bit, kept as text: JSON numbers are doubles
