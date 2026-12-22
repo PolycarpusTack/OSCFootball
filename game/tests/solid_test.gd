@@ -38,26 +38,78 @@ func _initialize() -> void:
 	print("bodies placed: %d of %d; the ball's %s" % [placed, actors.size(), ball_ok])
 	ok = ok and placed == actors.size() and ball_ok
 
-	# S-3-AC2: in the kit's colours, the shirt striped in its two
+	# S-3-AC2: in the kit's colours by slot; and drawn in one go: one mesh, one surface
 	var p0 = m.home.players[1]
-	var colours := {}
-	for mesh in p0.puppet.find_children("*", "MeshInstance3D", true, false):
-		for i in mesh.mesh.get_surface_count():
-			var mat: ShaderMaterial = mesh.get_surface_override_material(i)
-			colours[mesh.mesh.surface_get_material(i).resource_name] = [mat.get_shader_parameter("colour"), mat.get_shader_parameter("stripe")]
+	var meshes: Array = p0.puppet.find_children("*", "MeshInstance3D", true, false)
+	var colours: PackedColorArray = meshes[0].material_override.get_shader_parameter("colours")
 	var kit: ShaderMaterial = m.home.outfield_material
-	var shirt: Vector3 = kit.get_shader_parameter("shirt")
-	var shorts: Vector3 = kit.get_shader_parameter("shorts")
-	print("slots: %s" % [colours.keys()])
-	ok = ok and colours.size() == 7 and colours.striped[0] == Color(shirt.x, shirt.y, shirt.z) \
-		and colours.striped[1] > 0.0 and colours.shorts[0] == Color(shorts.x, shorts.y, shorts.z)
+	var in_kit := true
+	for i in range(1, 6):
+		var c: Vector3 = kit.get_shader_parameter(puppet_script.SLOTS[i][0])
+		in_kit = in_kit and colours[i].is_equal_approx(Color(c.x, c.y, c.z))
+	print("%d mesh of %d surface, in the kit's colours %s" % [meshes.size(), meshes[0].mesh.get_surface_count(), in_kit])
+	ok = ok and meshes.size() == 1 and meshes[0].mesh.get_surface_count() == 1 and in_kit and colours.size() == 8
+
+	# every animation says where every joint goes, from its first key on (one the exporter leaves out
+	# would keep the pose of the animation before), and none starts in another's pose: a stand has
+	# both feet on the ground, a kick the right one swung back
+	var skeleton: Skeleton3D = p0.puppet.find_child("Skeleton3D", true, false)
+	var bare := []
+	for n in p0.puppet.animations():
+		var a: Animation = p0.puppet._player.get_animation(n)
+		for b in skeleton.get_bone_count():
+			var t := a.find_track(NodePath("%s:%s" % [p0.puppet._player.get_node(p0.puppet._player.root_node).get_path_to(skeleton), skeleton.get_bone_name(b)]), Animation.TYPE_ROTATION_3D)
+			if t == -1 or a.track_get_key_count(t) == 0 or a.track_get_key_time(t, 0) > 0.0:
+				bare.append("%s:%s" % [n, skeleton.get_bone_name(b)])
+	var feet := []
+	for n in ["xstandd", "kick"]:
+		p0.puppet._player.play(n, 0.0)
+		p0.puppet._player.seek(0.0, true)
+		for foot in ["ankleL", "ankleR"]:
+			feet.append(snappedf(skeleton.get_bone_global_pose(skeleton.find_bone(foot)).origin.y, 0.01))
+	print("%d bones; not animated: %s; ankles off the ground at the start of a stand and a kick: %s" % [skeleton.get_bone_count(), bare, feet])
+	ok = ok and skeleton.get_bone_count() == 15 and bare.is_empty() and feet.slice(0, 3).all(func(y): return y < 0.3) and feet[3] > 0.9
+
+	# a pose between two of the 30 ticks a second is reached too: the cannon punt's kicking foot is at
+	# its highest at tick 10.5, 1.23 m up and 0.8 m out in front
+	p0.puppet._player.play("cannon_punt", 0.0)
+	p0.puppet._player.seek(10.5 / 30.0, true)
+	var punt: Vector3 = skeleton.get_bone_global_pose(skeleton.find_bone("ankleR")).origin
+	print("the cannon punt's foot at its highest: %.2f m up, %.2f m out" % [punt.y, -punt.z])
+	ok = ok and absf(punt.y - 1.23) < 0.05 and absf(-punt.z - 0.8) < 0.05
+
+	# standing, he breathes: his hands move over the loop, his feet don't
+	var hands := []
+	var stood := []
+	for i in 8:
+		p0.puppet._player.play("xstandd", 0.0)
+		p0.puppet._player.seek(p0.puppet._player.get_animation("xstandd").length * i / 8.0, true)
+		hands.append(skeleton.get_bone_global_pose(skeleton.find_bone("elbowR")).origin)
+		stood.append(skeleton.get_bone_global_pose(skeleton.find_bone("ankleR")).origin)
+	var spread := func(at: Array) -> float: return at.map(func(a): return a.distance_to(at[0])).max()
+	print("standing: the elbow moves %.3f m, the ankle %.3f m" % [spread.call(hands), spread.call(stood)])
+	ok = ok and spread.call(hands) > 0.01 and spread.call(stood) < 0.02
 
 	# S-4-AC4: every animation the game knows, and the referee's, has a pose the model has
 	var library: Array = p0.puppet.animations()
 	var names: Array = root.get_node("Anims").names() + m.referee.anim_names.values()
 	var missing := names.filter(func(n): return puppet_script.pose_for(n, library) not in library)
 	print("%d poses for %d animations; without one: %s" % [library.size(), names.size(), missing])
-	ok = ok and missing.is_empty() and library.size() == 50
+	ok = ok and missing.is_empty() and library.size() == 53
+
+	# the referee books a man: he holds the card up, in its colour, and puts it away after
+	var ref = m.referee
+	ref._action_left = 0.0
+	m.book(m.away.players[4], false)
+	ref.pose_puppet()
+	var card: MeshInstance3D = ref.puppet._card
+	var shown: bool = card.visible and card.material_override.albedo_color == match_script.YELLOW_CARD
+	var played: String = ref.puppet._player.assigned_animation
+	ref._action_left = 0.0
+	ref._play("xstandd")
+	ref.pose_puppet()
+	print("a booking: %s, the card up and yellow %s, away after %s" % [played, shown, not card.visible])
+	ok = ok and played == "ref_card" and shown and not card.visible
 
 	# S-4-AC3: a turn about is smooth, at Puppet.TURN
 	var q = p0.puppet
@@ -96,14 +148,17 @@ func _initialize() -> void:
 	kick[2] = 0.0
 	kick[3] = false
 	var anim: Animation = q._player.get_animation("kick")
-	var hip: Node3D = q.find_child("hipR", true, false)
-	var track := anim.find_track(q._player.get_node(q._player.root_node).get_path_to(hip), Animation.TYPE_ROTATION_3D)
+	var hip := skeleton.find_bone("hipR")
+	var track := -1
+	for t in anim.get_track_count():
+		if str(anim.track_get_path(t)).ends_with(":hipR") and anim.track_get_type(t) == Animation.TYPE_ROTATION_3D:
+			track = t
 	q.show_look(kick, 1.0)
-	var off_at_once := hip.quaternion.angle_to(anim.rotation_track_interpolate(track, 0.0))
+	var off_at_once := skeleton.get_bone_pose_rotation(hip).angle_to(anim.rotation_track_interpolate(track, 0.0))
 	for i in 6:
 		kick[2] += 0.05
 		q.show_look(kick, 1.0)
-	var off_later := hip.quaternion.angle_to(anim.rotation_track_interpolate(track, kick[2]))
+	var off_later := skeleton.get_bone_pose_rotation(hip).angle_to(anim.rotation_track_interpolate(track, kick[2]))
 	print("kick's hip: %.2f rad off it at once, %.3f after 0.3 s" % [off_at_once, off_later])
 	ok = ok and off_at_once > 0.05 and off_later < 0.01
 
@@ -131,4 +186,4 @@ func _initialize() -> void:
 	ok = ok and hidden
 
 	print("SOLID TEST %s" % ("PASSED" if ok else "FAILED"))
-	quit()
+	quit(0 if ok else 1)

@@ -1,7 +1,8 @@
 extends SceneTree
 ## The pause menu: Esc stops the clock, the AI and the ball; Esc or "Resume" goes on.
 ## "Substitutions" opens its screen and Esc comes back from it, and the move list still opens
-## after it.
+## after it. PLAYERS shows the new player art at once, the match still stopped, and 3D's sun and
+## shadows go when it does. RESTART MATCH isn't offered in a cup or a season.
 ## godot --headless --path game -s res://tests/pause_test.gd
 
 var m: Node
@@ -62,6 +63,40 @@ func _initialize() -> void:
 	_press(KEY_ESCAPE)
 	await physics_frame
 	ok = ok and not paused
+
+	# PLAYERS: Rendered, 3D and back to Pixel, each on screen while the match stays paused
+	var match_script: GDScript = m.get_script()  # Match; the class can't be named here
+	match_script.set_player_art(0)
+	_press(KEY_ESCAPE)
+	await physics_frame
+	clock = m.clock
+	menu._pick = menu.ITEMS.find("PLAYERS")
+	var man = m.home.players[5]
+	var shown := []
+	for art in ["RENDERED", "3D", "PIXEL"]:
+		menu._choose()
+		await process_frame
+		shown.append([art in menu._rows[menu._pick].text, "oscf_rendered/" in man._sprite.texture.atlas.resource_path,
+			man._sprite.visible, man.puppet != null and man.puppet.visible, m.stadium._sun != null and m.stadium._sun.visible])
+	print("paused %s, PLAYERS [row, Rendered sheet, sprite, body, sun]: %s" % [paused and m.clock == clock, shown])
+	ok = ok and paused and m.clock == clock and shown == [[true, true, true, false, false],
+		[true, true, false, true, true], [true, false, true, false, false]]
+	menu.set_paused(false)
+
+	# no second try at a cup tie or a season's match
+	var restart := []
+	var cup = load("res://scripts/cup.gd").create(["Club Brugge", "Anderlecht", "KAA Gent", "Union"], ["Club Brugge"], 3)
+	for competition in [null, cup]:
+		match_script.competition = competition
+		var other = load("res://scripts/pause_menu.gd").new()
+		m.add_child(other)
+		restart.append(other._rows.any(func(r): return "RESTART" in r.text))
+		var last: Label = other._rows[-1]
+		ok = ok and "QUIT" in last.text
+		other.queue_free()
+	match_script.competition = null
+	print("RESTART MATCH offered: %s, in a cup tie %s" % restart)
+	ok = ok and restart == [true, false]
 
 	print("PAUSE TEST ", "PASSED" if ok else "FAILED")
 	quit(0 if ok else 1)

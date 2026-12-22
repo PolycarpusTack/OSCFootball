@@ -234,9 +234,7 @@ func _ready() -> void:
 	var squads := _load_squads()
 	for t in [home, away]:
 		var squad: Array = squads.get(t.name, [])
-		if competition:  # suspended players aren't picked (Season)
-			var out := competition.unavailable(t.name)
-			squad = squad.filter(func(e): return not e.name in out)
+		var out: Array = competition.unavailable(t.name) if competition else []  # suspended or injured: not picked
 		var names := squad
 		var formation := home_formation if t == home else away_formation
 		var sheet := home_sheet if t == home else away_sheet
@@ -244,7 +242,7 @@ func _ready() -> void:
 			formation = Team.INDOOR_FORMATION
 			sheet = {}
 		if squad.size() >= 11:
-			var picked := Lineup.checked(squad, formation, sheet) if not sheet.is_empty() else Lineup.auto_pick(squad, formation)
+			var picked := Lineup.checked(squad, formation, sheet, out) if not sheet.is_empty() else Lineup.auto_pick(squad, formation, out)
 			names = Lineup.entries(squad, picked.xi)
 			t.bench = Lineup.entries(squad, picked.bench)
 		t.formation = formation
@@ -546,31 +544,37 @@ func _make_subs() -> String:
 			var off: Footballer = t.players[s[0]]
 			if off.sent_off:
 				continue
-			var p := _new_player(t, {"role": off.role, "spot": off.home, "attack": off.attack_spot, "defend": off.defend_spot}, s[1])
-			p.position = off.position
-			p.facing = off.facing
-			t.players[s[0]] = p
-			off.add_sibling(p)
-			off.drop_puppet()
-			t.bench.erase(s[1])
-			t.subs_left -= 1
-			t.subbed_off.append(off)
-			if ball.holder == off:
-				ball.release()
-			for h in humans:
-				if h.controlled == off:
-					h.controlled = null
-					h.switch_lock = 0.0
-			off.controlled = false
-			off.visible = false
-			off.position = OFF_PITCH
-			off.velocity = Vector2.ZERO
-			off.wish = Vector2.ZERO
-			off.touch_cooldown = INF
-			event.emit("substitution", t)
-			lines.append("%s  ON  %s\n%s  OFF  %s" % [t.short, p.display_name, t.short, off.display_name])
+			lines.append(_make_sub(t, s[0], s[1]))
 		t.pending.clear()
 	return "SUBSTITUTION\n" + "\n".join(lines) if lines else ""
+
+
+## `entry` comes on for the man in `slot`, where he stands. Who's on and off, for the banner.
+func _make_sub(t: Team, slot: int, entry: Dictionary) -> String:
+	var off: Footballer = t.players[slot]
+	var p := _new_player(t, {"role": off.role, "spot": off.home, "attack": off.attack_spot, "defend": off.defend_spot}, entry)
+	p.position = off.position
+	p.facing = off.facing
+	t.players[slot] = p
+	off.add_sibling(p)
+	off.drop_puppet()
+	t.bench.erase(entry)
+	t.subs_left -= 1
+	t.subbed_off.append(off)
+	if ball.holder == off:
+		ball.release()
+	for h in humans:
+		if h.controlled == off:
+			h.controlled = null
+			h.switch_lock = 0.0
+	off.controlled = false
+	off.visible = false
+	off.position = OFF_PITCH
+	off.velocity = Vector2.ZERO
+	off.wish = Vector2.ZERO
+	off.touch_cooldown = INF
+	event.emit("substitution", t)
+	return "%s  ON  %s\n%s  OFF  %s" % [t.short, p.display_name, t.short, off.display_name]
 
 
 ## Leaving mid slow-mo (F1, the pause menu) mustn't leave the game running at Thunder Strike speed.
@@ -690,7 +694,13 @@ func _process(delta: float) -> void:
 	_update_energy_hud()
 
 
-## Where the camera looks: the ball, a little toward the one human's man (two players: the ball).
+## The match as it stands drawn again in the player art now set: paused, nothing else does it (the
+## pause menu's PLAYERS).
+func redraw() -> void:
+	_make_puppets()
+	replay.show_live()
+
+
 ## The player art (PLAYER_ART): 0 Pixel, 1 Rendered, 2 3D.
 static func player_art() -> int:
 	return 2 if solid else 1 if rendered else 0
@@ -704,9 +714,9 @@ static func set_player_art(art: int) -> void:
 
 ## The 3D edition's bodies, made when it's first on and for each player who comes on after.
 func _make_puppets() -> void:
+	stadium.light_bodies(solid)
 	if not solid:
 		return
-	stadium.light_bodies()
 	for p in home.players + away.players + [referee]:
 		if p.puppet == null:
 			stadium.add_child(p.make_puppet())
@@ -714,6 +724,7 @@ func _make_puppets() -> void:
 		stadium.add_child(ball.make_puppet())
 
 
+## Where the camera looks: the ball, a little toward the one human's man (two players: the ball).
 func camera_focus() -> Vector2:
 	var focus := ball.position
 	if humans.size() == 1 and humans[0].controlled:
@@ -1555,8 +1566,7 @@ func book(p: Footballer, red: bool) -> void:
 	red = red or p.yellow
 	p.yellow = true
 	referee.facing = Anims.facing_from(p.position - referee.position)
-	referee.art_material.set_shader_parameter("card", RED_CARD if red else YELLOW_CARD)
-	referee.perform("rcard")
+	referee.show_card(RED_CARD if red else YELLOW_CARD)
 	effects.play("red_card_spin" if red else "yellow_card_spin", p.position, Pitch.m(2.6), 1.0, Color.WHITE, 3)
 	flash("%s CARD\n%s" % ["RED" if red else "YELLOW", p.display_name], 2.0)
 	detail = {"kind": "red card" if red else "yellow card", "p1": p, "second": second}
@@ -1910,8 +1920,7 @@ func award_penalty(attacking: Team, taker: Footballer = null) -> void:
 			p.wish = Vector2.ZERO
 			p.velocity = Vector2.ZERO
 			if p.role == "G" and t == defending:
-				p.position = goal + Vector2(attacking.side * -6.0, 0)
-				p.facing = 6 if attacking.side > 0 else 2
+				_on_goal_line(p)
 			elif p == _penalty_taker:
 				p.position = spot - Vector2(attacking.side * 45.0, 10.0)
 				p.facing = Anims.facing_from(spot - p.position)
@@ -1919,7 +1928,29 @@ func award_penalty(attacking: Team, taker: Footballer = null) -> void:
 				p.position.x = box_edge - attacking.side * randf_range(0.0, 60.0)
 
 
+func _on_goal_line(keeper: Footballer) -> void:
+	keeper.position = keeper.team.goal_defended() + Vector2(keeper.team.side * 6.0, 0)
+	keeper.facing = 2 if keeper.team.side > 0 else 6
+
+
+## `t`'s keeper is off (for the foul that gave this penalty away, or before the shoot-out): the man
+## who takes over (_cover_goal) is on the line before the kick. Only his substitution is made now;
+## the others wait for the next stoppage.
+func _cover_penalty(t: Team) -> void:
+	if not t.keeper().sent_off:
+		return
+	var text := _cover_goal(t)
+	for s in t.pending.filter(func(s): return s[0] == 0):
+		t.pending.erase(s)
+		text = "SUBSTITUTION\n" + _make_sub(t, s[0], s[1])
+	if t.keeper().sent_off:
+		return
+	_on_goal_line(t.keeper())
+	flash(text, SUB_BANNER)
+
+
 func _penalty(delta: float) -> void:
+	_cover_penalty(opponent(_penalty_taker.team))
 	_state_left -= delta
 	if _state_left > 0.0:
 		return
@@ -2623,8 +2654,8 @@ static func enter_competition(c: Competition) -> void:
 	competition = c
 
 
-## Sets up fixture `f` of `c` for the human: his club at home, his saved team sheet, the CPU's
-## default one; `ko`: a knockout match (a cup tie).
+## Sets up fixture `f` of `c` for the human: his club at home, his saved team sheet and its
+## formation, the CPU's default ones; `ko`: a knockout match (a cup tie).
 static func play_fixture(c: Competition, f: Dictionary, ko: bool) -> void:
 	var mine: String = f.home if f.home in c.humans else f.away
 	enter_competition(c)
@@ -2634,6 +2665,10 @@ static func play_fixture(c: Competition, f: Dictionary, ko: bool) -> void:
 	away_club = f.away if mine == f.home else f.home
 	home_sheet = Lineup.load_saved(mine)
 	away_sheet = {}
+	home_formation = home_sheet.get("formation", Team.DEFAULT_FORMATION)
+	if not Team.FORMATIONS.has(home_formation):
+		home_formation = Team.DEFAULT_FORMATION
+	away_formation = Team.DEFAULT_FORMATION
 	knockout = ko
 
 

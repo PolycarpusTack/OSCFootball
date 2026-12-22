@@ -143,6 +143,35 @@ func _initialize() -> void:
 	print("through on goal: last man %s, with a covering defender %s; straight red %d of 200" % [through, covered, reds])
 	ok = ok and through and not covered and reds > 90 and reds < 150
 
+	# a keeper sent off giving away a penalty: the bench keeper is on his line for it, one
+	# forward fewer, before it's taken; and in a shoot-out too, with no substitution left for him
+	await _play()
+	_clear()
+	var fouler = m.away.keeper()
+	var before: int = m.away.players.filter(func(p): return not p.sent_off).size()
+	m.away.pending.clear()
+	m.award_penalty(m.home)
+	m.book(fouler, true)
+	for i in 5:
+		await physics_frame
+	var stand_in = m.away.keeper()
+	var in_goal: bool = _in_goal(stand_in) and stand_in.entry.position == "GK"
+	var men: int = m.away.players.filter(func(p): return not p.sent_off).size()
+	print("keeper off for a penalty: %s (%s) in goal %s, %d men of %d, state %d" % [stand_in.display_name, stand_in.entry.position, in_goal, men, before, m.state])
+	ok = ok and m.state == 3 and stand_in != fouler and in_goal and men == before - 1
+	m.away.subs_left = 0
+	m._start_shootout()
+	m._state_left = 0.0
+	m.book(stand_in, true)
+	while m.state != 3 or m._penalty_taker.team != m.home:
+		await physics_frame
+	await physics_frame
+	var outfielder = m.away.keeper()
+	print("shoot-out, no substitutions: %s (%s) in goal %s" % [outfielder.display_name, outfielder.entry.position, _in_goal(outfielder)])
+	ok = ok and _in_goal(outfielder) and outfielder.entry.position != "GK"
+	m.shootout = {}
+	m.state = 1
+
 	# referee strictness: the meter fills 0.6x / 1.5x in Chaos; the Classic card odds the same
 	var match_script: GDScript = m.get_script()
 	var filled := []
@@ -207,6 +236,11 @@ func _seen_foul(by, victim, at: Vector2) -> void:
 	m.referee.position = at + Vector2(0.0, Pitch.m(4.0))
 	victim.position = at
 	m._foul(by, victim, false)
+
+
+## On the pitch, on his goal line, in the keeper's role.
+func _in_goal(p) -> bool:
+	return not p.sent_off and p.visible and p.role == "G" and p.position.distance_to(p.team.goal_defended()) < Pitch.m(2.0)
 
 
 func _clear() -> void:

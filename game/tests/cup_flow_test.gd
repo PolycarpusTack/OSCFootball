@@ -9,6 +9,14 @@ func _initialize() -> void:
 	var cup = load("res://scripts/cup.gd").create(["Club Brugge", "Anderlecht", "KAA Gent", "Union"], ["Club Brugge"], 3)
 	var ok := true
 
+	# my saved sheet goes into the tie with its formation, the CPU's side in the default one
+	var lineup: GDScript = load("res://scripts/lineup.gd")
+	lineup.path = "user://lineups_cup_flow_test.json"  # not the player's own sheets
+	var squad: Array = lineup.squads()["Club Brugge"]
+	var sheet: Dictionary = lineup.auto_pick(squad, "4-3-3")
+	lineup.save("Club Brugge", "4-3-3", sheet)
+	match_script.away_formation = "5-3-2"  # left over from a two-player match
+
 	# AC2: the bracket starts my tie: my club at home on the pitch, a knockout match, the fixture kept
 	match_script.knockout = false
 	screen.start_tie(cup)
@@ -24,6 +32,11 @@ func _initialize() -> void:
 	var m: Node = load("res://scenes/main.tscn").instantiate()
 	m.autoplay = true
 	root.add_child(m)
+	await process_frame
+	var lined_up: Array = m.home.players.map(func(p): return int(p.entry.id))
+	print("my saved 4-3-3 plays %s, my eleven in its slots %s; theirs %s" % [m.home.formation, lined_up == sheet.xi, m.away.formation])
+	ok = ok and m.home.formation == "4-3-3" and lined_up == sheet.xi and m.away.formation == "4-4-2"
+	DirAccess.remove_absolute(lineup.path)
 	while m.state != 1:
 		await physics_frame
 	await physics_frame
@@ -62,6 +75,17 @@ func _initialize() -> void:
 	ok = ok and f.result == mine and cup.round_name() == "FINAL" and cup.rounds[0].all(func(t): return not t.result.is_empty())
 	ok = ok and (cup.current()[0].home == "Club Brugge" or cup.current()[0].away == "Club Brugge")
 
+	match_script.competition = null
+	match_script.competition_fixture = {}
+
+	# no sheet, or a formation that isn't one any more: the default
+	lineup.save("Club Brugge", "2-3-5", sheet)
+	screen.start_tie(cup)
+	var odd: String = match_script.home_formation
+	DirAccess.remove_absolute(lineup.path)
+	screen.start_tie(cup)
+	print("an unknown formation gives %s, no sheet %s" % [odd, match_script.home_formation])
+	ok = ok and odd == "4-4-2" and match_script.home_formation == "4-4-2"
 	match_script.competition = null
 	match_script.competition_fixture = {}
 	print("CUP FLOW TEST PASSED" if ok else "CUP FLOW TEST FAILED")

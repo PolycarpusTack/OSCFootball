@@ -38,7 +38,7 @@ func _process(delta: float) -> void:
 	for facing in 8:
 		var f := Anims.frame_at(anim, facing, _time)
 		var own: Material = null if anim.begins_with("ref_") else _own_kit  # the referee's art isn't recoloured
-		_sprites[facing].material = own if Anims.own_art(anim) else _rendered_kit if Anims.rendered(anim) else _kit
+		_sprites[facing].material = _rendered_kit if Anims.rendered(anim) else own if Anims.own_art(anim) else _kit
 		_sprites[facing].texture = f.tex
 		_sprites[facing].offset = f.offset
 		_sprites[facing].flip_h = f.flip

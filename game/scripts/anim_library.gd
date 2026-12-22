@@ -3,7 +3,7 @@ extends Node
 ## own art ("ref_*", RGBA, drawn without the kit shader), built by tools/pack_oscf_referee.gd.
 ## With the Rendered player art (Match.rendered) the animations rendered by tools/blender
 ## (assets/sprites/oscf_rendered, palette-indexed with their own palette) stand in for the
-## FIFA 96 ones of the same name; the rest stay FIFA 96's.
+## FIFA 96 ones (and the referee's own gestures) of the same name; the rest stay as they are.
 ## The Chaos line moves (brand/sprites/line_actions/manifest.json) are rendered too; in the
 ## Pixel view each plays the nearest FIFA 96 animation (PIXEL_LINE_MOVES) instead, so a
 ## special looks like the rest of the match. Either way it lasts as long as its drawn art,
@@ -25,6 +25,7 @@ const PIXEL_LINE_MOVES := {
 }
 const TICKS_PER_SECOND := 30.0
 const DRAWN_DIR := [0, 2, 4, 6, 8, 6, 4, 2]
+const DIVES := {"ghdsa": "ghdsb", "ghdsb": "ghdsa", "gldsa": "gldsb", "gldsb": "gldsa"}  # the same dive to his other side
 const FACING_HOLD := deg_to_rad(8.0)  # past the line between two directions before the facing turns
 const FACING_VECTORS := [
 	Vector2(0, -1), Vector2(0.7071, -0.7071), Vector2(1, 0), Vector2(0.7071, 0.7071),
@@ -123,8 +124,22 @@ func facing_from(v: Vector2, held := -1) -> int:
 
 ## Frame to show for `anim` at `seconds` into it. Returns {tex, offset, flip};
 ## offset puts the player's feet on the node's origin.
+## A keeper's dive is "a" to his own left, "b" to his right (Footballer.dive), whatever the art:
+## - Rendered drew both for the right-facing directions; mirrored, his left becomes his right.
+## - FIFA 96 only drew dives to his left: sheet "a" for the right-facing directions, "b" for the
+##   left-facing ones, drawn as such. To his right is the mirror image of one to his left.
 func frame_at(anim: String, facing: int, seconds: float, loop := true) -> Dictionary:
-	var frames: Array = _frames_for(anim, DRAWN_DIR[facing])
+	var flip := facing >= 5
+	var drawn_dir: int = DRAWN_DIR[facing]
+	if DIVES.has(anim) and rendered(anim):
+		if flip:
+			anim = DIVES[anim]
+	elif DIVES.has(anim):
+		flip = anim.ends_with("b")
+		var like := (8 - facing) % 8 if flip else facing
+		drawn_dir = DRAWN_DIR[like]
+		anim = anim.left(-1) + ("a" if like < 4 else "b")
+	var frames: Array = _frames_for(anim, drawn_dir)
 	var tick := seconds * TICKS_PER_SECOND
 	if loop:
 		tick = fmod(tick, _length_ticks(anim))
@@ -132,7 +147,6 @@ func frame_at(anim: String, facing: int, seconds: float, loop := true) -> Dictio
 	for fr in frames:
 		if fr.t <= tick:
 			f = fr
-	var flip := facing >= 5
 	var off := Vector2(-(f.w - f.ax) if flip else -f.ax, -f.ay)
 	return {"tex": f.tex, "offset": off, "flip": flip}
 

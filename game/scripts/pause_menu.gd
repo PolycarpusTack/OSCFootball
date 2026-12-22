@@ -3,12 +3,13 @@ extends CanvasLayer
 ## Esc (gamepad Start) pauses the match: the whole tree stops (clock, AI, ball, wind-ups)
 ## while this layer keeps running. Up / Down picks, Space / Enter (A) chooses, Esc / Start
 ## (B) resumes. MOVES shows the command list (MoveList), REPLAY the last 10 s (Replay, stepped),
-## SUBSTITUTIONS the human sides' SubsMenu,
-## PLAYERS switches the player art (Pixel / Rendered).
+## SUBSTITUTIONS the human sides' SubsMenu, PLAYERS switches the player art (Match.PLAYER_ART).
+## RESTART MATCH isn't there in a cup tie or a season's match: no second try at a defeat.
 
 const TITLE := "res://scenes/title.tscn"
 const ITEMS := ["RESUME", "MOVES", "REPLAY", "SUBSTITUTIONS", "PLAYERS", "RESTART MATCH", "QUIT TO TITLE"]
 
+var _items: Array = ITEMS.filter(func(i): return i != "RESTART MATCH" or Match.competition == null)
 var _pick := 0
 var _box := Control.new()  # the menu: shown and hidden as one
 var _rows: Array[Label] = []
@@ -32,7 +33,7 @@ func _ready() -> void:
 	column.add_theme_constant_override("separation", 14)
 	shade.add_child(column)
 	column.add_child(_label("PAUSED", 56, Color(1, 0.85, 0.2)))
-	for text in ITEMS:
+	for text in _items:
 		var row := _label(text, 30, Color.WHITE)
 		column.add_child(row)
 		_rows.append(row)
@@ -52,7 +53,7 @@ func _label(text: String, font_size: int, colour: Color) -> Label:
 
 func _refresh() -> void:
 	for i in _rows.size():
-		var text: String = ITEMS[i]
+		var text: String = _items[i]
 		if text == "PLAYERS":  # the player art, switched on the spot
 			text = "PLAYERS: %s" % Match.PLAYER_ART[Match.player_art()]
 		elif text == "QUIT TO TITLE" and Match.competition:  # the cup is saved as it was before this tie
@@ -64,7 +65,7 @@ func _refresh() -> void:
 ## Paused straight into SUBSTITUTIONS (a man badly hurt: Match._injury_subs).
 func open_subs() -> void:
 	set_paused(true)
-	_pick = ITEMS.find("SUBSTITUTIONS")
+	_pick = _items.find("SUBSTITUTIONS")
 	_choose()
 
 
@@ -102,17 +103,17 @@ func _unhandled_input(event: InputEvent) -> void:
 	if back:
 		set_paused(false)
 	elif (key and event.physical_keycode in [KEY_UP, KEY_W]) or (button and event.button_index == JOY_BUTTON_DPAD_UP):
-		_pick = (_pick + ITEMS.size() - 1) % ITEMS.size()
+		_pick = (_pick + _items.size() - 1) % _items.size()
 		_refresh()
 	elif (key and event.physical_keycode in [KEY_DOWN, KEY_S]) or (button and event.button_index == JOY_BUTTON_DPAD_DOWN):
-		_pick = (_pick + 1) % ITEMS.size()
+		_pick = (_pick + 1) % _items.size()
 		_refresh()
 	elif (key and event.physical_keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]) or (button and event.button_index == JOY_BUTTON_A):
 		_choose()
 
 
 func _choose() -> void:
-	match ITEMS[_pick]:
+	match _items[_pick]:
 		"RESUME":
 			set_paused(false)
 		"MOVES":
@@ -131,6 +132,7 @@ func _choose() -> void:
 			add_sibling(menu)
 		"PLAYERS":
 			Match.set_player_art((Match.player_art() + 1) % Match.PLAYER_ART.size())
+			get_parent().redraw()
 			_refresh()
 		"RESTART MATCH":
 			get_tree().paused = false

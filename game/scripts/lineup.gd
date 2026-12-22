@@ -52,15 +52,18 @@ static func fit(pos: String, slot_pos: String) -> float:
 
 ## The sheet a club starts with: for the default formation the squad file's own first eleven
 ## (data/squads.json lists the best 4-4-2 first), otherwise the best fit slot by slot; the bench
-## the best keeper left plus the six best others.
-static func auto_pick(squad: Array, formation: String) -> Dictionary:
+## the best keeper left plus the six best others. `out`: the names of players who can't play
+## (suspended, injured).
+static func auto_pick(squad: Array, formation: String, out := []) -> Dictionary:
+	var can_play := squad.filter(func(e): return not e.name in out)
 	var xi: Array = []
 	if formation == Team.DEFAULT_FORMATION and squad.size() >= 11:
 		for i in 11:
 			xi.append(int(squad[i].id))
+		xi = _replace(squad, formation, xi, [], out)
 	else:
-		xi = _fill(squad, formation, [])
-	return {"xi": xi, "bench": _best_bench(squad, xi)}
+		xi = _fill(can_play, formation, [])
+	return {"xi": xi, "bench": _best_bench(can_play, xi)}
 
 
 ## The same eleven moved to the slots of another formation, each to where he fits best.
@@ -70,8 +73,9 @@ static func refit(squad: Array, xi: Array, formation: String) -> Array:
 
 
 ## `sheet` checked against the squad (it may be from an older squads.json): the XI and bench as
-## given when every id is still there, else a fresh auto_pick.
-static func checked(squad: Array, formation: String, sheet: Dictionary) -> Dictionary:
+## given when every id is still there, else a fresh auto_pick. The players named in `out` can't
+## play: each is replaced in his own slot, and the bench filled up again.
+static func checked(squad: Array, formation: String, sheet: Dictionary, out := []) -> Dictionary:
 	var ids := squad.map(func(e): return int(e.id))
 	var xi: Array = sheet.get("xi", [])
 	var bench: Array = sheet.get("bench", [])
@@ -81,8 +85,19 @@ static func checked(squad: Array, formation: String, sheet: Dictionary) -> Dicti
 		unique[int(id)] = true
 	if xi.size() != 11 or bench.size() > BENCH or unique.size() != all.size() \
 			or not all.all(func(id): return int(id) in ids):
-		return auto_pick(squad, formation)
-	return {"xi": xi.map(func(id): return int(id)), "bench": bench.map(func(id): return int(id))}
+		return auto_pick(squad, formation, out)
+	xi = xi.map(func(id): return int(id))
+	bench = bench.map(func(id): return int(id))
+	if out.is_empty():
+		return {"xi": xi, "bench": bench}
+	var can_play := squad.filter(func(e): return not e.name in out)
+	xi = _replace(squad, formation, xi, bench, out)
+	var left: Array = can_play.map(func(e): return int(e.id)).filter(func(id): return id in bench and not id in xi)
+	var keeper: bool = entries(squad, left).any(func(e): return e.position == "GK")
+	for e in entries(squad, _best_bench(can_play, xi + left)):
+		if left.size() < bench.size() and not (keeper and e.position == "GK"):
+			left.append(int(e.id))
+	return {"xi": xi, "bench": left}
 
 
 ## The squad entries for `ids`, in that order.
@@ -139,20 +154,45 @@ static func _fill(squad: Array, formation: String, taken: Array) -> Array:
 	var used := taken.duplicate()
 	var xi: Array = []
 	for slot in Team.slots_of(formation):
-		var best = null
-		var best_score := -1.0
-		for e in squad:
-			if int(e.id) in used:
-				continue
-			var score: float = float(e.overall) * fit(e.position, slot.pos)
-			if score > best_score:
-				best = e
-				best_score = score
+		var best = _best_for(squad, slot.pos, used)
 		if best == null:
 			break
 		xi.append(int(best.id))
 		used.append(int(best.id))
 	return xi
+
+
+## The squad entry not in `used` who suits a slot at `pos` best, or null when they're all used.
+static func _best_for(squad: Array, pos: String, used: Array) -> Variant:
+	var best = null
+	var best_score := -1.0
+	for e in squad:
+		if int(e.id) in used:
+			continue
+		var score: float = float(e.overall) * fit(e.position, pos)
+		if score > best_score:
+			best = e
+			best_score = score
+	return best
+
+
+## `xi` with the men named in `out` replaced in their own slots, so the others keep theirs: by the
+## best for the slot on the `bench`, or with nobody there for it (a keeper), in the squad.
+static func _replace(squad: Array, formation: String, xi: Array, bench: Array, out: Array) -> Array:
+	var can_play := squad.filter(func(e): return not e.name in out)
+	var on_bench := can_play.filter(func(e): return int(e.id) in bench)
+	var men := entries(squad, xi)
+	var slots: Array = Team.slots_of(formation)
+	var picked := xi.duplicate()
+	for i in picked.size():
+		if not men[i].name in out:
+			continue
+		var best = _best_for(on_bench, slots[i].pos, picked)
+		if best == null or fit(best.position, slots[i].pos) == 0.0:
+			best = _best_for(can_play, slots[i].pos, picked)
+		if best:
+			picked[i] = int(best.id)
+	return picked
 
 
 static func _best_bench(squad: Array, xi: Array) -> Array:

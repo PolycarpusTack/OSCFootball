@@ -41,6 +41,33 @@ func _initialize() -> void:
 	print("a stale sheet falls back to the default %s" % (stale.xi == first_eleven))
 	ok = ok and stale.xi == first_eleven
 
+	# a man who can't play (suspended, injured) is replaced in his own slot, the others keep
+	# theirs: for every club without its keeper, its right back or its first striker; and only
+	# the missing man is taken off a picked sheet (his place goes to the bench first)
+	var misplaced := []
+	var all: Dictionary = lineup.squads()
+	for name in all:
+		for slot in [0, 1, 9]:
+			var out: Array = [all[name][slot].name]
+			var usual: Array = all[name].slice(0, 11)
+			var xi: Array = lineup.entries(all[name], lineup.auto_pick(all[name], "4-4-2", out).xi)
+			for i in 11:
+				if (i != slot and xi[i] != usual[i]) or (i == slot and (xi[i].name in out or (xi[i].position == "GK") != (slot == 0))):
+					misplaced.append("%s without #%d, slot %d: %s" % [name, slot, i, xi[i].position])
+	print("a missing man replaced in his slot at all %d clubs: %s %s" % [all.size(), misplaced.is_empty(), misplaced.slice(0, 3)])
+	ok = ok and misplaced.is_empty()
+	var mine: Dictionary = sheet.duplicate(true)
+	mine.xi[5] = int(squad[25].id)  # my own choice on the right wing
+	var absent: Array = lineup.entries(squad, [mine.xi[0], mine.xi[9], mine.bench[1]]).map(func(e): return e.name)
+	var patched: Dictionary = lineup.checked(squad, "4-4-2", mine, absent)
+	var kept_men: bool = range(11).all(func(i): return i in [0, 9] or patched.xi[i] == mine.xi[i])
+	var names: Array = lineup.entries(squad, patched.xi + patched.bench).map(func(e): return e.name)
+	print("my sheet without %s: my others kept %s, keeper in goal %s, striker off the bench %s, bench of %d" % [absent, kept_men,
+		lineup.entries(squad, [patched.xi[0]])[0].position == "GK", patched.xi[9] in mine.bench, patched.bench.size()])
+	ok = ok and kept_men and lineup.entries(squad, [patched.xi[0]])[0].position == "GK" and patched.xi[9] in mine.bench \
+		and patched.bench.size() == 7 and not names.any(func(n): return n in absent) \
+		and patched.xi.all(func(id): return not id in patched.bench)
+
 	# the screen: swap the first reserve with the right back, then look at every page and view
 	lineup.path = "user://lineups_test.json"  # not the player's own sheets
 	DirAccess.remove_absolute(lineup.path)

@@ -44,8 +44,8 @@ static func play(home: String, away: String, knockout: bool, rng: RandomNumberGe
 		if not squads.has(club):
 			push_error("ResultSim: no squad for %s" % club)
 			return {}
-	var fit := func(club: String) -> Array: return squads[club].filter(func(e): return not e.name in out.get(club, []))
-	var sides := {"home": eleven(fit.call(home), sheets.get(home, {})), "away": eleven(fit.call(away), sheets.get(away, {}))}
+	var sides := {"home": eleven(squads[home], sheets.get(home, {}), out.get(home, [])),
+		"away": eleven(squads[away], sheets.get(away, {}), out.get(away, []))}
 	var r := {"home": home, "away": away, "home_goals": 0, "away_goals": 0, "scorers": [], "cards": [],
 		"extra_time": false, "pens": [], "winner": "", "injuries": []}
 	var expect := {
@@ -69,10 +69,11 @@ static func play(home: String, away: String, knockout: bool, rng: RandomNumberGe
 	return r
 
 
-## A club's eleven as squad entries: the sheet's when it's valid, else the default pick.
-static func eleven(squad: Array, sheet: Dictionary) -> Array:
-	var picked := Lineup.checked(squad, Team.DEFAULT_FORMATION, sheet) if not sheet.is_empty() \
-		else Lineup.auto_pick(squad, Team.DEFAULT_FORMATION)
+## A club's eleven as squad entries: the sheet's when it's valid, else the default pick, without
+## the players named in `out`.
+static func eleven(squad: Array, sheet: Dictionary, out := []) -> Array:
+	var picked := Lineup.checked(squad, Team.DEFAULT_FORMATION, sheet, out) if not sheet.is_empty() \
+		else Lineup.auto_pick(squad, Team.DEFAULT_FORMATION, out)
 	return Lineup.entries(squad, picked.xi)
 
 

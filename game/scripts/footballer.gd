@@ -35,11 +35,13 @@ const INJURED_SKILL := 0.85  # ... and he plays as if rated this much of his rat
 const TIRED_ACCEL := 0.2
 const DIZZY_SPEED := 0.5
 const GAITS := ["run", "jog", "walk", "xstandd"]
+const BREATH := 0.37  # seconds into his breathing a stand starts, times his number: a team doesn't breathe as one
 const GAIT_FLOORS := [120.0, 50.0, 5.0]  # px/s above which each of the first three gaits plays
 const GAIT_BAND := 0.1  # a gait holds this much of its floor past it, either way, so it doesn't flicker
 const GAIT_MIN := 0.3  # seconds a gait plays at least: a dip in speed on a turn doesn't flick it
 const GAIT_PACE := {"run": 165.0, "jog": 78.0, "walk": 32.0}  # px/s at which each plays at its drawn pace: its typical speed in play
 const GAIT_RATE := [0.6, 1.6]  # ... and the pace follows the speed this far either way
+const FACING_MIN := 0.25  # seconds before he turns back to the direction next to it he's just left: a heading swinging over the line between them doesn't flick him
 const SKILL_MOVES := {"nutmeg": [0.4, 0.7], "rainbow": [0.45, 0.75], "bckheel": [0.4, 0.7]}
 
 var team: Team
@@ -84,7 +86,8 @@ var chaos_lift := 0.0  # cosmetic only; ball contacts use explicit action height
 var chaos_rotation := 0.0
 
 ## Animations this body plays in place of the players' ones, e.g. the referee's own art:
-## {"run": "ref_run", ...}. Together with `art_material`, which replaces the kit shader.
+## {"run": "ref_run", ...}, and the material that art is drawn with, in place of the kit shader.
+## The Rendered player art has no gaits of his own for him (_name_for).
 var anim_names := {}
 var art_material: Material = null
 
@@ -92,6 +95,8 @@ var _anim := "xstandd"
 var _anim_time := 0.0
 var _gait := ""  # the gait playing (GAITS), "" during a one-shot animation
 var _gait_for := 0.0  # seconds it has played
+var _turned_from := -1  # the direction he faced before the last turn (_turn)
+var _turned_for := 0.0  # seconds since it
 var _action_left := 0.0  # while > 0 a one-shot animation plays and movement is ignored
 var _actions := 0  # counts one-shot animations started: a wind-up knows if it was cut short
 var _sprite := Sprite2D.new()
@@ -116,7 +121,7 @@ func _ready() -> void:
 	_kit = kit
 	_own_kit = Team.own_art_material(kit, role == "G")
 	_rendered_kit = Team.rendered_material(kit)
-	_sprite.material = art_material if art_material else kit
+	_sprite.material = art_for(_anim)
 	_sprite.top_level = true
 	_marks.top_level = true
 	_marks.draw.connect(_draw_marks)
@@ -136,8 +141,7 @@ func show_look(l: Array, screen: Vector3) -> void:
 	_sprite.texture = f.tex
 	_sprite.offset = f.offset
 	_sprite.flip_h = f.flip
-	if not art_material:
-		_sprite.material = art_for(l[1])
+	_sprite.material = art_for(l[1])
 	var now := [chaos_rotation, chaos_lift]
 	chaos_rotation = l[5]
 	chaos_lift = l[6]
@@ -151,6 +155,8 @@ func show_look(l: Array, screen: Vector3) -> void:
 ## His 3D body for the 3D edition, coloured as his kit.
 func make_puppet() -> Puppet:
 	puppet = Puppet.new(_kit)
+	if art_material:
+		puppet.give_card(art_material)
 	return puppet
 
 
@@ -167,7 +173,7 @@ func pose_puppet(l := look()) -> void:
 	if solid:
 		puppet.show_look(l, GIANT if Match.modifier("giant players") else 1.0)
 	elif puppet:
-		puppet.visible = false
+		puppet.put_away()
 
 
 ## `screen` from Stadium.to_screen(): x, y on screen and the scale there in z.
@@ -252,10 +258,11 @@ func _physics_process(delta: float) -> void:
 		touch_cooldown = maxf(touch_cooldown, 0.1)
 	velocity = velocity.move_toward(w * top, accel() * delta)
 	position += velocity * delta
+	_turned_for += delta
 	if velocity.length() > 10.0 and not diving():  # a keeper dives sideways, still facing the ball
-		facing = Anims.facing_from(velocity, facing)
+		_turn(Anims.facing_from(velocity, facing))
 	elif wish.length() > 0.1 and not busy():
-		facing = Anims.facing_from(wish)
+		_turn(Anims.facing_from(wish, facing))
 
 	if busy():
 		_action_left -= delta
@@ -271,13 +278,27 @@ func _physics_process(delta: float) -> void:
 	_sprite.texture = f.tex
 	_sprite.offset = f.offset
 	_sprite.flip_h = f.flip
-	if not art_material:  # the referee brings his own
-		_sprite.material = art_for(_anim)
+	_sprite.material = art_for(_anim)
 
 
-## His kit for drawing `anim`: our RGBA art, the Rendered player art, or FIFA 96's frames.
+## Faces `to` from now on; not yet when that's the neighbouring direction he turned from less than
+## FACING_MIN ago.
+func _turn(to: int) -> void:
+	if to == facing or (to == _turned_from and _turned_for < FACING_MIN and absi(wrapi(to - facing, -4, 4)) == 1):
+		return
+	_turned_from = facing
+	facing = to
+	_turned_for = 0.0
+
+
+## His kit for drawing `anim`: the Rendered player art, our RGBA art (the referee's has its own
+## material), or FIFA 96's frames.
 func art_for(anim: String) -> Material:
-	return _own_kit if Anims.own_art(anim) else _rendered_kit if Anims.rendered(anim) else _kit
+	if Anims.rendered(anim):
+		return _rendered_kit
+	if Anims.own_art(anim):
+		return art_material if art_material else _own_kit
+	return _kit
 
 
 func _draw_marks() -> void:
@@ -538,21 +559,16 @@ func sliding() -> bool:
 
 
 ## Goalkeeper dive along `dir` (pitch direction), high or low. He faces the ball and keeps
-## that facing through the dive (see _physics_process), going down to his left or right.
-## The Rendered art has a dive each way (a left, b right). FIFA 96 only drew dives to the
-## left (a and b two of them), mostly sideways into the screen; it plays one of those.
+## that facing through the dive (see _physics_process), going down to his left ("a") or his
+## right ("b"); Anims.frame_at finds the art for it.
 func dive(dir: Vector2, high: bool) -> void:
 	if busy():
 		return
 	var to_ball := ball.position - position
 	if to_ball.length() > 1.0:
 		facing = Anims.facing_from(to_ball)
-	var anim := "ghds" if high else "glds"
-	if Anims.rendered(anim + "b"):
-		anim += "a" if dir.dot(Anims.FACING_VECTORS[(facing + 6) % 8]) >= 0.0 else "b"  # (facing + 6): his left
-	else:
-		anim += "a" if randf() < 0.5 else "b"
-	_play_action(anim)
+	var his_left: Vector2 = Anims.FACING_VECTORS[(facing + 6) % 8]
+	_play_action(("ghds" if high else "glds") + ("a" if dir.dot(his_left) >= 0.0 else "b"))
 	velocity = dir.normalized() * 320.0
 
 
@@ -565,8 +581,21 @@ func perform(anim: String) -> void:
 	_play_action(anim)
 
 
+## The referee holds up a card in `colour`, whichever art he's drawn with.
+func show_card(colour: Color) -> void:
+	art_material.set_shader_parameter("card", colour)
+	_rendered_kit.set_shader_parameter("card", colour)
+	perform("rcard")
+
+
+## What this body plays for `anim` (anim_names). In the Rendered player art, and so in 3D, everyone
+## is the same figure, so its gaits are the players'.
+func _name_for(anim: String) -> String:
+	return anim if Match.rendered and GAITS.has(anim) else anim_names.get(anim, anim)
+
+
 func _play_action(anim: String, from := 0.0) -> void:
-	anim = anim_names.get(anim, anim)
+	anim = _name_for(anim)
 	_actions += 1
 	_gait = ""
 	_anim = anim
@@ -594,10 +623,10 @@ func _pace() -> float:
 
 
 func _play(gait: String) -> void:
-	var anim: String = anim_names.get(gait, gait)
+	var anim := _name_for(gait)
 	if anim != _anim:
 		if not (GAIT_PACE.has(gait) and GAIT_PACE.has(_gait)):  # run, jog and walk share their cycle: keep its place
-			_anim_time = 0.0
+			_anim_time = number * BREATH if gait == "xstandd" else 0.0
 		_anim = anim
 	if gait != _gait:
 		_gait_for = 0.0

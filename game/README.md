@@ -25,7 +25,8 @@ Or **SEASON**: the Jupiler Pro League, the 18 clubs twice each, 34 rounds. The s
 shows:
 - the table (3 points for a win, then goal difference and goals scored);
 - the round's fixtures and results;
-- your next match, and who is suspended for it.
+- your next match, and who is suspended or injured for it. Whoever can't play is replaced in his own
+  place on your team sheet, from the bench if someone there fits it; the others keep theirs.
 
 Space plays your match, and the round's other scores come in on the banner as you play
 ("LATEST"). S simulates your match instead. TAB shows the top scorers, the cards and the best
@@ -176,7 +177,7 @@ godot --path game -s res://tests/two_player_demo.gd --write-movie 2p.avi --fixed
 | Space / X at a free kick | Space: shoot (aim with the stick, freeKickAccuracy), X: pass |
 | Space at full time | back to the title screen, or in a cup to the bracket (the full-time screen shows possession, goals, shots, saves, fouls, cards, offsides and corners for each side, and the Man of the Match) |
 | 1–4 (player 2: keypad 1–4) | switch Tactic Slot: balanced, attack, defend, all out (keyboard only) |
-| Esc (gamepad Start) | pause: the clock, the AI and the ball stop. ↑/↓ and Space/Enter pick Resume, Moves (every move, see Chaos special actions), Replay (see Replays), Restart match or Quit to title; Esc again resumes |
+| Esc (gamepad Start) | pause: the clock, the AI and the ball stop. ↑/↓ and Space/Enter pick Resume, Moves (every move, see Chaos special actions), Replay (see Replays), Restart match (not in a cup or season) or Quit to title; Esc again resumes |
 | F1 | animation viewer |
 | F2 | hide / show the input trail in front of the prompts |
 | **2 players** | P1 (Brugge, yellow ring): WASD, Space shoot, X pass. P2 (Anderlecht, cyan ring): arrows, Enter shoot, Right Shift pass, Right Ctrl switch. P1 switches with Q |
@@ -460,8 +461,10 @@ far: walk, jog, run, stand, kick, shot, slide, throw-in, jump, chest control, st
 body check, diving header, back-heel and rainbow flick; the goal celebrations; the keeper's
 high and low dives both ways, catches and drop kick;
 the specials' animations (volley, bicycle kick, tackle, header, nutmeg, marking, fall, and the
-keeper's ground pound, throw and punch), all on FIFA 96's frame timings; and the eight Chaos
-line moves, on their drawn art's timings. Every other animation falls back to FIFA 96's
+keeper's ground pound, throw and punch), all on FIFA 96's frame timings; the eight Chaos
+line moves, on their drawn art's timings; and the referee's card, pointing and whistle. He's the
+players' figure in black here, and walks and runs as they do; in Pixel he keeps his own art. A
+standing player breathes. Every other animation falls back to FIFA 96's
 (`Anims.rendered()`, `Footballer.art_for()`); none of those is played on a player yet, bar
 `dummyrf`, Stepover Storm's Pixel stand-in. To re-render:
 
@@ -471,16 +474,19 @@ tools/.venv/bin/python -I tools/blender/pack_sprites.py /tmp/renders game/assets
   vollkck bicycle tackle header nutmeg mark fall gpound glwthrw gpunchu power_strike bulldozer_clear \
   grapple_tackle laser_pass whirlwind_turn cannon_punt rising_fist stepover_storm walk shoot slide \
   throwin jump chest stumble push bodychk divehed ghdsa ghdsb gldsa gldsb glwctch gmdctch gjmctch gdkick \
-  bckheel rainbow aeropla victrun celdnce celdnc2 celdpnc duckflp vctflip
+  bckheel rainbow aeropla victrun celdnce celdnc2 celdpnc duckflp vctflip ref_card ref_point ref_whistle
 ```
 
 **3D** (ADR-005, `docs/gpm/backlog-polish.md`) draws the players, the referee and the ball as 3D
 bodies in the stadium, under the same TV camera; the match itself plays exactly as in the other
 two. The body is the same Blender footballer, exported to `assets/models/footballer.glb`
-(`tools/blender/footballer_gltf.py`), coloured in each kit by `scripts/kit3d.gdshader`. `Puppet`
+(`tools/blender/footballer_gltf.py`, Blender 4.4 or later) as one mesh on a skeleton, so a player
+is one draw, coloured in each kit by `scripts/kit3d.gdshader`. `Puppet`
 poses it each frame from what the sprite would show (`Footballer.look()`), so replays work too;
 the run is the model's own `sprint`, and the run and jog go on by the ground covered, so the
-feet don't slide. FIFA 96's animations without a pose show the nearest one (`Puppet.NEAREST`).
+feet don't slide. The referee has his own gestures: the card he holds up, pointing, the whistle.
+FIFA 96's animations without a pose show the nearest one (`Puppet.NEAREST`); the game plays none of
+those on a player.
 A light from the sprites' light direction casts the bodies' shadows on the grass
 (`Stadium.light_bodies()`).
 
@@ -490,7 +496,8 @@ front of the hall's dark walls and lamp gantries over it (`Stadium._build_roof()
 In all three, a player's run, jog and walk hold a moment past their speeds and for at least
 0.3 s, so they don't flicker; the cycle keeps its place from one to the other, and its pace
 follows his speed (`Footballer.GAIT_*`). His facing holds until he's well past the line
-between two of the 8 directions (`Anims.facing_from()`).
+between two of the 8 directions (`Anims.facing_from()`), and he doesn't turn straight back to the
+one he's just left (`Footballer.FACING_MIN`).
 
 ## Chaos modifiers (Chaos Football only)
 

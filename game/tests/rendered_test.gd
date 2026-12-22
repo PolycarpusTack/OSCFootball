@@ -10,7 +10,7 @@ const RENDERED := ["run", "jog", "xstandd", "kick", "vollkck", "bicycle", "tackl
 	"laser_pass", "whirlwind_turn", "cannon_punt", "rising_fist", "stepover_storm", "walk", "shoot", "slide",
 	"throwin", "jump", "chest", "stumble", "push", "bodychk", "divehed", "ghdsa", "ghdsb", "gldsa", "gldsb",
 	"glwctch", "gmdctch", "gjmctch", "gdkick", "bckheel", "rainbow", "aeropla", "victrun", "celdnce", "celdnc2",
-	"celdpnc", "duckflp", "vctflip"]
+	"celdpnc", "duckflp", "vctflip", "ref_card", "ref_point", "ref_whistle"]
 
 var m: Node
 var match_script: GDScript  # Match; the class can't be named here
@@ -49,7 +49,18 @@ func _initialize() -> void:
 	print("rendered, dummyrf (not rendered): %s, palette %s" % [dummy.sheet, dummy.palette])
 	ok = ok and not anims.rendered("dummyrf") and "players/" in dummy.sheet and "players/" in dummy.palette
 
-	# every rendered animation has the five drawn directions and FIFA 96's length
+	# standing, he breathes: more than one frame, and a team lined up doesn't breathe as one
+	var breath: Array = anims._rendered["xstandd"][4]
+	var mates := [m.home.players[3], m.home.players[4]]
+	for mate in mates:
+		mate._action_left = 0.0
+		mate._anim = "run"
+		mate._play("xstandd")
+	print("a stand has %d frames; two players start it at %.2f and %.2f s" % [breath.size(), mates[0]._anim_time, mates[1]._anim_time])
+	ok = ok and breath.size() > 1 and mates[0]._anim_time != mates[1]._anim_time
+
+	# every rendered animation has the five drawn directions and FIFA 96's length (but the stand: a
+	# loop, longer than FIFA 96's one frame)
 	for anim in RENDERED:
 		var dirs: Array = anims._rendered[anim].keys()
 		dirs.sort()
@@ -58,27 +69,36 @@ func _initialize() -> void:
 		var pixel_length: float = anims.length_seconds(anim)
 		match_script.rendered = true
 		print("%s: directions %s, %.2f s (pixel %.2f s)" % [anim, dirs, length, pixel_length])
-		ok = ok and dirs == [0, 2, 4, 6, 8] and is_equal_approx(length, pixel_length)
+		ok = ok and dirs == [0, 2, 4, 6, 8] and (anim == "xstandd" or is_equal_approx(length, pixel_length))
 
-	# a keeper's dive: facing the ball in both arts; Rendered, down to the side the dive goes
+	# a keeper's dive, facing the ball right or left: "a" to his own left, "b" to his right, in
+	# every art, and drawn going the way he dives. The sheets: Rendered drew both sides facing
+	# right (mirrored, "a" goes the other way); FIFA 96 only dives to his left, "a" for the
+	# right-facing directions and "b" for the left-facing ones, drawn as such.
 	var keeper = m.home.keeper()
 	var ball_at: Vector2 = m.ball.position
 	for rendered in [true, false]:
 		match_script.rendered = rendered
-		for side in [-1.0, 1.0]:
-			keeper._action_left = 0.0
-			keeper.position = ball_at - Vector2(100.0, 0.0)  # the ball to his right on screen: he faces right
-			keeper.velocity = Vector2.ZERO
-			keeper.dive(Vector2(0.0, side), true)  # up the screen is his left
-			keeper._physics_process(0.05)
-			var anim: String = keeper._anim
-			var good: bool
-			if rendered:
-				good = keeper.facing == 2 and anim == ("ghdsa" if side < 0.0 else "ghdsb")
-			else:  # FIFA 96's dives all go to his left
-				good = anim.begins_with("ghds") and keeper.facing == 2
-			print("%s dive %s: %s, facing %d" % ["rendered" if rendered else "pixel", "up" if side < 0.0 else "down", anim, keeper.facing])
-			ok = ok and good
+		for facing in [2, 6]:
+			for side in [-1.0, 1.0]:
+				keeper._action_left = 0.0
+				keeper.position = ball_at + Vector2(-100.0 if facing == 2 else 100.0, 0.0)
+				keeper.velocity = Vector2.ZERO
+				keeper.dive(Vector2(0.0, side), true)
+				keeper._physics_process(0.05)
+				var up: bool = side < 0.0
+				var his_left: bool = up == (facing == 2)
+				var f: Dictionary = anims.frame_at(keeper._anim, keeper.facing, 0.5, false)
+				var sheet: String = f.tex.atlas.resource_path.get_file()
+				var drawn: Array  # [sheet, mirrored]
+				if rendered:
+					drawn = ["ghdsa.png" if up else "ghdsb.png", facing == 6]
+				else:
+					drawn = ["ghdsa.png" if up else "ghdsb.png", not his_left]
+				print("%s dive %s facing %d: %s, drawn %s%s" % ["rendered" if rendered else "pixel", "up" if up else "down",
+					keeper.facing, keeper._anim, sheet, " mirrored" if f.flip else ""])
+				ok = ok and keeper.facing == facing and keeper._anim == ("ghdsa" if his_left else "ghdsb") \
+					and [sheet, f.flip] == drawn
 	keeper._action_left = 0.0
 	match_script.rendered = true
 

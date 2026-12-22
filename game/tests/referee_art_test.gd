@@ -1,6 +1,7 @@
 extends SceneTree
 ## The referee draws with his own art (assets/sprites/oscf_roles), not the FIFA 96 players':
-## he stands, runs, blows the whistle, points and shows a yellow or red card.
+## he stands, runs, blows the whistle, points and shows a yellow or red card. With the Rendered
+## player art he's the players' own figure, in black: he walks, jogs and runs as they do.
 ## godot --headless --path game -s res://tests/referee_art_test.gd
 
 func _initialize() -> void:
@@ -41,6 +42,32 @@ func _initialize() -> void:
 	print("whistle: %s; card: %s, first %s, second %s" % [whistle, card, yellow.to_html(false), red.to_html(false)])
 	ok = ok and whistle == "ref_whistle" and card == "ref_card" \
 		and yellow.is_equal_approx(m.YELLOW_CARD) and red.is_equal_approx(m.RED_CARD)
+
+	# Rendered: our figure, through the kit shader in his black, with a gait for each speed
+	var match_script: GDScript = m.get_script()
+	match_script.rendered = true
+	ref._action_left = 0.0
+	looks = []
+	var drawn := []
+	for speed in [200.0, 80.0, 20.0, 0.0]:
+		ref.velocity = Vector2(speed, 0.0)
+		ref._gait = ""
+		ref._play(ref._locomotion_anim())
+		looks.append(ref._anim)
+	for a in looks + ["ref_card", "ref_point", "ref_whistle"]:
+		drawn.append(anims.frame_at(a, 2, 0.0).tex.atlas.resource_path.contains("oscf_rendered/") \
+			and ref.art_for(a) == ref._rendered_kit)
+	m.book(m.away.players[8], true)
+	ref._physics_process(0.0)
+	var held = sprite.material.get_shader_parameter("card")
+	print("rendered: %s; all from our renders, in his kit: %s; %s, the card %s" % [looks, drawn, ref._anim, held])
+	ok = ok and looks == ["run", "jog", "walk", "xstandd"] and not false in drawn \
+		and ref._anim == "ref_card" and held is Color and held.is_equal_approx(m.RED_CARD)
+	# back to Pixel while he's still in a player's gait (paused): FIFA 96's frames through the kit
+	# shader, never his own art's, which would show their palette numbers
+	match_script.rendered = false
+	print("a player's gait in Pixel is drawn in his kit: %s" % [ref.art_for("run") == ref._kit])
+	ok = ok and ref.art_for("run") == ref._kit and ref.art_for("ref_run") == ref.art_material
 
 	print("REFEREE ART TEST ", "PASSED" if ok else "FAILED")
 	quit(0 if ok else 1)

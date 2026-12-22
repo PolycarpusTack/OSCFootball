@@ -131,6 +131,7 @@ func _initialize() -> void:
 	await _play()
 	_park_except([k, pest])
 	pest._action_left = 0.0
+	k._action_left = 0.0  # done with the kick that released it
 	k.position = m.home.goal_defended() + Vector2(bru.side * Pitch.m(30.0), 0.0)
 	m.ball.stop_at(k.feet_front())
 	m.ball.take(k)
