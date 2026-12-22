@@ -1,8 +1,8 @@
 extends Control
 ## Match options, between the team sheet and kick-off: Up / Down (W / S, d-pad) picks a row,
 ## Left / Right (A / D) changes it, Space / Enter / Start kicks off, Esc goes back. The
-## choices live in Match's static vars, so they're kept for the next friendly (a cup or season has
-## its own rules: Match.NORMAL_RULES).
+## choices live in Match's static vars and are saved (Settings), so they're kept for the next friendly
+## (a cup or season has its own rules: Match.NORMAL_RULES).
 
 const MATCH := "res://scenes/main.tscn"
 const TEAM_MANAGER := "res://scenes/team_manager.tscn"
@@ -94,6 +94,7 @@ func _change(step: int) -> void:
 				Match.modifiers.erase(m)
 			else:
 				Match.modifiers.append(m)
+	Settings.save()
 	_refresh()
 
 

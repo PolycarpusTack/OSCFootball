@@ -13,10 +13,12 @@
   player 1's up on ↓, which gave W to player 2's down; alone, player 1 moved with player 2's keys, so
   W went down. Alone he now has the arrows themselves (`human.gd`, `bind_inputs()`), and the screen says
   large that it's waiting for a key (`controls_menu.gd`).
-- **Tests:** 47 tests in `game/tests/*_test.gd`. The last full run (2026-12-22, with the controls fix)
-  passed all 47, in about 6 minutes. Run at most 2 Godot instances at a time (more has OOM-killed
-  desktop apps).
-- **Builds**, both from `6afc64f` with the controls fix:
+- **The review's last three findings** (below) are fixed and committed.
+- **Tests:** 48 tests in `game/tests/*_test.gd`. The last full run (2026-12-22, with the last three
+  findings) passed 47, in about 6 minutes; `role_moves_test` still expected Brugge's old Pixel kit,
+  was updated and then passed on its own. Run at most 2 Godot instances at a time (more has
+  OOM-killed desktop apps).
+- **Builds**, both from `30e6480` (so without the last three findings):
   - `build/OSCF.x86_64` started cleanly;
   - `build/OSCF.exe` has the same code, but has never been run (no Windows or Wine here).
 
@@ -64,14 +66,17 @@ players, pause, replay, full time.
 only help on a screen faster than 60 Hz. With a browser working hard alongside, 3D did drop to
 about 54 frames a second on this laptop.
 
-**Found, not changed: your call**, most important first:
+**The three findings left, now done** (you asked, 2026-12-22):
 
-1. **Match options are forgotten when the game closes**, and there's no full-screen or volume
-   setting.
-2. **Hard to read:** the specials line (small, grey, straight on the crowd; player 2's wraps); in
-   Pixel, Club Brugge look almost black from the side, close to Anderlecht's purple and the
-   referee's black (Rendered and 3D show them blue).
-3. **Keyboard only:** Controls on the title, highlights (H) at full time, the tactics.
+| What | Where |
+|---|---|
+| The match options, the player art, the sound and full screen are kept between launches, in `user://settings.cfg`. A cup's or season's rules are never saved as the friendly's. Sound and full screen are new: on the Controls screen and in the pause menu | `settings.gd`, `controls_menu.gd`, `pause_menu.gd` |
+| The specials line is larger, in our font, on a dark strip. Player 2's is a list at the top right, clear of the pitch and the commentary | `chaos_actions.gd`, `update_labels()` |
+| In Pixel, Club Brugge, Cercle and Charleroi have their own colour on the sleeves and sides, where FIFA 96's sprites put the second colour (black). Rendered and 3D are as they were | `team.gd`, `pixel_material()` |
+| Gamepad: X on the title opens Controls, Y at full time plays the highlights, the right stick picks the Tactic Slot (← balanced, ↑ attack, ↓ defend, → all out) | `title.gd`, `main.gd`, `human.gd` |
+
+**Found, not changed:** a long commentary line runs under the tactic name after the clock, further with
+two players.
 
 **Structure:** sound, with almost no unused code. Two things to tidy when next working there:
 - `main.gd` has 2,809 of the 11,207 lines of script; its HUD (about 200 lines) is the easiest part
@@ -94,6 +99,8 @@ about 54 frames a second on this laptop.
    - the quality pass: the referee, the dives, cup and season line-ups, 3D;
    - the review's fixes: quitting a cup tie or a season's match, the team sheet (T) in a cup or
      season, replays, the bracket when you're knocked out;
+   - the last three findings: the specials line, Brugge's Pixel shirt, a real gamepad (only tried with
+     made-up button presses), the sound steps;
    - the keeper fix (carry it out of the box: you can pass, they can tackle);
    - the 3D colours;
    - the indoor hall;
@@ -108,7 +115,6 @@ about 54 frames a second on this laptop.
 3. **Technical debt:**
    - TD-S1: the facing still flicks back within 0.4 s 4.2 times a player-minute (was 7.2).
 4. **Your decisions:**
-   - the review's findings, above;
    - the deviations listed in `docs/gpm/state/phase-*.md`, still awaiting your review;
    - manager mode, your answers to its questions (`docs/gpm/backlog-manager.md`);
    - F-5 (save a goal), on hold;
@@ -145,7 +151,7 @@ slices 1–2, a quality pass and a review of every screen done).
 2. If other Claude sessions are running (ListAgents), coordinate before touching the working
    tree. Leave ~/Claude/oscf-c9 alone.
 3. Ask me what I found playtesting the new build (keeper, 3D colours, indoor hall, Windows
-   .exe, keyboard specials), then which "Open / next" item to do: the review's findings,
+   .exe, keyboard specials), then which "Open / next" item to do:
    slice 3 (3D polish), the TD items, or one of my decisions (manager mode, F-5, N-14).
 Run Godot tests at most 2 at a time. Push only when I say so.
 ```

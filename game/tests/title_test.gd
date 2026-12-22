@@ -1,9 +1,11 @@
 extends SceneTree
 ## The title screen: the intro plays when the game starts, not each time the title comes back; the
-## menu's text isn't left showing behind MOVES and CONTROLS.
+## menu's text isn't left showing behind MOVES and CONTROLS, and a gamepad opens both. Reads its own
+## settings file, not the player's.
 ## godot --headless --path game -s res://tests/title_test.gd
 
 func _initialize() -> void:
+	load("res://scripts/settings.gd").path = "user://settings_title_test.cfg"  # there is none
 	var scene: PackedScene = load("res://scenes/title.tscn")
 	var ok := true
 	var title: Node = scene.instantiate()
@@ -31,6 +33,17 @@ func _initialize() -> void:
 		await process_frame
 		print("menu text behind it %s, back after it %s" % [behind, title._prompt.visible and title._mode.visible])
 		ok = ok and not behind and title._prompt.visible and title._mode.visible
+
+	# a gamepad: X opens the keys, B closes them; Y the moves
+	var opened := []
+	for b in [JOY_BUTTON_X, JOY_BUTTON_B, JOY_BUTTON_Y, JOY_BUTTON_B]:
+		var e := InputEventJoypadButton.new()
+		e.button_index = b
+		e.pressed = true
+		title._unhandled_input(e)
+		opened.append([title._controls.visible, title._moves.visible])
+	print("gamepad X, B, Y, B: [controls, moves] open %s" % [opened])
+	ok = ok and opened == [[true, false], [false, false], [false, true], [false, false]] and title._prompt.text.contains("C / X")
 
 	print("TITLE TEST PASSED" if ok else "TITLE TEST FAILED")
 	quit(0 if ok else 1)

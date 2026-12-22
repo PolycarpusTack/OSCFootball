@@ -2,8 +2,9 @@ extends Control
 ## Boot sequence: the PTE intro video and its end card (once; any key skips), then the title screen
 ## with the title music until Space / Enter (gamepad A, B or Start) goes to team select.
 ## Left / Right picks Chaos or Classic Football (Match.chaos), Up / Down one or two
-## players (Match.players), a cup (CupScreen), a league season (SeasonScreen), or CONTINUE a saved one. M (gamepad Y) shows every move (MoveList), C the keys
-## (ControlsMenu); Esc / B goes back.
+## players (Match.players), a cup (CupScreen), a league season (SeasonScreen), or CONTINUE a saved one. M (gamepad Y) shows every move (MoveList), C (X) the keys,
+## the sound and full screen (ControlsMenu); Esc / B goes back. What was saved of those and the match
+## options is read here, the first time (Settings).
 ## The menu sits in the dark band along the title card's bottom.
 
 const INTRO := "res://brand/intro.ogv"
@@ -29,6 +30,7 @@ var _time := 0.0
 
 
 func _ready() -> void:
+	Settings.load_saved()
 	UiText.apply_font(Match.rendered)
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	var back := ColorRect.new()
@@ -49,7 +51,7 @@ func _ready() -> void:
 	_title.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_title.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_title.visible = false
-	_prompt.text = "PRESS SPACE TO KICK OFF      M / Y: MOVES      C: CONTROLS"
+	_prompt.text = "PRESS SPACE / A TO KICK OFF      M / Y: MOVES      C / X: CONTROLS, SOUND"
 	_prompt.add_theme_font_size_override("font_size", 26)
 	_prompt.add_theme_color_override("font_outline_color", Color.BLACK)
 	_prompt.add_theme_constant_override("outline_size", 8)
@@ -133,7 +135,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_moves.handle(event)
 	elif _video.visible or _end_card.visible:
 		_show_title()
-	elif key and event.keycode == KEY_C:
+	elif (key and event.keycode == KEY_C) or (button and event.button_index == JOY_BUTTON_X):
 		_controls.open()
 	elif (key and event.keycode == KEY_M) or (button and event.button_index == JOY_BUTTON_Y):
 		var clubs := Team.league()  # the previews wear the first club's kit
@@ -141,6 +143,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif (key and event.keycode in [KEY_LEFT, KEY_RIGHT, KEY_A, KEY_D]) \
 			or (button and event.button_index in [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]):
 		Match.chaos = not Match.chaos
+		Settings.save()
 		_show_mode()
 	elif (key and event.keycode in [KEY_UP, KEY_DOWN, KEY_W, KEY_S]) \
 			or (button and event.button_index in [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN]):

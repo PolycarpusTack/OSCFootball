@@ -122,6 +122,13 @@ func _initialize() -> void:
 	r.stop()
 	print("highlights over: the full-time screen back %s" % m._full_time_panel.visible)
 	ok = ok and m._full_time_panel.visible
+	var y := InputEventJoypadButton.new()  # ... and so does a gamepad's Y
+	y.button_index = JOY_BUTTON_Y
+	y.pressed = true
+	m._unhandled_input(y)
+	print("full time, gamepad Y: playing the highlights %s" % r.playing)
+	ok = ok and r.playing
+	r.stop()
 
 	print("REPLAY TEST PASSED" if ok else "REPLAY TEST FAILED")
 	quit(0 if ok else 1)

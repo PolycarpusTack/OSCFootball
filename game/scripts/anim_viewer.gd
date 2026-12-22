@@ -17,9 +17,10 @@ var _rendered_kit: ShaderMaterial
 func _ready() -> void:
 	_names = Anims.names()
 	_names.sort()
-	_kit = Team.from_league("Club Brugge").outfield_material
-	_own_kit = Team.own_art_material(_kit, false)
-	_rendered_kit = Team.rendered_material(_kit)
+	var kit := Team.from_league("Club Brugge").outfield_material
+	_kit = Team.pixel_material(kit)
+	_own_kit = Team.own_art_material(kit, false)
+	_rendered_kit = Team.rendered_material(kit)
 	for facing in 8:
 		var s := Sprite2D.new()
 		s.centered = false

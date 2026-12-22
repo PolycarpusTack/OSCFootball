@@ -2138,9 +2138,9 @@ func _show_full_time(heading: String, result: String) -> void:
 			24, Color(1, 0.85, 0.2)))
 	for entry in commentary.report.slice(0, 8):  # the goals and red cards, in order
 		column.add_child(_screen_label(entry, 16, Color(0.9, 0.9, 0.9)))
-	var keys := [["SPACE", "back to the " + ("title" if competition == null else "table" if competition is Season else "cup")]]
+	var keys := [["SPACE / B", "back to the " + ("title" if competition == null else "table" if competition is Season else "cup")]]
 	if not replay.highlights.is_empty():
-		keys.append(["H", "highlights"])
+		keys.append(["H / Y", "highlights"])
 	column.add_child(_screen_label(UiText.hint(keys), 16, Color(0.8, 0.8, 0.8)))
 	_full_time_panel.visible = true
 
@@ -2637,7 +2637,8 @@ func _update_energy_hud() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if state == State.FULL_TIME and (event.is_action_pressed("shoot") or event.is_action_pressed("p2_shoot")):
 		_leave_full_time()
-	elif state == State.FULL_TIME and event is InputEventKey and event.pressed and event.physical_keycode == KEY_H:
+	elif state == State.FULL_TIME and event.is_pressed() and (event is InputEventKey and event.physical_keycode == KEY_H
+			or event is InputEventJoypadButton and event.button_index == JOY_BUTTON_Y):
 		var all := []
 		for h in replay.highlights:
 			all.append_array(h)
@@ -2694,6 +2695,11 @@ static func set_rules(r: Dictionary) -> void:
 	knockout = r.knockout
 	strictness = r.strictness
 	modifiers.assign(r.modifiers)
+
+
+## The friendly's rules(): in a competition, the ones to put back after it.
+static func friendly_rules() -> Dictionary:
+	return rules() if competition == null else _rules_before
 
 
 ## The half length `step` places on from `minutes` in HALF_LENGTHS, round and round.

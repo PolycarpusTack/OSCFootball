@@ -36,11 +36,22 @@ func _initialize() -> void:
 	print("pixel power_strike: %s, palette %s" % [strike.sheet, strike.palette])
 	ok = ok and "players/" in strike.sheet and "players/" in strike.palette
 
+	# FIFA 96 draws sleeves and sides in the shirt's second colour: a near-black one goes on the chest
+	# instead, lifted, and the club's own on the sleeves; other kits as they are
+	var kit: ShaderMaterial = p._kit
+	var worn: ShaderMaterial = p.art_for("run")
+	var blue: Vector3 = kit.get_shader_parameter("shirt")
+	var chest: Vector3 = worn.get_shader_parameter("shirt")
+	print("Club Brugge in Pixel: sleeves %s, chest %s (kit %s)" % [worn.get_shader_parameter("shirt2"), chest, blue])
+	ok = ok and worn.get_shader_parameter("shirt2") == blue and chest.z > 0.2 and chest.z < blue.z \
+		and worn.get_shader_parameter("shorts") == kit.get_shader_parameter("shorts")
+	ok = ok and m.away.players[6].art_for("run") == m.away.players[6]._kit and m.referee.art_for("run") == m.referee._kit
+
 	# Rendered: our frames, our palette, the same kit colours; for every rendered animation
 	match_script.rendered = true
 	for anim in RENDERED:
 		var d := _drawn(p, anim)
-		var kit_kept: bool = p.art_for(anim).get_shader_parameter("shirt") == p._kit.get_shader_parameter("shirt")
+		var kit_kept: bool = ["shirt", "shirt2"].all(func(part): return p.art_for(anim).get_shader_parameter(part) == p._kit.get_shader_parameter(part))
 		print("rendered %s: %s, palette %s, kit kept %s" % [anim, d.sheet, d.palette, kit_kept])
 		ok = ok and anims.rendered(anim) and "oscf_rendered/" in d.sheet and "oscf_rendered/" in d.palette and kit_kept
 

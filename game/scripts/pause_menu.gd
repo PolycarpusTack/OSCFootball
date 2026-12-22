@@ -3,11 +3,12 @@ extends CanvasLayer
 ## Esc (gamepad Start) pauses the match: the whole tree stops (clock, AI, ball, wind-ups)
 ## while this layer keeps running. Up / Down picks, Space / Enter (A) chooses, Esc / Start
 ## (B) resumes. MOVES shows the command list (MoveList), REPLAY the last 10 s (Replay, stepped),
-## SUBSTITUTIONS the human sides' SubsMenu, PLAYERS switches the player art (Match.PLAYER_ART).
+## SUBSTITUTIONS the human sides' SubsMenu, PLAYERS switches the player art (Match.PLAYER_ART),
+## SOUND and SCREEN how loud it is and full screen (Settings).
 ## RESTART MATCH isn't there in a cup tie or a season's match: no second try at a defeat.
 
 const TITLE := "res://scenes/title.tscn"
-const ITEMS := ["RESUME", "MOVES", "REPLAY", "SUBSTITUTIONS", "PLAYERS", "RESTART MATCH", "QUIT TO TITLE"]
+const ITEMS := ["RESUME", "MOVES", "REPLAY", "SUBSTITUTIONS", "PLAYERS", "SOUND", "SCREEN", "RESTART MATCH", "QUIT TO TITLE"]
 
 var _items: Array = ITEMS.filter(func(i): return i != "RESTART MATCH" or Match.competition == null)
 var _pick := 0
@@ -56,6 +57,10 @@ func _refresh() -> void:
 		var text: String = _items[i]
 		if text == "PLAYERS":  # the player art, switched on the spot
 			text = "PLAYERS: %s" % Match.PLAYER_ART[Match.player_art()]
+		elif text == "SOUND":
+			text = Settings.sound_text()
+		elif text == "SCREEN":
+			text = Settings.screen_text()
 		elif text == "QUIT TO TITLE" and Match.competition and get_parent().state != Match.State.FULL_TIME:  # Match.leave
 			text = "QUIT TO TITLE (THIS %s IS LOST)" % ("TIE" if Match.competition is Cup else "MATCH")
 		_rows[i].text = ("▶  %s  ◀" if i == _pick else "%s") % text
@@ -132,7 +137,14 @@ func _choose() -> void:
 			add_sibling(menu)
 		"PLAYERS":
 			Match.set_player_art((Match.player_art() + 1) % Match.PLAYER_ART.size())
+			Settings.save()
 			get_parent().redraw()
+			_refresh()
+		"SOUND":  # a step softer, and from off to loudest
+			Settings.change_volume(-1)
+			_refresh()
+		"SCREEN":
+			Settings.toggle_full_screen()
 			_refresh()
 		"RESTART MATCH":
 			get_tree().paused = false

@@ -125,7 +125,8 @@ func _initialize() -> void:
 	check(dribble == "whirlwind" and specials.contains("WHIRLWIND TURN"), "Special + switch for a midfielder: %s" % dribble)
 	m.home.energy = 100.0
 	m.chaos_actions.update_labels()
-	check(m.chaos_actions.labels[0].text.contains("[b][color=#ffe34d]"), "Affordable specials light up")
+	check(m.chaos_actions.labels[0].text.contains("[color=#ffe34d]"), "Affordable specials light up")
+	check(m.chaos_actions.labels[0].get_theme_stylebox("normal") is StyleBoxFlat, "... on a dark strip, not the crowd")
 	for id in m.chaos_actions.MOVES:
 		check(fmod(m.chaos_actions.MOVES[id].cost, supers.SEGMENT) == 0.0, "%s costs whole segments" % id)
 	for l in line_moves.LIST:

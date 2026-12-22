@@ -2,7 +2,7 @@ extends SceneTree
 ## The pause menu: Esc stops the clock, the AI and the ball; Esc or "Resume" goes on.
 ## "Substitutions" opens its screen and Esc comes back from it, and the move list still opens
 ## after it. PLAYERS shows the new player art at once, the match still stopped, and 3D's sun and
-## shadows go when it does. RESTART MATCH isn't offered in a cup or a season.
+## shadows go when it does. SOUND and SCREEN are Settings'. RESTART MATCH isn't offered in a cup or a season.
 ## godot --headless --path game -s res://tests/pause_test.gd
 
 var m: Node
@@ -81,6 +81,14 @@ func _initialize() -> void:
 	print("paused %s, PLAYERS [row, Rendered sheet, sprite, body, sun]: %s" % [paused and m.clock == clock, shown])
 	ok = ok and paused and m.clock == clock and shown == [[true, true, true, false, false],
 		[true, true, false, true, true], [true, false, true, false, false]]
+	var settings = load("res://scripts/settings.gd")
+	var rows := []
+	for item in ["SOUND", "SCREEN", "SOUND", "SCREEN"]:
+		menu._pick = menu.ITEMS.find(item)
+		menu._choose()
+		rows.append(menu._rows[menu._pick].text)
+	print("sound and screen: %s, volume %d" % [rows, settings.volume])
+	ok = ok and "SOUND: 80%" in rows[0] and "SCREEN: FULL" in rows[1] and "SOUND: 60%" in rows[2] and "SCREEN: WINDOW" in rows[3]
 	menu.set_paused(false)
 
 	# no second try at a cup tie or a season's match

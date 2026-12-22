@@ -3,7 +3,7 @@ extends SceneTree
 ## the Team Instructions, edited on the TACTICS page (keys 1-4 pick the slot) and saved with the
 ## sheet; a bad file falls back to the defaults. In the match keys 1-4 switch: the instructions at
 ## once, the formation at the next stoppage, not again for 5 s, with a banner; the slot shows by
-## the score. The keys are rebindable.
+## the score. The keys are rebindable; a gamepad has the right stick.
 ## godot --headless --path game -s res://tests/tactics_test.gd
 
 func _initialize() -> void:
@@ -93,6 +93,22 @@ func _initialize() -> void:
 	await physics_frame
 	print("key 3: tactic %s, mentality %s; by the score '%s'" % [team.TACTICS[t.tactic], t.instructions.mentality, m._tactic_label.text])
 	ok = ok and t.tactic == 2 and t.instructions.mentality == "defensive" and m._tactic_label.text.contains("DEFEND")
+
+	# a gamepad's right stick: up ATTACK, down DEFEND, left BALANCED, right ALL OUT; between two, neither
+	var by_stick := []
+	for push in [Vector2(0, -1), Vector2(0, 1), Vector2(-1, 0), Vector2(1, 0), Vector2(-0.7, -0.7)]:
+		m._tactic_keys(9.0)
+		for value in [push, Vector2.ZERO]:
+			for axis in 2:
+				var e := InputEventJoypadMotion.new()
+				e.axis = JOY_AXIS_RIGHT_X + axis
+				e.axis_value = value[axis]
+				Input.parse_input_event(e)
+			await physics_frame
+			await physics_frame
+		by_stick.append(team.TACTICS[t.tactic])
+	print("right stick up, down, left, right, between: %s" % [by_stick])
+	ok = ok and by_stick == ["ATTACK", "DEFEND", "BALANCED", "ALL OUT", "ALL OUT"]
 
 	# G-2-AC4: rebindable on the Controls screen
 	ok = ok and human.keys()[0].tactic_1 == [KEY_1] and human.keys()[1].tactic_4 == [KEY_KP_4]

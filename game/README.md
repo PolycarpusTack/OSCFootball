@@ -56,8 +56,8 @@ In a cup and a season alike:
   top left. Any key skips it.
 - REPLAY in the pause menu shows the last 10 seconds, stepped: Space plays or pauses, ←/→ moves a
   frame, S changes the speed (¼, ½, 1×), Esc goes back to the menu.
-- Every goal and save is kept as a highlight. H on the full-time screen plays them in order.
-Gamepads work on the title screen too (d-pad to choose, A/B/Start to go on). Then team select:
+- Every goal and save is kept as a highlight. H (gamepad Y) on the full-time screen plays them in order.
+Gamepads work on the title screen too (d-pad to choose, A/B/Start to go on, Y moves, X controls). Then team select:
 W/S picks player 1's club, ↑/↓ the opponent's, Space goes on, Esc goes back. Then team
 management (SQUAD and TACTICS pages, TAB switches). On TACTICS, below the formations, are the 8
 Team Instructions: mentality, width, line (with an offside trap), passing, tempo, pressing,
@@ -65,15 +65,15 @@ tackling and shooting. ↑/↓ picks one and ←/→ sets it. They are saved wit
 and the AI players follow them. The CPU manager sets its own side's instructions to fit its
 style, and the banner says so. The TACTICS page has 4 **Tactic Slots** (1 BALANCED, 2 ATTACK,
 3 DEFEND, 4 ALL OUT): keys 1–4 pick the one you edit, each with its own formation and
-instructions. The first is the team sheet's own. In the match, keys 1–4 (player 2: keypad 1–4)
-switch between them: the instructions change at once, the formation at the next stoppage, and not
+instructions. The first is the team sheet's own. In the match, keys 1–4 (player 2: keypad 1–4; a gamepad's
+right stick) switch between them: the instructions change at once, the formation at the next stoppage, and not
 again for 5 seconds. The slot you're playing shows after the clock. Then the match
 options: ↑/↓ picks a row, ←/→ changes it, Space kicks off, Esc goes back. Mode (Chaos or
 Classic, the same setting as on the title screen), pitch (outdoor 11 a side, or indoor 5 a
 side: see Indoor), half length (2, 3, 5, 10, 20 or 45 real
 minutes; the clock always shows 45 match minutes a half), offside, fouls, cards, injuries and replays on
 or off, and Friendly or Knockout (extra time and penalties when level). The choices are kept for
-the next friendly until the game is closed.
+the next friendly, also after the game is closed (in `user://settings.cfg`, with the sound and full screen).
 
 ## Chaos special actions
 
@@ -100,7 +100,7 @@ a Rocket Throw from the keeper's hands, a Boomerang Cross out wide, a Pinball Pa
 Header or a Phalanx Wall; special + switch a Stepover Storm with a man in front, a Whirlwind
 Turn (midfielders) or a Ghost Step, or a Dive. Special pressed on its own sends the Captain
 (or, with a full bar by the referee, the Bribe). The HUD shows what each button would do now,
-lit when the bar allows. **The energy bar fills in four segments of 25**, and every Chaos move
+yellow when the bar allows: player 1's under the energy bars, player 2's at the top right. **The energy bar fills in four segments of 25**, and every Chaos move
 costs whole segments: one for a Ghost Step, Magnet Sole, Stepover Storm, Dive or Body Check,
 four for the Thunder Strike or the Bribe, two for the rest. Along the bottom, each player's **prompts** show what his player can
 do right now (with the ball, without it, a ball in the air, a keeper holding it) in the
@@ -135,6 +135,7 @@ godot --headless --path game -s res://tests/rules_test.gd                       
 godot --headless --path game -s res://tests/wall_test.gd                         # the free-kick wall: size by distance, holds still, blocks a low shot
 godot --headless --path game -s res://tests/referee_art_test.gd                  # the referee's own sprites, yellow and red card
 godot --headless --path game -s res://tests/title_test.gd                        # the intro once, then the title; MOVES and CONTROLS over a clear screen
+godot --headless --path game -s res://tests/settings_test.gd                     # match options, sound and full screen kept between launches
 godot --headless --path game -s res://tests/pause_test.gd                        # pause menu stops clock, AI and ball
 godot --headless --path game -s res://tests/instructions_test.gd                 # Team Instructions: normal plays as before; each one measured
 godot --headless --path game -s res://tests/options_test.gd                      # half length, offside / fouls / cards off
@@ -167,7 +168,7 @@ godot --path game -s res://tests/two_player_demo.gd --write-movie 2p.avi --fixed
 | Key | Action |
 |---|---|
 | Left / Right on the title screen | Chaos or Classic Football |
-| C on the title screen | **Controls**: rebind both players' keys (saved in `user://controls.cfg`; the gamepad layout is fixed). A key that's taken is swapped. Alone, the arrows move you too, but for one you've put something else on |
+| C (gamepad X) on the title screen | **Controls, sound and screen**: the sound (off to 100%), full screen or a window, and both players' keys (saved in `user://controls.cfg`; the gamepad layout is fixed). A key that's taken is swapped. Alone, the arrows move you too, but for one you've put something else on |
 | Up / Down on the title screen | 1 player (vs the AI), 2 players (Brugge vs Anderlecht), a cup, a league season, or CONTINUE a saved one (saves in `user://saves/`) |
 | WASD / arrows | move (you control the Brugge player nearest the ball, ringed in yellow; the ring empties as he tires) |
 | Space | with the ball: shoot on release, hold for power (aims at goal when you face it). Without: slide tackle |
@@ -186,12 +187,12 @@ godot --path game -s res://tests/two_player_demo.gd --write-movie 2p.avi --fixed
 | X / Space at a throw-in, corner or goal kick | take it (aim with the stick; a throw-in always goes into the field) |
 | Space / X at a free kick | Space: shoot (aim with the stick, freeKickAccuracy), X: pass |
 | Space at full time | back to the title screen, or in a cup to the bracket (the full-time screen shows possession, goals, shots, saves, fouls, cards, offsides and corners for each side, and the Man of the Match) |
-| 1–4 (player 2: keypad 1–4) | switch Tactic Slot: balanced, attack, defend, all out (keyboard only) |
-| Esc (gamepad Start) | pause: the clock, the AI and the ball stop. ↑/↓ and Space/Enter pick Resume, Moves (every move, see Chaos special actions), Replay (see Replays), Restart match (not in a cup or season) or Quit to title; Esc again resumes |
+| 1–4 (player 2: keypad 1–4) | switch Tactic Slot: balanced, attack, defend, all out (gamepad: right stick ← ↑ ↓ →, in that order) |
+| Esc (gamepad Start) | pause: the clock, the AI and the ball stop. ↑/↓ and Space/Enter pick Resume, Moves (every move, see Chaos special actions), Replay (see Replays), Substitutions, Players (the art), Sound, Screen (full or a window), Restart match (not in a cup or season) or Quit to title; Esc again resumes |
 | F1 | animation viewer (not in a cup or season) |
 | F2 | hide / show the input trail in front of the prompts |
 | **2 players** | P1 (Brugge, yellow ring): WASD, Space shoot, X pass. P2 (Anderlecht, cyan ring): arrows, Enter shoot, Right Shift pass, Right Ctrl switch. P1 switches with Q |
-| **Gamepad** | left stick or d-pad: move, B: shoot (hold for power) / slide, A: pass, X or LB: switch. Alone: any pad is player 1's. Two players: one pad goes to player 2 (player 1 keeps the keyboard), two pads are player 1's and player 2's in connection order. Plugging in or out rebinds |
+| **Gamepad** | left stick or d-pad: move, B: shoot (hold for power) / slide, A: pass, X or LB: switch, Y: special, right stick: Tactic Slots, Start: pause. Alone: any pad is player 1's. Two players: one pad goes to player 2 (player 1 keeps the keyboard), two pads are player 1's and player 2's in connection order. Plugging in or out rebinds |
 | F3 | debug overlay: each player's AI decision (chase, defend, support, dribble, pass, shoot, keeper states), BUSY while an animation locks them, touch cooldown; ball holder and last touch; frame rate, match state, clock, ball height/speed, energy |
 
 ## Layout
@@ -209,6 +210,7 @@ scripts/supers.gd         super-shot table (cost, animation, speed, colour) and 
 scripts/control_hints.gd  the prompts along the bottom of a match, input trail, cost ticks on the energy bar
 scripts/line_moves.gd     Chaos line moves: ↓↘→ per line (Bulldozer Clear, Laser Pass, Cannon Punt)
 scripts/combo_input.gd    fighting-game input buffer; directions relative to the goal you attack
+scripts/settings.gd       what's kept between launches: match options, player art, sound, full screen
 scripts/human.gd          one person at the controls: team, controlled player, shot/combo state; keyboard and gamepad bindings
 scripts/kit.gdshader      recolours kit parts of the original palette-indexed sprites
 scripts/anim_library.gd   autoload "Anims": all player animations, frame lookup by facing (8 dirs)

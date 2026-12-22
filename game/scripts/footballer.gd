@@ -100,7 +100,8 @@ var _turned_for := 0.0  # seconds since it
 var _action_left := 0.0  # while > 0 a one-shot animation plays and movement is ignored
 var _actions := 0  # counts one-shot animations started: a wind-up knows if it was cut short
 var _sprite := Sprite2D.new()
-var _kit: Material  # the kit shader, for the palette-indexed FIFA 96 frames
+var _kit: Material  # the kit shader with his kit's colours; the others are made from it
+var _pixel_kit: Material  # for the palette-indexed FIFA 96 frames (Team.pixel_material)
 var _own_kit: Material  # the same kit for our own RGBA art (Team.own_art_material)
 var _rendered_kit: Material  # and for the Rendered player art (Team.rendered_material)
 var puppet: Puppet = null  # his body in the 3D edition (Match.solid), made by the match
@@ -119,6 +120,7 @@ func _ready() -> void:
 		kit.set_shader_parameter("hair", Vector3(hair.r, hair.g, hair.b))
 		kit.set_shader_parameter("has_hair", true)
 	_kit = kit
+	_pixel_kit = Team.pixel_material(kit)
 	_own_kit = Team.own_art_material(kit, role == "G")
 	_rendered_kit = Team.rendered_material(kit)
 	_sprite.material = art_for(_anim)
@@ -298,7 +300,7 @@ func art_for(anim: String) -> Material:
 		return _rendered_kit
 	if Anims.own_art(anim):
 		return art_material if art_material else _own_kit
-	return _kit
+	return _pixel_kit
 
 
 func _draw_marks() -> void:

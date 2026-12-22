@@ -1,7 +1,8 @@
 extends SceneTree
 ## The Controls screen and rebinding (Human.rebind): swaps, what's saved, reading it back,
 ## binding it, and the screen's keys. Alone, no key sends player 1 a way he didn't choose, whatever was
-## swapped. Saves to its own file, not the player's.
+## swapped. A gamepad works the screen too, but for the new key itself; below the keys are the sound and
+## the screen. Saves to its own file, not the player's.
 ## godot --headless --path game -s res://tests/controls_menu_test.gd
 const TEST_SAVE := "user://controls_test.cfg"
 var failed := 0
@@ -11,6 +12,13 @@ func check(value: bool, message: String) -> void:
 	if not value:
 		failed += 1
 		push_error(message)
+
+
+func pad(button: JoyButton) -> InputEventJoypadButton:
+	var e := InputEventJoypadButton.new()
+	e.button_index = button
+	e.pressed = true
+	return e
 
 
 func key(code: Key) -> InputEventKey:
@@ -90,7 +98,33 @@ func _initialize() -> void:
 	for i in human.ACTIONS.size() - 1:
 		menu.handle(key(KEY_DOWN))
 	menu.handle(key(KEY_ENTER))
-	check(menu.row == human.ACTIONS.size() and human.keys() == human.KEYS, "The last row resets every key")
+	check(menu.row == human.ACTIONS.size() and human.keys() == human.KEYS, "The row after the keys resets them all")
+
+	# below it the sound (a step each way, or round with Enter) and the screen
+	var settings = load("res://scripts/settings.gd")
+	menu.handle(key(KEY_DOWN))
+	menu.handle(key(KEY_LEFT))
+	check(settings.volume == 4 and menu._labels[menu.row][0].text.contains("SOUND: 80%"), "Sound down: %s" % menu._labels[menu.row][0].text)
+	menu.handle(key(KEY_RIGHT))
+	menu.handle(key(KEY_ENTER))
+	check(settings.volume == 4 and menu.player == 1, "Sound up, then down again with Enter; the player column stays")
+	menu.handle(key(KEY_RIGHT))
+	menu.handle(key(KEY_DOWN))
+	menu.handle(pad(JOY_BUTTON_A))
+	check(settings.full_screen and menu._labels[menu.row][0].text.contains("SCREEN: FULL"), "Full screen: %s" % menu._labels[menu.row][0].text)
+	menu.handle(key(KEY_LEFT))
+	check(not settings.full_screen and settings.volume == settings.LOUDEST, "... and back in a window")
+	check(menu._labels[-1][0].get_rect().end.y <= menu._pad_text.position.y, "The rows end above the gamepad's line")
+
+	# a gamepad: A asks for the key too, B keeps the old one
+	menu.handle(pad(JOY_BUTTON_DPAD_DOWN))
+	check(menu.row == 0, "Round to the first key")
+	menu.handle(pad(JOY_BUTTON_A))
+	check(menu.waiting and menu._ask_text.text.contains("ESC / B"), "Gamepad A asks for the key: %s" % menu._ask_text.text)
+	menu.handle(pad(JOY_BUTTON_X))
+	check(menu.waiting, "... which a gamepad button can't be")
+	menu.handle(pad(JOY_BUTTON_B))
+	check(not menu.waiting and menu.visible and human.keys() == human.KEYS, "B keeps the old key")
 	check(not menu.handle(key(KEY_ESCAPE)) and not menu.visible, "Esc closes it")
 
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SAVE))

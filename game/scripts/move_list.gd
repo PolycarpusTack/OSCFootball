@@ -124,9 +124,9 @@ func _ready() -> void:
 ## gamepad's buttons when `use_pad`.
 func open(player_role: String, kit_team: Team, use_pad: bool) -> void:
 	role = player_role
-	outfield_kit = kit_team.outfield_material if kit_team else null
+	outfield_kit = Team.pixel_material(kit_team.outfield_material) if kit_team else null
 	keeper_kit = kit_team.keeper_material if kit_team else null
-	outfield_rendered = Team.rendered_material(outfield_kit) if kit_team else null
+	outfield_rendered = Team.rendered_material(kit_team.outfield_material) if kit_team else null
 	keeper_rendered = Team.rendered_material(keeper_kit) if kit_team else null
 	pad = use_pad
 	page = 0

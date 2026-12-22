@@ -85,7 +85,8 @@ func _initialize() -> void:
 	var d = on_line(m.home, "D", mid)
 	d.perform("bulldozer_clear")
 	d._physics_process(0.0)
-	check(d._sprite.material == d._kit and (d._sprite.texture as AtlasTexture).atlas.resource_path.ends_with("players/divehed.png"),
+	check(d._sprite.material == d._pixel_kit and d._pixel_kit.get_shader_parameter("shirt2") == d._kit.get_shader_parameter("shirt")
+		and (d._sprite.texture as AtlasTexture).atlas.resource_path.ends_with("players/divehed.png"),
 		"Pixel: Bulldozer Clear plays FIFA 96's diving header in the team's kit")
 	d._action_left = 0.0
 	d._physics_process(0.0)
