@@ -2,8 +2,8 @@
 
 ## Where things stand
 
-- **`feature/A-cup` has the 2026-12-22 quality pass** (`3104ab5`, `15f1685`; see below), **not
-  pushed**. `main`, `origin/main` and `origin/feature/A-cup` are at `f60a37a`.
+- **`feature/A-cup` has the 2026-12-22 quality pass** (`3104ab5`, `15f1685`) **and the review's
+  fixes** (`dc714a7`; both below), **not pushed**. `main`, `origin/main` and `origin/feature/A-cup` are at `f60a37a`.
 - **Feature work is paused** (your decision, 2026-10-26). Done:
   - EPICs A–G of the player backlog (`docs/gpm/backlog-player.md`): cup, saves, Team
     Instructions, league season, injuries, replays, Tactic Slots;
@@ -12,9 +12,9 @@
 - **Tests:** 46 tests in `game/tests/*_test.gd`. The last full run (2026-12-22, the
   review's fixes in) passed all 46, in under 6 minutes. Run at most 2 Godot instances at a time (more has
   OOM-killed desktop apps).
-- **Builds**, both from `15f1685` (so without the review's fixes):
+- **Builds**, both from `dc714a7`:
   - `build/OSCF.x86_64` started cleanly;
-  - `build/OSCF.exe` is untested (no Windows or Wine here).
+  - `build/OSCF.exe` has the same code, but has never been run (no Windows or Wine here).
 
   Both hold FIFA 96's assets: keep them private, never upload or share them. `build/` is
   git-ignored.
@@ -93,6 +93,7 @@ about 54 frames a second on this laptop.
 
 1. **Playtest the new build:**
    - the quality pass: the referee, the dives, cup and season line-ups, 3D;
+   - the review's fixes: quitting a cup tie, replays, the bracket when you're knocked out;
    - the keeper fix (carry it out of the box: you can pass, they can tackle);
    - the 3D colours;
    - the indoor hall;
@@ -139,12 +140,12 @@ Paste this into a new session in `~/Claude/Games/OSCF`:
 
 ```
 Read STATUS.md in the repo root and pick up where we left off (2026-12-22: EPICs A–G, polish
-slices 1–2 and a quality pass done).
-1. Check git: feature/A-cup at 15f1685 or later, tree clean; has it been pushed or merged to main yet?
+slices 1–2, a quality pass and a review of every screen done).
+1. Check git: feature/A-cup at dc714a7 or later, tree clean; has it been pushed or merged to main yet?
 2. If other Claude sessions are running (ListAgents), coordinate before touching the working
    tree. Leave ~/Claude/oscf-c9 alone.
 3. Ask me what I found playtesting the new build (keeper, 3D colours, indoor hall, Windows
-   .exe, keyboard specials), then which "Open / next" item to do: slice 3 (3D polish),
-   the TD items, or one of my decisions (manager mode, F-5, N-14).
+   .exe, keyboard specials), then which "Open / next" item to do: the review's findings,
+   slice 3 (3D polish), the TD items, or one of my decisions (manager mode, F-5, N-14).
 Run Godot tests at most 2 at a time. Push only when I say so.
 ```
