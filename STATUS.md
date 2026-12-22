@@ -1,18 +1,18 @@
-# Status: the GPM backlog and the polish slices (2026-10-26)
+# Status: the GPM backlog, the polish slices and a quality pass (2026-12-22)
 
 ## Where things stand
 
-- **`main` = `origin/main` = `feature/A-cup` = `origin/feature/A-cup` = `b53de87`** (pushed).
-  Working tree clean.
+- **`feature/A-cup` has the 2026-12-22 quality pass** (`3104ab5`, `15f1685`; see below), **not
+  pushed**. `main`, `origin/main` and `origin/feature/A-cup` are at `f60a37a`.
 - **Feature work is paused** (your decision, 2026-10-26). Done:
   - EPICs A–G of the player backlog (`docs/gpm/backlog-player.md`): cup, saves, Team
     Instructions, league season, injuries, replays, Tactic Slots;
   - polish slice 1, menus, fonts, commentary (`docs/gpm/backlog-polish.md`);
   - polish slice 2, the match engine for Pixel and 3D (`docs/gpm/backlog-polish.md`, ADR-005).
-- **Tests:** 45 tests in `game/tests/*_test.gd`. The last full run passed 44 of 45; the failure,
-  `chaos_actions_test`, is a random check that passed 3 times alone (TD-S3). Run at most
-  2 Godot instances at a time (more has OOM-killed desktop apps).
-- **Builds**, both from `b53de87`:
+- **Tests:** 45 tests in `game/tests/*_test.gd`; the last full run, at `15f1685`, passed all 45.
+  `chaos_actions_test` has a random check that can fail now and then (TD-S3). Run at most 2 Godot
+  instances at a time (more has OOM-killed desktop apps).
+- **Builds**, both from `15f1685`:
   - `build/OSCF.x86_64` started cleanly;
   - `build/OSCF.exe` is untested (no Windows or Wine here).
 
@@ -21,7 +21,21 @@
 - **Another worktree** is at `~/Claude/oscf-c9` (branch `c9-balance`). It isn't from this work;
   leave it alone unless you say otherwise.
 
-## Done today (2026-10-26)
+## The quality pass (2026-12-22)
+
+| What | Where |
+|---|---|
+| Cup and season: a suspended or injured man is replaced in his own place, the rest of the team sheet stands; a match uses the saved formation; no RESTART MATCH in a competition | `lineup.gd`, `result_sim.gd`, `main.gd`, `pause_menu.gd` |
+| A penalty with the keeper sent off: someone goes in goal | `main.gd`, `_cover_penalty()` |
+| Dives go the way the keeper dives, in all three arts | `anim_library.gd`, `DIVES` |
+| Changing PLAYERS while paused redraws at once; no turning on the spot when 3D comes back | `main.gd`, `redraw()`; `puppet.gd`, `put_away()` |
+| Players flick straight back to the direction they left far less often | `footballer.gd`, `FACING_MIN` |
+| The 3D model is one mesh on a skeleton: draw calls in a match 728 → about 90. The old model also started most animations in another one's pose | `footballer_gltf.py`, `kit3d.gdshader` |
+| The shadow map is 2048 (was 4096), half its cost | `project.godot` |
+| The referee is our figure in Rendered and 3D: card, pointing, whistle, walk. In Pixel he moves with the players' 12-frame animations in black, and stands and gestures in his own art. Standing players breathe (Rendered, 3D) | `footballer.py`, `footballer.gd`, `main.gd` |
+| The build leaves out art the game doesn't load: 142 → 92 MB | `export_presets.cfg` |
+
+## Done on 2026-10-26
 
 | What | Where |
 |---|---|
@@ -33,6 +47,7 @@
 ## Open / next
 
 1. **Playtest the new build:**
+   - the quality pass: the referee, the dives, cup and season line-ups, 3D;
    - the keeper fix (carry it out of the box: you can pass, they can tackle);
    - the 3D colours;
    - the indoor hall;
@@ -42,13 +57,10 @@
 2. **Possible slice 3 (3D polish):**
    - 3D players drawn larger, to match the sprites' screen size;
    - an outline;
-   - poses for the 41 FIFA 96 animations that show a stand-in (`Puppet.NEAREST`: keeper holding
-     the ball, get-ups, injuries, the referee's gestures);
-   - frame times measured on a quiet machine. The last 3D median was 5.7–8.9 ms, but the
-     machine was swapping.
+   - keeper holds, get-ups, injuries and the trophy: FIFA 96 has 37 animations the game never
+     plays. Each needs the game to play it first, then a pose.
 3. **Technical debt:**
-   - TD-S1: the facing still flickers 4.1 a player-minute;
-   - TD-S2: `Puppet.NEAREST` stand-ins;
+   - TD-S1: the facing still flicks back within 0.4 s 4.2 times a player-minute (was 7.2);
    - TD-S3: seed `chaos_actions_test`.
 4. **Your decisions:**
    - the deviations listed in `docs/gpm/state/phase-*.md`, still awaiting your review;
@@ -78,12 +90,12 @@
 
 ## Pick-up prompt
 
-Paste this into a new session in `~/Claude/Fifa 96`:
+Paste this into a new session in `~/Claude/Games/OSCF`:
 
 ```
-Read STATUS.md in the repo root and pick up where we left off (2026-10-26: EPICs A–G and
-polish slices 1–2 done, playtest fixes in, all pushed at b53de87).
-1. Check git: main and feature/A-cup at b53de87 or later, level with origin; tree clean.
+Read STATUS.md in the repo root and pick up where we left off (2026-12-22: EPICs A–G, polish
+slices 1–2 and a quality pass done).
+1. Check git: feature/A-cup at 15f1685 or later, tree clean; has it been pushed or merged to main yet?
 2. If other Claude sessions are running (ListAgents), coordinate before touching the working
    tree. Leave ~/Claude/oscf-c9 alone.
 3. Ask me what I found playtesting the new build (keeper, 3D colours, indoor hall, Windows
