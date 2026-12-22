@@ -22,7 +22,7 @@ const HAND := 0.36  # metres from the elbow to the card he holds up
 const CHEST := 24.0  # pitch pixels up: the Chaos spin turns him about here, as the sprite does
 ## The animations drawn only in FIFA 96's art (and the referee's), as the nearest pose the model
 ## has: the game plays none of them on a player. Everything else has its own (tools/blender/
-## footballer.py, ANIMS). The referee's Pixel gaits show if the art changes while he's in one.
+## footballer.py, ANIMS). The referee's Pixel stand shows if the art changes while he's in it.
 const NEAREST := {
 	"angryh": "xstandd", "belly": "fall", "bullref": "xstandd", "celfall": "fall", "collair": "fall",
 	"dummyrf": "run", "fwdstnd": "xstandd", "getup": "xstandd", "gguball": "gmdctch", "ggus": "xstandd",

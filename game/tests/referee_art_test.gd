@@ -1,7 +1,7 @@
 extends SceneTree
-## The referee draws with his own art (assets/sprites/oscf_roles), not the FIFA 96 players':
-## he stands, runs, blows the whistle, points and shows a yellow or red card. With the Rendered
-## player art he's the players' own figure, in black: he walks, jogs and runs as they do.
+## The referee stands, blows the whistle, points and shows a yellow or red card in his own art
+## (assets/sprites/oscf_roles), and walks, jogs and runs as the FIFA 96 players do, in black. With
+## the Rendered player art he's the players' own figure in everything.
 ## godot --headless --path game -s res://tests/referee_art_test.gd
 
 func _initialize() -> void:
@@ -28,7 +28,15 @@ func _initialize() -> void:
 		ref._play(ref._locomotion_anim())
 		looks.append(ref._anim)
 	print("run, jog, walk, stand: %s" % [looks])
-	ok = ok and looks == ["ref_run", "ref_run", "ref_run", "ref_idle"]
+	ok = ok and looks == ["run", "jog", "walk", "ref_idle"]
+	var run_sheet: String = anims.frame_at("run", 2, 0.0).tex.atlas.resource_path
+	var shirt: Vector3 = ref._kit.get_shader_parameter("shirt")
+	print("his run: %d frames of %s, shirt %s, own hair %s and skin %s" % [anims._frames_for("run", 4).size(), run_sheet, shirt,
+		ref._kit.get_shader_parameter("has_hair"), ref._kit.get_shader_parameter("has_skin")])
+	# his own art's hair and skin on those frames, not FIFA 96's blond: the same man moving as standing
+	ok = ok and ref._kit.get_shader_parameter("has_hair") == true and ref._kit.get_shader_parameter("has_skin") == true
+	ok = ok and run_sheet.contains("sprites/players/") and anims._frames_for("run", 4).size() == 12 \
+		and ref.art_for("run") == ref._kit and ref.art_for("ref_idle") == ref.art_material and shirt.length() < 0.2
 
 	m.play_sfx("whistle")
 	var whistle: String = ref._anim
@@ -63,11 +71,7 @@ func _initialize() -> void:
 	print("rendered: %s; all from our renders, in his kit: %s; %s, the card %s" % [looks, drawn, ref._anim, held])
 	ok = ok and looks == ["run", "jog", "walk", "xstandd"] and not false in drawn \
 		and ref._anim == "ref_card" and held is Color and held.is_equal_approx(m.RED_CARD)
-	# back to Pixel while he's still in a player's gait (paused): FIFA 96's frames through the kit
-	# shader, never his own art's, which would show their palette numbers
 	match_script.rendered = false
-	print("a player's gait in Pixel is drawn in his kit: %s" % [ref.art_for("run") == ref._kit])
-	ok = ok and ref.art_for("run") == ref._kit and ref.art_for("ref_run") == ref.art_material
 
 	print("REFEREE ART TEST ", "PASSED" if ok else "FAILED")
 	quit(0 if ok else 1)

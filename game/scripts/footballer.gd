@@ -86,8 +86,8 @@ var chaos_lift := 0.0  # cosmetic only; ball contacts use explicit action height
 var chaos_rotation := 0.0
 
 ## Animations this body plays in place of the players' ones, e.g. the referee's own art:
-## {"run": "ref_run", ...}, and the material that art is drawn with, in place of the kit shader.
-## The Rendered player art has no gaits of his own for him (_name_for).
+## {"xstandd": "ref_idle", ...}, and the material that art is drawn with, in place of the kit shader.
+## The Rendered player art has no stand of his own for him (_name_for).
 var anim_names := {}
 var art_material: Material = null
 
@@ -589,7 +589,7 @@ func show_card(colour: Color) -> void:
 
 
 ## What this body plays for `anim` (anim_names). In the Rendered player art, and so in 3D, everyone
-## is the same figure, so its gaits are the players'.
+## is the same figure, so he stands as the players do.
 func _name_for(anim: String) -> String:
 	return anim if Match.rendered and GAITS.has(anim) else anim_names.get(anim, anim)
 

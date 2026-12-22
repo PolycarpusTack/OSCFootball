@@ -463,8 +463,8 @@ high and low dives both ways, catches and drop kick;
 the specials' animations (volley, bicycle kick, tackle, header, nutmeg, marking, fall, and the
 keeper's ground pound, throw and punch), all on FIFA 96's frame timings; the eight Chaos
 line moves, on their drawn art's timings; and the referee's card, pointing and whistle. He's the
-players' figure in black here, and walks and runs as they do; in Pixel he keeps his own art. A
-standing player breathes. Every other animation falls back to FIFA 96's
+players' figure in black here; in Pixel he walks and runs with FIFA 96's frames in black, and stands
+and gestures in his own art. A standing player breathes. Every other animation falls back to FIFA 96's
 (`Anims.rendered()`, `Footballer.art_for()`); none of those is played on a player yet, bar
 `dummyrf`, Stepover Storm's Pixel stand-in. To re-render:
 

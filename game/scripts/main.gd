@@ -95,9 +95,11 @@ const SFX := {
 	"whistle": "slot030", "long_whistle": "slot029", "roar": "slot021", "ooh": "slot005",
 }
 const THUNDER_HOLD := 0.8  # seconds to hold shoot for a Thunder Strike (needs a full bar)
-## The referee's own art (assets/sprites/oscf_roles) in place of the players' animations
-const REFEREE_ART := {"xstandd": "ref_idle", "walk": "ref_run", "jog": "ref_run", "run": "ref_run",
-	"rcard": "ref_card", "rpoint": "ref_point"}
+## The referee's own art (assets/sprites/oscf_roles) in place of the players' animations: standing and
+## his gestures. He walks and runs as the players do, in his black kit: their run has 12 frames, his own 5.
+const REFEREE_ART := {"xstandd": "ref_idle", "rcard": "ref_card", "rpoint": "ref_point"}
+const REFEREE_SKIN := Color("c27d50")  # as in that art, so he's the same man moving and standing
+const REFEREE_HAIR := Color("42291a")
 const YELLOW_CARD := Color("ffd400")
 const RED_CARD := Color("e3102b")
 
@@ -262,6 +264,8 @@ func _ready() -> void:
 	referee.name = "Referee"
 	referee.speed_factor = 0.9
 	referee.anim_names = REFEREE_ART
+	referee.skin = REFEREE_SKIN
+	referee.hair = REFEREE_HAIR
 	referee.art_material = ShaderMaterial.new()
 	referee.art_material.shader = preload("res://scripts/referee_card.gdshader")
 	world.add_child(referee)
