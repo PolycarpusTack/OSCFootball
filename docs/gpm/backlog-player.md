@@ -280,7 +280,8 @@ sitting. Value 3, priority 5, size M.
 - **B-1-AC4:** Given the bracket screen, when I quit to the title, then it autosaves to the cup's
   slot.
 - **B-1-AC5 (alt):** Given a match in progress, when I quit, then that match is lost (stated in
-  the pause menu) and the save is of the round before it (AS-3).
+  the pause menu) and the save is of the round before it (AS-3). *Changed 2026-12-22 (your decision):
+  a cup tie left before its end is a 0-3 defeat, saved as such (`Match.leave`).*
 - **B-1-AC6:** Given the title screen, when I choose CONTINUE, then a list of the 3 slots shows
   the competition, my club, the round and the date.
 - DoR **READY**. Idempotency: the save key is the slot; saving twice gives the same file.

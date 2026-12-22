@@ -2606,7 +2606,7 @@ func _update_hud() -> void:
 		tactics.append(("%s " % h.team.short if humans.size() > 1 else "") + Team.TACTICS[h.team.tactic])
 	_tactic_label.text = "" if autoplay else "  ".join(tactics) + " "
 	for i in humans.size():
-		var p := humans[i].controlled
+		var p := humans[i].controlled if state != State.FULL_TIME else null  # the full-time panel is over him
 		_player_labels[i].text = p.display_name if p and not autoplay else ""
 		_player_portraits[i].texture = p.portrait if p and not autoplay else null
 		if i < _discipline_bars.size():
@@ -2637,7 +2637,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			all.append_array(h)
 		_full_time_panel.visible = false  # the pitch, under it, is where they play
 		replay.play_clip(all, 1.0, true, func(): _full_time_panel.visible = true)
-	if event.is_action_pressed("anim_viewer"):
+	if event.is_action_pressed("anim_viewer") and competition == null:  # its way back is a new match: no second try
 		get_tree().change_scene_to_file("res://scenes/anim_viewer.tscn")
 
 
@@ -2649,6 +2649,25 @@ func _leave_full_time() -> void:
 		get_tree().change_scene_to_file(SeasonScreen.SCENE if competition is Season else CupScreen.SCENE)
 		return
 	get_tree().change_scene_to_file("res://scenes/title.tscn")
+
+
+## Out of the match before the bracket shows (the pause menu, the window closed): a cup tie not
+## played to its end is lost 0-3, and saved, so CONTINUE finds him knocked out.
+func leave() -> void:
+	if not competition is Cup or not competition_fixture.result.is_empty():
+		return
+	var r := competition_result(competition_fixture)
+	if state != State.FULL_TIME:
+		var mine := "home" if home.name == r.home else "away"  # the human plays at home here
+		var theirs := "away" if mine == "home" else "home"
+		r.merge({mine + "_goals": 0, theirs + "_goals": 3, "winner": r[theirs], "scorers": [], "pens": []}, true)
+	competition.finish(competition_fixture, r)
+	SaveGame.save(CupScreen.slot, competition)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		leave()
 
 
 ## `c` becomes the competition being played; the knockout option is kept to put back.

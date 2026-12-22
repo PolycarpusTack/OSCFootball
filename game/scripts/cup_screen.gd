@@ -7,8 +7,8 @@ extends Control
 ## at full time the match hands its result back (Competition.finish, from Match._leave_full_time), the
 ## other ties are simulated (ResultSim) and the bracket shows the next round. Knocked out,
 ## Enter simulates the rest. ↑/↓ picks a setup row, ←/→ changes it; Esc goes back to the title.
-## The cup is saved (SaveGame, its slot) every time the bracket shows, so quitting anywhere
-## keeps it as it was before the tie being played.
+## The cup is saved (SaveGame, its slot) every time the bracket shows, and when a tie is left before
+## its end, which loses it (Match.leave).
 
 const SCENE := "res://scenes/cup.tscn"
 const TITLE := "res://scenes/title.tscn"
@@ -107,7 +107,7 @@ func _refresh() -> void:
 		_heading.text = "%s WIN THE %s!" % [cup.winner.to_upper(), cup.name]
 		_prompt.text = UiText.hint([["SPACE", "back to the title"]])
 	elif cup.knocked_out():
-		_heading.text = "%s · KNOCKED OUT" % cup.round_name()
+		_heading.text = "%s · KNOCKED OUT" % cup.last_human_round()
 		_prompt.text = UiText.hint([["SPACE", "simulate to the end"], ["ESC", "title (saved)"]])
 	else:
 		var f := cup.next_fixture()

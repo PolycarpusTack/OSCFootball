@@ -46,8 +46,16 @@ func current() -> Array:
 	return rounds[-1]
 
 
-func round_name() -> String:
-	return ROUND_NAMES.get(current().size(), "ROUND %d" % rounds.size())
+func round_name(i := rounds.size() - 1) -> String:
+	return ROUND_NAMES.get(rounds[i].size(), "ROUND %d" % (i + 1))
+
+
+## The round the last human went out in (the next one is drawn once it's over).
+func last_human_round() -> String:
+	for i in range(rounds.size() - 1, -1, -1):
+		if rounds[i].any(is_human):
+			return round_name(i)
+	return ""
 
 
 ## The next tie a human plays in this round, or {} when there's none left.

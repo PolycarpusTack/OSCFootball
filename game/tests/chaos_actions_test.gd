@@ -316,7 +316,8 @@ func _initialize() -> void:
 	m.referee.position = diver.position + Vector2(0.0, -Pitch.m(5.0))  # right by him: he sees it
 	m.ref_mood.clear()
 	m.away.energy = 0.0
-	for tries in 50:  # it only takes some of its chances
+	seed(1)  # it only takes some of its chances
+	for tries in 50:
 		m.home.energy = actions.MOVES.dive.cost
 		actions.think_ai()
 		if not actions.active.is_empty() and actions.active[0].id == "dive":

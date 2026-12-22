@@ -9,10 +9,10 @@
     Instructions, league season, injuries, replays, Tactic Slots;
   - polish slice 1, menus, fonts, commentary (`docs/gpm/backlog-polish.md`);
   - polish slice 2, the match engine for Pixel and 3D (`docs/gpm/backlog-polish.md`, ADR-005).
-- **Tests:** 45 tests in `game/tests/*_test.gd`; the last full run, at `15f1685`, passed all 45.
-  `chaos_actions_test` has a random check that can fail now and then (TD-S3). Run at most 2 Godot
-  instances at a time (more has OOM-killed desktop apps).
-- **Builds**, both from `15f1685`:
+- **Tests:** 46 tests in `game/tests/*_test.gd`. The last full run (2026-12-22, the
+  review's fixes in) passed all 46, in under 6 minutes. Run at most 2 Godot instances at a time (more has
+  OOM-killed desktop apps).
+- **Builds**, both from `15f1685` (so without the review's fixes):
   - `build/OSCF.x86_64` started cleanly;
   - `build/OSCF.exe` is untested (no Windows or Wine here).
 
@@ -34,6 +34,51 @@
 | The shadow map is 2048 (was 4096), half its cost | `project.godot` |
 | The referee is our figure in Rendered and 3D: card, pointing, whistle, walk. In Pixel he moves with the players' 12-frame animations in black, and stands and gestures in his own art. Standing players breathe (Rendered, 3D) | `footballer.py`, `footballer.gd`, `main.gd` |
 | The build leaves out art the game doesn't load: 142 → 92 MB | `export_presets.cfg` |
+
+## The review of structure and screens (2026-12-22)
+
+Every screen was run and photographed: menus, cup, season, matches in each edition, indoor, two
+players, pause, replay, full time.
+
+**Fixed:**
+
+| What | Where |
+|---|---|
+| A cup tie you quit (menu or window) is lost 0-3 and saved so (your decision); F1 can't restart one | `main.gd`, `leave()` |
+| Replays showed the live match's shot arrow, referee's view and mood, captain's C and prompts, floating where nobody stood; the "R" covered an energy bar | `replay.gd`, `_live_drawings()` |
+| The intro video played again on every return to the title | `title.gd` |
+| Knocked out in a semi-final, the bracket said "FINAL · KNOCKED OUT" | `cup.gd`, `last_human_round()` |
+| Menu text showed through behind MOVES and CONTROLS; the player's face stuck out behind the full-time panel | `title.gd`, `main.gd` |
+| TD-S3: `chaos_actions_test`'s random check is seeded; `instructions_test` averages 24 moments of play, not 6 | `game/tests/` |
+
+**Speed: nothing worth changing.** Over 22 s of play each, Pixel had 1 frame of 8,120 later than
+1/60 s, 3D 2 of 4,821 (one as the match opened). A physics tick takes about 1.4 of its 16.7 ms; the Chaos labels
+0.1 and the AI's positions 0.26 of that, so caching them wouldn't show. Physics interpolation would
+only help on a screen faster than 60 Hz. With a browser working hard alongside, 3D did drop to
+about 54 frames a second on this laptop.
+
+**Found, not changed: your call**, most important first:
+
+1. **A cup or season match takes the options of your last friendly.** After an indoor friendly with
+   20-minute halves and fouls off, a cup tie was 5 a side with 20-minute halves and no fouls. The
+   cup and season screens neither show nor change them.
+2. **No way to your team sheet from the cup or season.** The season screen lists who's suspended or
+   injured, but changing the line-up or tactics means going through a friendly.
+3. **Saves can be overwritten without a question.** With three slots full, a new cup or season
+   offers slot 1 and START replaces it. Finished ones keep their slot.
+4. **A season match you quit is simply played again**, though the menu says "THIS MATCH IS LOST".
+5. **Match options are forgotten when the game closes**, and there's no full-screen or volume
+   setting.
+6. **Hard to read:** the specials line (small, grey, straight on the crowd; player 2's wraps); in
+   Pixel, Club Brugge look almost black from the side, close to Anderlecht's purple and the
+   referee's black (Rendered and 3D show them blue).
+7. **Keyboard only:** Controls on the title, highlights (H) at full time, the tactics.
+
+**Structure:** sound, with almost no unused code. Two things to tidy when next working there:
+- `main.gd` has 2,809 of the 11,207 lines of script; its HUD (about 200 lines) is the easiest part
+  to take out;
+- the same background and label code is in five menu screens, and the cup and season screens each
+  have their own save-slot choice.
 
 ## Done on 2026-10-26
 
@@ -60,9 +105,9 @@
    - keeper holds, get-ups, injuries and the trophy: FIFA 96 has 37 animations the game never
      plays. Each needs the game to play it first, then a pose.
 3. **Technical debt:**
-   - TD-S1: the facing still flicks back within 0.4 s 4.2 times a player-minute (was 7.2);
-   - TD-S3: seed `chaos_actions_test`.
+   - TD-S1: the facing still flicks back within 0.4 s 4.2 times a player-minute (was 7.2).
 4. **Your decisions:**
+   - the review's findings, above;
    - the deviations listed in `docs/gpm/state/phase-*.md`, still awaiting your review;
    - manager mode, your answers to its questions (`docs/gpm/backlog-manager.md`);
    - F-5 (save a goal), on hold;

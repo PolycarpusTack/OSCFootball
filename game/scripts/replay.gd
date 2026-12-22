@@ -43,7 +43,7 @@ func _ready() -> void:
 	layer.layer = 12
 	add_child(layer)
 	mark = UiText.label("R", 40, Color(1, 0.85, 0.2), 8)
-	mark.position = Vector2(32, 24)
+	mark.position = Vector2(16, 100)  # under the score and the energy bars
 	mark.visible = false
 	layer.add_child(mark)
 	_m.event.connect(_on_event)
@@ -101,7 +101,16 @@ func play_clip(frames_to_show: Array, spd: float, auto: bool, on_done := Callabl
 	get_tree().paused = true
 	playing = true
 	mark.visible = true
+	_live_drawings(false)
 	_show(clip[0], 0.0)
+
+
+## What's drawn where the live match stands (the shot arrow, the referee's view and mood, the
+## captain's C, effects, specials) and the players' prompts: not over a replay.
+func _live_drawings(shown: bool) -> void:
+	for n in [_m._aim_arrows, _m._mood_meter, _m.effects, _m.chaos_actions, _m.control_hints]:
+		n.visible = shown
+	_m.chaos_actions.update_labels()
 
 
 ## The match as it stands now, drawn once.
@@ -114,6 +123,7 @@ func stop() -> void:
 		return
 	playing = false
 	mark.visible = false
+	_live_drawings(true)
 	_show(_live, 0.0)
 	get_tree().paused = _was_paused
 	if _on_done.is_valid():

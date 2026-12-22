@@ -519,7 +519,7 @@ func update_labels() -> void:
 			else "[color=#bbbbbb]Hold %s + shoot, pass or switch: specials[/color]" % MoveList.input_bbcode(["@special"], i, pad)
 		if labels[i].text != text:
 			labels[i].text = text
-		labels[i].visible = Match.chaos and not match_game.autoplay
+		labels[i].visible = visible and Match.chaos and not match_game.autoplay and match_game.state != Match.State.FULL_TIME
 
 func screen(at: Vector2, height := 0.0) -> Vector2:
 	var v := match_game.stadium.to_screen(at, height)

@@ -1,5 +1,5 @@
 extends Control
-## Boot sequence: the PTE intro video and its end card (any key skips), then the title screen
+## Boot sequence: the PTE intro video and its end card (once; any key skips), then the title screen
 ## with the title music until Space / Enter (gamepad A, B or Start) goes to team select.
 ## Left / Right picks Chaos or Classic Football (Match.chaos), Up / Down one or two
 ## players (Match.players), a cup (CupScreen), a league season (SeasonScreen), or CONTINUE a saved one. M (gamepad Y) shows every move (MoveList), C the keys
@@ -14,6 +14,7 @@ const MUSIC := "res://brand/title_music.ogg"  # "Stadium Breakbeat", cut to end 
 const MUSIC_LOOP_FROM := 52.722  # seconds: after the build-up, 160 beats before the end (139.8 BPM)
 const TEAM_SELECT := "res://scenes/team_select.tscn"
 
+static var _intro_shown := false  # it's for starting the game, not for each time back here
 static var cup := ""  # Up / Down past 2 PLAYERS: "cup", "season" or "continue" (a save) instead of a match
 
 var _video := VideoStreamPlayer.new()
@@ -75,7 +76,11 @@ func _ready() -> void:
 	add_child(_music)
 	add_child(_moves)  # last: over everything
 	add_child(_controls)
-	_video.play()
+	if _intro_shown:
+		_show_title()
+	else:
+		_intro_shown = true
+		_video.play()
 
 
 func _process(delta: float) -> void:
@@ -84,6 +89,8 @@ func _process(delta: float) -> void:
 	var w := minf(size.x, size.y * 16.0 / 9.0)
 	_video.size = Vector2(w, w * 9.0 / 16.0)
 	_video.position = (size - _video.size) / 2.0
+	_prompt.visible = _title.visible and not _moves.visible and not _controls.visible  # it would show through them
+	_mode.visible = _prompt.visible
 	_prompt.modulate.a = 0.35 + 0.65 * absf(sin(_time * 3.0))
 
 
@@ -141,7 +148,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			or event is InputEventJoypadButton and event.button_index == JOY_BUTTON_DPAD_DOWN else -1)
 	elif event is InputEventMouseButton or (key and event.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]) \
 			or (button and event.button_index in [JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_START]):
-		Match.leave_competition()  # a competition left halfway (pause menu → title) comes back from its save
+		Match.leave_competition()  # one left from the pause menu comes back from its save
 		CupScreen.continuing = cup == "continue"
 		get_tree().change_scene_to_file(SeasonScreen.SCENE if cup == "season" else CupScreen.SCENE if cup != "" else TEAM_SELECT)
 

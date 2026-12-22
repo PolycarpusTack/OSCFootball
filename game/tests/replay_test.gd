@@ -2,7 +2,8 @@ extends SceneTree
 ## Replays (EPIC F): the match keeps the last 10 s of what's drawn at 30 Hz, bounded, cheaply;
 ## a replay draws it without moving anything in the match; after a goal an instant replay plays
 ## at half speed with an "R", and any key skips it; the pause menu's REPLAY steps through it;
-## the goal is kept as a highlight, played from the full-time screen.
+## the goal is kept as a highlight, played from the full-time screen. What belongs to the live
+## match (the shot arrow, the referee's view and mood, effects, prompts) isn't drawn over a replay.
 ## godot --headless --path game -s res://tests/replay_test.gd
 
 func _initialize() -> void:
@@ -29,11 +30,17 @@ func _initialize() -> void:
 	# a replay draws the past and leaves the match as it was
 	var before: Array = (m.home.players + m.away.players).map(func(p): return p.position)
 	var ball_before: Vector2 = m.ball.position
+	var live: Array = [m._aim_arrows, m._mood_meter, m.effects, m.chaos_actions, m.control_hints]
 	r.play(2.0, 1.0, false)
 	ok = ok and r.playing and paused
+	var over_it: int = live.filter(func(n): return n.visible).size()
+	var clear_of_bars: bool = r.mark.position.y >= 100.0  # the score and the energy bars end at y 94
 	for i in 10:
 		await process_frame
 	r.stop()
+	var back: int = live.filter(func(n): return n.visible).size()
+	print("drawn over the replay: %d of the live match's %d, back after it %d; R clear of the bars %s" % [over_it, live.size(), back, clear_of_bars])
+	ok = ok and over_it == 0 and back == live.size() and clear_of_bars
 	var same: bool = (m.home.players + m.away.players).map(func(p): return p.position) == before and m.ball.position == ball_before
 	print("replayed 2 s: the match as it was %s, running again %s" % [same, not paused])
 	ok = ok and same and not paused and not r.playing
@@ -80,6 +87,7 @@ func _initialize() -> void:
 	m._pause._pick = m._pause.ITEMS.find("REPLAY")
 	m._pause._choose()
 	var stepped_from: float = r.at
+	var specials: Array = [m.chaos_actions.labels[0].visible]
 	var right := InputEventKey.new()
 	right.physical_keycode = KEY_RIGHT
 	right.pressed = true
@@ -94,12 +102,17 @@ func _initialize() -> void:
 	esc.physical_keycode = KEY_ESCAPE
 	esc.pressed = true
 	r._unhandled_input(esc)
-	print("Esc: back in the pause menu %s, still paused %s" % [m._pause._box.visible, paused])
-	ok = ok and not r.playing and m._pause._box.visible and paused
+	specials.append(m.chaos_actions.labels[0].visible)
+	print("Esc: back in the pause menu %s, still paused %s; the specials offered [in the replay, after it] %s" % [m._pause._box.visible, paused, specials])
+	ok = ok and specials == [false, true] and not r.playing and m._pause._box.visible and paused
 	m._pause.set_paused(false)
 
 	# F-4: H on the full-time screen plays the highlights
 	m._full_time("FULL TIME")
+	m._update_hud()
+	m.chaos_actions.update_labels()
+	print("full time: player shown behind the panel %s, specials offered %s" % [m._player_portraits[0].texture != null or m._player_labels[0].text != "", m.chaos_actions.labels[0].visible])
+	ok = ok and m._player_portraits[0].texture == null and m._player_labels[0].text == "" and not m.chaos_actions.labels[0].visible
 	var h := InputEventKey.new()
 	h.physical_keycode = KEY_H
 	h.pressed = true

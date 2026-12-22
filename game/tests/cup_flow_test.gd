@@ -1,6 +1,8 @@
 extends SceneTree
 ## A cup tie on the pitch: the bracket starts it (CupScreen.start_tie), the match logs its scorers,
 ## and at full time its result goes back into the cup, the right way round, and the round closes.
+## Leaving a tie before its end loses it: quitting from the pause menu or closing the window; and F1
+## (the animation viewer) can't start it again.
 ## godot --headless --path game -s res://tests/cup_flow_test.gd
 
 func _initialize() -> void:
@@ -86,7 +88,62 @@ func _initialize() -> void:
 	screen.start_tie(cup)
 	print("an unknown formation gives %s, no sheet %s" % [odd, match_script.home_formation])
 	ok = ok and odd == "4-4-2" and match_script.home_formation == "4-4-2"
+	# leaving a tie: 0-3, saved, whichever way he goes and whatever the score; after the final
+	# whistle the result stands
+	var saves: GDScript = load("res://scripts/save_game.gd")
+	saves.dir = "user://saves_cup_flow_test"  # not the player's own saves
+	screen.slot = 2
+	var left := {}
+	for how in ["menu", "window", "after the whistle"]:
+		cup = load("res://scripts/cup.gd").create(["Club Brugge", "Anderlecht", "KAA Gent", "Union"], ["Club Brugge"], 3)
+		saves.save(2, cup)  # as the bracket does
+		screen.start_tie(cup)
+		var tie: Dictionary = match_script.competition_fixture
+		m.away.name = tie.away if tie.home == "Club Brugge" else tie.home
+		m.home.score = 2
+		m.away.score = 1
+		m.state = 6 if how == "after the whistle" else 1  # FULL_TIME, PLAY
+		if how == "window":
+			m.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+		else:
+			m.leave()
+		m.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)  # once is enough
+		var saved = saves.load_slot(2)
+		var kept: Dictionary = saved.rounds[0][cup.rounds[0].find(tie)].result
+		left[how] = [int(kept.get("home_goals", -1)), int(kept.get("away_goals", -1))] if tie.home == "Club Brugge" \
+			else [int(kept.get("away_goals", -1)), int(kept.get("home_goals", -1))]
+		left[how] += [kept.get("winner", ""), saved.knocked_out(), saved.rounds.size()]
+		if how == "window":  # out in the semi-final: the bracket says so, though the final is drawn
+			var bracket: Node = load("res://scenes/cup.tscn").instantiate()
+			root.add_child(bracket)
+			print("the bracket: %s" % bracket._heading.text)
+			ok = ok and bracket._heading.text == "SEMI-FINALS · KNOCKED OUT"
+			bracket.free()
+		if how != "after the whistle":
+			ok = ok and left[how] == [0, 3, m.away.name, true, 2] and kept.scorers.is_empty()
+		else:
+			ok = ok and left[how] == [2, 1, "Club Brugge", false, 2]
+	print("leaving a tie at 2-1 [mine, theirs, winner, knocked out, rounds]: %s" % left)
+	saves.delete(2)
+	DirAccess.remove_absolute(saves.dir)
+
+	# F1 in a tie does nothing (its way back is a new match); in a friendly it opens the viewer
+	var f1 := InputEventAction.new()
+	f1.action = "anim_viewer"
+	f1.pressed = true
+	m.state = 1
+	screen.start_tie(load("res://scripts/cup.gd").create(["Club Brugge", "Anderlecht", "KAA Gent", "Union"], ["Club Brugge"], 3))
+	m._unhandled_input(f1)
+	await process_frame
+	await process_frame
+	var opened := current_scene != null
 	match_script.competition = null
 	match_script.competition_fixture = {}
+	m._unhandled_input(f1)
+	await process_frame
+	await process_frame
+	print("F1 opens the viewer: in a tie %s, in a friendly %s" % [opened, current_scene != null])
+	ok = ok and not opened and current_scene != null
+
 	print("CUP FLOW TEST PASSED" if ok else "CUP FLOW TEST FAILED")
 	quit(0 if ok else 1)

@@ -19,7 +19,7 @@ golden goal, penalties), and at full time Space takes the result back to the bra
 other ties are simulated from the clubs' ratings (`result_sim.gd`). Knocked out, Space simulates
 the rest. The cup is saved to one of 3 slots (pick it on the setup screen) every time the bracket
 shows; **CONTINUE** (on Up/Down once a save exists) lists the slots and picks a cup up again. A tie
-left in the middle of the match (pause menu) is lost, and the save is from the bracket before it.
+left before its end is lost 0-3 and saved so, whether you quit from the pause menu or close the window.
 Esc leaves the cup; its save stays.
 Or **SEASON**: the Jupiler Pro League, the 18 clubs twice each, 34 rounds. The season screen
 shows:
@@ -44,8 +44,8 @@ yellow. A season saves to the same 3 slots as a cup, and CONTINUE picks either u
   too. The season screen lists who is injured.
 
 **Replays** (a match option, on by default):
-- After a goal, an instant replay of the last 6 seconds plays at half speed, with an "R" in the
-  corner. Any key skips it.
+- After a goal, an instant replay of the last 6 seconds plays at half speed, with an "R" at the
+  top left. Any key skips it.
 - REPLAY in the pause menu shows the last 10 seconds, stepped: Space plays or pauses, ←/→ moves a
   frame, S changes the speed (¼, ½, 1×), Esc goes back to the menu.
 - Every goal and save is kept as a highlight. H on the full-time screen plays them in order.
@@ -126,6 +126,7 @@ godot --headless --path game -s res://tests/air_test.gd                         
 godot --headless --path game -s res://tests/rules_test.gd                        # cards, sending off, offside, free kicks
 godot --headless --path game -s res://tests/wall_test.gd                         # the free-kick wall: size by distance, holds still, blocks a low shot
 godot --headless --path game -s res://tests/referee_art_test.gd                  # the referee's own sprites, yellow and red card
+godot --headless --path game -s res://tests/title_test.gd                        # the intro once, then the title; MOVES and CONTROLS over a clear screen
 godot --headless --path game -s res://tests/pause_test.gd                        # pause menu stops clock, AI and ball
 godot --headless --path game -s res://tests/instructions_test.gd                 # Team Instructions: normal plays as before; each one measured
 godot --headless --path game -s res://tests/options_test.gd                      # half length, offside / fouls / cards off
@@ -178,7 +179,7 @@ godot --path game -s res://tests/two_player_demo.gd --write-movie 2p.avi --fixed
 | Space at full time | back to the title screen, or in a cup to the bracket (the full-time screen shows possession, goals, shots, saves, fouls, cards, offsides and corners for each side, and the Man of the Match) |
 | 1–4 (player 2: keypad 1–4) | switch Tactic Slot: balanced, attack, defend, all out (keyboard only) |
 | Esc (gamepad Start) | pause: the clock, the AI and the ball stop. ↑/↓ and Space/Enter pick Resume, Moves (every move, see Chaos special actions), Replay (see Replays), Restart match (not in a cup or season) or Quit to title; Esc again resumes |
-| F1 | animation viewer |
+| F1 | animation viewer (not in a cup or season) |
 | F2 | hide / show the input trail in front of the prompts |
 | **2 players** | P1 (Brugge, yellow ring): WASD, Space shoot, X pass. P2 (Anderlecht, cyan ring): arrows, Enter shoot, Right Shift pass, Right Ctrl switch. P1 switches with Q |
 | **Gamepad** | left stick or d-pad: move, B: shoot (hold for power) / slide, A: pass, X or LB: switch. Alone: any pad is player 1's. Two players: one pad goes to player 2 (player 1 keeps the keyboard), two pads are player 1's and player 2's in connection order. Plugging in or out rebinds |

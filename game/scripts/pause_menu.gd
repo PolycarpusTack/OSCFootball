@@ -56,7 +56,7 @@ func _refresh() -> void:
 		var text: String = _items[i]
 		if text == "PLAYERS":  # the player art, switched on the spot
 			text = "PLAYERS: %s" % Match.PLAYER_ART[Match.player_art()]
-		elif text == "QUIT TO TITLE" and Match.competition:  # the cup is saved as it was before this tie
+		elif text == "QUIT TO TITLE" and Match.competition and get_parent().state != Match.State.FULL_TIME:  # Match.leave
 			text = "QUIT TO TITLE (THIS %s IS LOST)" % ("TIE" if Match.competition is Cup else "MATCH")
 		_rows[i].text = ("▶  %s  ◀" if i == _pick else "%s") % text
 		_rows[i].modulate.a = 1.0 if i == _pick else 0.7
@@ -138,6 +138,7 @@ func _choose() -> void:
 			get_tree().paused = false
 			get_tree().reload_current_scene()
 		"QUIT TO TITLE":
+			get_parent().leave()
 			get_tree().paused = false
 			get_tree().change_scene_to_file(TITLE)
 
