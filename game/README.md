@@ -167,7 +167,7 @@ godot --path game -s res://tests/two_player_demo.gd --write-movie 2p.avi --fixed
 | Key | Action |
 |---|---|
 | Left / Right on the title screen | Chaos or Classic Football |
-| C on the title screen | **Controls**: rebind both players' keys (saved in `user://controls.cfg`; the gamepad layout is fixed) |
+| C on the title screen | **Controls**: rebind both players' keys (saved in `user://controls.cfg`; the gamepad layout is fixed). A key that's taken is swapped. Alone, the arrows move you too, but for one you've put something else on |
 | Up / Down on the title screen | 1 player (vs the AI), 2 players (Brugge vs Anderlecht), a cup, a league season, or CONTINUE a saved one (saves in `user://saves/`) |
 | WASD / arrows | move (you control the Brugge player nearest the ball, ringed in yellow; the ring empties as he tires) |
 | Space | with the ball: shoot on release, hold for power (aims at goal when you face it). Without: slide tackle |

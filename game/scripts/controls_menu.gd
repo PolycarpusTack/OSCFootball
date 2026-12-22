@@ -1,8 +1,8 @@
 class_name ControlsMenu
 extends Control
 ## The Controls screen, over the title screen (C): both players' keys, one per action.
-## ↑ / ↓ picks an action, ← / → the player, Enter / Space waits for the new key (Esc: keep
-## the old one). A key another action has is swapped over (Human.rebind). The last row puts
+## ↑ / ↓ picks an action, ← / → the player, Enter / Space waits for the new key and says so large,
+## since any key then counts, the arrows too (Esc: keep the old one). A key another action has is swapped over (Human.rebind). The last row puts
 ## every key back. Esc / B closes. The gamepad's buttons are fixed and listed below.
 
 const NAMES := {"move_up": "Up", "move_down": "Down", "move_left": "Left", "move_right": "Right",
@@ -16,6 +16,8 @@ var row := 0  # an index of Human.ACTIONS, or ACTIONS.size() for the reset row
 var player := 0
 var waiting := false  # for the key to bind
 var _labels: Array = []  # per row: [name, player 1's key, player 2's]
+var _ask := ColorRect.new()  # over the list while waiting
+var _ask_text: RichTextLabel
 
 
 func _ready() -> void:
@@ -31,8 +33,20 @@ func _ready() -> void:
 	for i in Human.ACTIONS.size() + 1:
 		_labels.append([60.0, 420.0, 760.0].map(func(x): return _add_label(Vector2(x, TOP + i * ROW), 22)))
 	_add_label(Vector2(60, 560), 16).text = ("[color=#bbbbbb]Gamepad (fixed): d-pad or stick move, B shoot, A pass, X / LB switch, Y special; tactics on the keyboard only.\n"
-		+ "Playing alone, player 1 moves with player 2's keys too.[/color]")
+		+ "Playing alone, player 1 moves with the arrows too.[/color]")
 	_add_label(Vector2(60, 680), 14).text = "[color=#bbbbbb]%s[/color]" % UiText.hint([["↑/↓", "action"], ["←/→", "player"], ["ENTER", "change"], ["ESC / B", "back"]])
+	_ask.color = Color("ffe34d")  # its edge
+	_ask.position = Vector2(190, 270)
+	_ask.size = Vector2(900, 180)
+	add_child(_ask)
+	var inside := ColorRect.new()
+	inside.color = Color(0.02, 0.06, 0.05)
+	inside.position = Vector2(4, 4)
+	inside.size = _ask.size - Vector2(8, 8)
+	_ask.add_child(inside)
+	_ask_text = _add_label(Vector2(190, 300), 40)
+	_ask_text.size.x = _ask.size.x
+	_ask_text.reparent(_ask)
 	visible = false
 
 
@@ -90,6 +104,10 @@ func handle(event: InputEvent) -> bool:
 
 
 func _refresh() -> void:
+	_ask.visible = waiting
+	if waiting:
+		_ask_text.text = "[center][color=#ffe34d]PRESS THE NEW KEY[/color]\n[font_size=26]PLAYER %d: %s[/font_size]\n[font_size=18][color=#bbbbbb]%s[/color][/font_size][/center]" % [
+			player + 1, NAMES[Human.ACTIONS[row]].to_upper(), UiText.hint([["ESC", "keep %s" % Human.button_name(player, Human.ACTIONS[row], false)]])]
 	for i in _labels.size():
 		var selected := i == row
 		var name: String = RESET if i == Human.ACTIONS.size() else NAMES[Human.ACTIONS[i]].to_upper()

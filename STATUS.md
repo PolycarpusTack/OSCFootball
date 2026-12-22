@@ -9,10 +9,14 @@
     Instructions, league season, injuries, replays, Tactic Slots;
   - polish slice 1, menus, fonts, commentary (`docs/gpm/backlog-polish.md`);
   - polish slice 2, the match engine for Pixel and 3D (`docs/gpm/backlog-polish.md`, ADR-005).
-- **Tests:** 47 tests in `game/tests/*_test.gd`. The last full run (2026-12-22, with those fixes)
+- **The reversed controls** (your playtest, 2026-12-22) are fixed and committed. The Controls screen had put
+  player 1's up on ↓, which gave W to player 2's down; alone, player 1 moved with player 2's keys, so
+  W went down. Alone he now has the arrows themselves (`human.gd`, `bind_inputs()`), and the screen says
+  large that it's waiting for a key (`controls_menu.gd`).
+- **Tests:** 47 tests in `game/tests/*_test.gd`. The last full run (2026-12-22, with the controls fix)
   passed all 47, in about 6 minutes. Run at most 2 Godot instances at a time (more has OOM-killed
   desktop apps).
-- **Builds**, both from `6afc64f`:
+- **Builds**, both from `6afc64f` with the controls fix:
   - `build/OSCF.x86_64` started cleanly;
   - `build/OSCF.exe` has the same code, but has never been run (no Windows or Wine here).
 

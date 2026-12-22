@@ -88,9 +88,11 @@ func owns(event: InputEvent) -> bool:
 	return false
 
 
-## (Re)bind both players' actions for `players` people (1 or 2). Alone, player 1 has
-## WASD and the arrows and every gamepad. Two players: player 1 has WASD, player 2
-## the arrows; with one gamepad it goes to player 2, with two the first is player 1's.
+## (Re)bind both players' actions for `players` people (1 or 2). Alone, player 1 has WASD, every
+## gamepad and the arrows, but for an arrow he has something else on. (Not whatever keys player 2
+## has: one can be his own old key, swapped, and would send him the wrong way.) Two players:
+## player 1 has WASD, player 2 the arrows; with one gamepad it goes to player 2, with two the
+## first is player 1's.
 static func bind_inputs(players: int) -> void:
 	var pads := Input.get_connected_joypads()
 	for i in 2:
@@ -108,7 +110,7 @@ static func bind_inputs(players: int) -> void:
 			InputMap.action_erase_events(a)
 			var bound: Array = keys()[i][name].duplicate()
 			if players == 1 and i == 0 and name.begins_with("move"):
-				bound += keys()[1][name]
+				bound += KEYS[1][name].filter(func(k): return not keys()[0].values().any(func(his): return k in his))
 			for k in bound:
 				var e := InputEventKey.new()
 				e.physical_keycode = k

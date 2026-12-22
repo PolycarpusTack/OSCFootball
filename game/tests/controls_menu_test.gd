@@ -1,6 +1,7 @@
 extends SceneTree
 ## The Controls screen and rebinding (Human.rebind): swaps, what's saved, reading it back,
-## binding it, and the screen's keys. Saves to its own file, not the player's.
+## binding it, and the screen's keys. Alone, no key sends player 1 a way he didn't choose, whatever was
+## swapped. Saves to its own file, not the player's.
 ## godot --headless --path game -s res://tests/controls_menu_test.gd
 const TEST_SAVE := "user://controls_test.cfg"
 var failed := 0
@@ -18,6 +19,11 @@ func key(code: Key) -> InputEventKey:
 	e.keycode = code
 	e.pressed = true
 	return e
+
+
+## The moves `code` makes for player 1.
+func moves(code: Key) -> Array:
+	return ["move_up", "move_down", "move_left", "move_right"].filter(func(a): return key(code).is_action(a))
 
 
 func _initialize() -> void:
@@ -46,6 +52,22 @@ func _initialize() -> void:
 	check(bound == [KEY_J], "Bound in the match: %s" % [bound])
 	check(human.button_name(0, "special", false) == "Up" and human.button_name(1, "pass", false) == "Right Shift", "Prompts show the new keys")
 
+	# alone he has the arrows too, but not the keys player 2 got in a swap
+	human.reset_keys()
+	human.bind_inputs(1)
+	check([KEY_W, KEY_UP, KEY_S, KEY_DOWN, KEY_A, KEY_LEFT, KEY_D, KEY_RIGHT].map(moves) == [["move_up"], ["move_up"], ["move_down"],
+		["move_down"], ["move_left"], ["move_left"], ["move_right"], ["move_right"]], "Alone: WASD and the arrows")
+	human.rebind(0, "move_up", KEY_DOWN)  # player 2's down gets W
+	human.bind_inputs(1)
+	check([KEY_W, KEY_DOWN, KEY_UP, KEY_S].map(moves) == [[], ["move_up"], ["move_up"], ["move_down"]],
+		"Alone, up on the down arrow: %s" % [[KEY_W, KEY_DOWN, KEY_UP, KEY_S].map(moves)])
+	human.bind_inputs(2)
+	check(key(KEY_W).is_action("p2_move_down") and moves(KEY_W) == [] and moves(KEY_UP) == [], "Two players: the swap stands")
+	human.reset_keys()
+	human.rebind(0, "shoot", KEY_LEFT)  # player 2's left gets Space
+	human.bind_inputs(1)
+	check(moves(KEY_SPACE) == [] and moves(KEY_LEFT) == [] and moves(KEY_A) == ["move_left"], "Alone, shoot on the left arrow: it only shoots")
+
 	# the screen: down to Down, Enter, then the key
 	human.reset_keys()
 	var menu = load("res://scripts/controls_menu.gd").new()
@@ -53,14 +75,18 @@ func _initialize() -> void:
 	await process_frame
 	menu.open()
 	menu.handle(key(KEY_DOWN))
+	check(not menu._ask.visible, "Not asking for a key yet")
 	menu.handle(key(KEY_ENTER))
 	check(menu.waiting and menu._labels[1][1].text.contains("PRESS A KEY"), "Waiting for player 1's down")
+	check(menu._ask.is_visible_in_tree() and menu._ask_text.text.contains("PLAYER 1: DOWN") and menu._ask_text.text.contains("keep S"),
+		"... and says so large: %s" % menu._ask_text.text)
 	menu.handle(key(KEY_G))
+	check(not menu._ask.visible, "The message goes once it has the key")
 	check(not menu.waiting and human.keys()[0].move_down == [KEY_G] and menu._labels[1][1].text.contains(" G "), "Down on G")
 	menu.handle(key(KEY_RIGHT))
 	menu.handle(key(KEY_ENTER))
 	menu.handle(key(KEY_ESCAPE))
-	check(not menu.waiting and human.keys()[1].move_down == [KEY_DOWN] and menu.visible, "Esc while waiting keeps the key")
+	check(not menu.waiting and not menu._ask.visible and human.keys()[1].move_down == [KEY_DOWN] and menu.visible, "Esc while waiting keeps the key")
 	for i in human.ACTIONS.size() - 1:
 		menu.handle(key(KEY_DOWN))
 	menu.handle(key(KEY_ENTER))
