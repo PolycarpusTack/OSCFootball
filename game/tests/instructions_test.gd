@@ -16,6 +16,7 @@ func _initialize() -> void:
 	var ai = load("res://scripts/ai.gd")
 	var ok := true
 	match_script.offside_on = false
+	match_script.cards_on = false  # a man sent off in the open play below would be missing from the checks after it
 	var m: Node = load("res://scenes/main.tscn").instantiate()
 	m.autoplay = true  # both sides the AI's (C-3 plays a little of the second half)
 	root.add_child(m)

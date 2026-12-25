@@ -14,8 +14,8 @@
 - **Tests:** 47 tests in `game/tests/*_test.gd`. On `main` with the real files the last full run
   passed 44 of 45; the failure, `chaos_actions_test`, is a random check that passed 3 times alone
   (TD-S3). On the fixes' branch, without FIFA 96's files, the last full run passed 46
-  of 47; `instructions_test` failed once and then passed 16 times alone. It plays 15 s unseeded, and
-  a red card for the man it checks later gives just that failure. Run at most 2 Godot instances at a time (more has OOM-killed desktop apps).
+  of 47; `instructions_test` failed once, on a man sent off in its unseeded play; it now
+  plays without cards. Run at most 2 Godot instances at a time (more has OOM-killed desktop apps).
 - **Builds**, both from `b53de87`:
   - `build/OSCF.x86_64` started cleanly;
   - `build/OSCF.exe` is untested (no Windows or Wine here).
