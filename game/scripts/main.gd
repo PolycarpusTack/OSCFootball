@@ -185,16 +185,12 @@ var stadium := Stadium.new()
 var _crowd := AudioStreamPlayer.new()
 var _sfx_players: Array[AudioStreamPlayer] = []
 var _sfx_next := 0
-var _score_label := Label.new()  # "BRU  0 - 0  AND", between the two crests
-var _clock_label := Label.new()
-var _tactic_label := Label.new()  # the human sides' Tactic Slots, after the clock
+var _scoreboard: Scoreboard
 var _ticker := Label.new()  # the commentary line, along the top
 var _banner := Label.new()
 var _player_labels: Array[Label] = []  # each human's controlled player's name, as in FIFA 96
 var _discipline_bars: Array[ColorRect] = []  # Chaos: each human's player's discipline meter, under his portrait
 var _player_portraits: Array[TextureRect] = []  # and their pixel portrait above it
-var _energy_bars := {}  # Team -> ColorRect fill
-var _energy_labels := {}  # Team -> Label
 var _aim_arrows := Node2D.new()  # each human's shot arrow on the grass (see aim_arrow)
 var _mood_meter := Node2D.new()  # Chaos: his mood with each side, over his head
 var _parry := {}  # a human side's called foul still open to "Sorry, ref!": p, added, left
@@ -234,10 +230,10 @@ func _ready() -> void:
 		humans.append(Human.new(away, 1))
 	for t in [home, away]:
 		var board := CLUBS + "%s_board.png" % t.short
-		if ResourceLoader.exists(board):
-			stadium.club_boards.append(load(board))
+		stadium.club_boards.append(load(board if ResourceLoader.exists(board) else "res://brand/boards/%s.png" % t.short))
 		var crowd := CROWDS + "%s.png" % t.short
 		stadium.club_crowds.append(load(crowd) if ResourceLoader.exists(crowd) else null)
+	stadium.club_colours = [home.colour, away.colour]
 	add_child(stadium)
 	var squads := Lineup.squads()
 	for t in [home, away]:
@@ -701,7 +697,6 @@ func _process(delta: float) -> void:
 		p.pose_puppet()
 	_aim_arrows.queue_redraw()
 	_mood_meter.queue_redraw()
-	_update_energy_hud()
 
 
 ## Where the camera looks: the ball, a little toward the one human's man (two players: the ball).
@@ -909,9 +904,11 @@ func _draw_aim_arrows() -> void:
 			var at := stadium.to_screen((q as Vector2).clamp(area.position, area.end))
 			fan.append(Vector2(at.x, at.y))
 		if not Geometry2D.triangulate_polygon(fan).is_empty():  # by a touchline the clamped points can fold flat
-			_aim_arrows.draw_colored_polygon(fan, Color(1.0, 1.0, 0.7, 0.13))
-		fan.append(fan[0])
-		_aim_arrows.draw_polyline(fan, Color(1.0, 1.0, 0.7, 0.3), 1.5)
+			var fade := PackedColorArray([Color(1.0, 1.0, 0.75, 0.3)])  # clear at its far end: no hard edge on the pitch
+			fade.resize(fan.size())
+			for i in range(1, fan.size()):
+				fade[i] = Color(1.0, 1.0, 0.75, 0.0)
+			_aim_arrows.draw_polygon(fan, fade)
 	for h in humans:
 		var a := aim_arrow(h)
 		if a.is_empty():
@@ -2067,6 +2064,8 @@ func _shootout(delta: float) -> void:
 	shootout[_shootout_team].append(scored)
 	if scored:
 		play_sfx("roar")
+		stadium.hit_net(ball.position, ball.z, ball.velocity)
+		stadium.cheer(0 if _shootout_team == home else 1)
 	_state_left = 2.0
 	var h: Array = shootout[home]
 	var a: Array = shootout[away]
@@ -2434,6 +2433,8 @@ func _check_goal() -> void:
 	var x := ball.position.x
 	scorers.score += 1
 	_conceded = opponent(scorers)
+	stadium.hit_net(ball.position, ball.z, ball.velocity)
+	stadium.cheer(0 if scorers == home else 1)
 	ball.stop_at(Vector2(clampf(x, -14.0, field.size.x + 14.0), ball.position.y))
 	state = State.GOAL
 	_state_left = 3.5
@@ -2505,47 +2506,19 @@ func _add_hud() -> void:
 	_ticker.add_theme_stylebox_override("normal", strip)
 	_ticker.visible = false
 	layer.add_child(_ticker)
-	var panel := PanelContainer.new()
-	panel.position = Vector2(12, 10)
-	layer.add_child(panel)
-	var row := HBoxContainer.new()  # crest, score, crest, clock
-	panel.add_child(row)
-	_score_label.add_theme_font_size_override("font_size", 22)
-	_clock_label.add_theme_font_size_override("font_size", 22)
-	row.add_child(_crest(home))
-	row.add_child(_score_label)
-	row.add_child(_crest(away))
-	row.add_child(_clock_label)
-	_tactic_label.add_theme_font_size_override("font_size", 14)
-	_tactic_label.add_theme_color_override("font_color", Color(1, 0.85, 0.2))
-	row.add_child(_tactic_label)
-	for i in (2 if chaos else 0):  # energy bars: Chaos only
-		var t: Team = [home, away][i]
-		var y := 56.0 + i * 22.0
-		var back := ColorRect.new()
-		back.color = Color(0, 0, 0, 0.6)
-		back.position = Vector2(12, y)
-		back.size = Vector2(204, 16)
-		layer.add_child(back)
-		var fill := ColorRect.new()
-		fill.position = Vector2(14, y + 2)
-		fill.size = Vector2(0, 12)
-		fill.color = t.colour.lightened(0.15)
-		layer.add_child(fill)
-		for k in range(1, int(Supers.MAX_ENERGY / Supers.SEGMENT)):  # the bar's segments
-			var line := ColorRect.new()
-			line.color = Color(0, 0, 0, 0.7)
-			line.position = Vector2(14 + 200.0 * k * Supers.SEGMENT / Supers.MAX_ENERGY - 1.0, y + 2)
-			line.size = Vector2(2, 12)
-			layer.add_child(line)
-		var label := Label.new()
-		label.position = Vector2(222, y - 4)
-		label.add_theme_font_size_override("font_size", 14)
-		label.add_theme_color_override("font_outline_color", Color.BLACK)
-		label.add_theme_constant_override("outline_size", 4)
-		layer.add_child(label)
-		_energy_bars[t] = fill
-		_energy_labels[t] = label
+	_scoreboard = Scoreboard.new(self)
+	layer.add_child(_scoreboard)
+	var ground := TextureRect.new()  # dark toward the bottom edge: the prompts are read over grass, boards and players
+	var shade := GradientTexture2D.new()
+	shade.gradient = Gradient.new()
+	shade.gradient.colors = PackedColorArray([Color(0, 0, 0, 0), Color(0, 0, 0, 0.7)])
+	shade.fill_to = Vector2(0, 1)
+	ground.texture = shade
+	ground.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	ground.offset_top = -96.0
+	ground.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(ground)
+	var name_up := (100.0 if humans.size() == 2 else 62.0) if chaos else 40.0
 	for h in humans:  # alone: centred; two players: player 1 left, player 2 right
 		var label := Label.new()
 		label.add_theme_font_size_override("font_size", 22)
@@ -2555,7 +2528,7 @@ func _add_hud() -> void:
 		label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.grow_horizontal = Control.GROW_DIRECTION_BOTH
-		label.position.y -= 40
+		label.position.y -= name_up  # over the specials and the prompts
 		if humans.size() == 2:
 			label.position.x += -300.0 if h.index == 0 else 300.0
 		layer.add_child(label)
@@ -2564,7 +2537,7 @@ func _add_hud() -> void:
 		face.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		face.size = Vector2(80, 80)
-		face.position = Vector2(640.0 - 40.0 + (0.0 if humans.size() == 1 else (-300.0 if h.index == 0 else 300.0)), 720.0 - 160.0)
+		face.position = Vector2(640.0 - 40.0 + (0.0 if humans.size() == 1 else (-300.0 if h.index == 0 else 300.0)), 720.0 - 120.0 - name_up)
 		layer.add_child(face)
 		_player_portraits.append(face)
 		if chaos:
@@ -2599,24 +2572,11 @@ func _add_hud() -> void:
 	layer.add_child(_full_time_panel)
 
 
-func _crest(t: Team) -> TextureRect:
-	var r := TextureRect.new()
-	var path := CLUBS + "%s.png" % t.short
-	r.texture = load(path) if ResourceLoader.exists(path) else null
-	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	r.custom_minimum_size = Vector2(28, 28) if r.texture else Vector2.ZERO
-	return r
-
-
 func _update_hud() -> void:
-	var minutes := clock / half_seconds * 45.0  # match time: 45 minutes a half
-	_score_label.text = " %s  %d - %d  %s " % [home.short, home.score, away.score, away.short]
-	_clock_label.text = "    %02d:%02d " % [int(minutes), int(fmod(minutes, 1.0) * 60.0)]
 	var tactics := []
 	for h in humans:
 		tactics.append(("%s " % h.team.short if humans.size() > 1 else "") + Team.TACTICS[h.team.tactic])
-	_tactic_label.text = "" if autoplay else "  ".join(tactics) + " "
+	_scoreboard.tactics.text = "" if autoplay else "     ".join(tactics)
 	for i in humans.size():
 		var p := humans[i].controlled
 		_player_labels[i].text = p.display_name if p and not autoplay else ""
@@ -2627,17 +2587,6 @@ func _update_hud() -> void:
 			_discipline_bars[i].size.x = 78.0 * d
 			_discipline_bars[i].color = Color(1.0, 0.85, 0.2).lerp(Color(1.0, 0.15, 0.1), d)
 
-
-func _update_energy_hud() -> void:
-	for t in _energy_bars:
-		var fill: ColorRect = _energy_bars[t]
-		fill.size.x = 200.0 * t.energy / Supers.MAX_ENERGY
-		var label: Label = _energy_labels[t]
-		var full: bool = t.energy >= Supers.MAX_ENERGY
-		var level := int(t.energy / Supers.SEGMENT)  # whole segments filled
-		label.text = "%s  %s" % [t.short, "MAX!" if full else "LV %d" % level if level > 0 else ""]
-		var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 90.0)
-		label.modulate = Color(1, 1, 0.3).lerp(Color.WHITE, pulse) if full else Color.WHITE
 
 
 func _unhandled_input(event: InputEvent) -> void:

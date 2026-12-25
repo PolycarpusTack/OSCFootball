@@ -91,8 +91,8 @@ func _initialize() -> void:
 	await physics_frame
 	Input.parse_input_event(_key(KEY_3, false))
 	await physics_frame
-	print("key 3: tactic %s, mentality %s; by the score '%s'" % [team.TACTICS[t.tactic], t.instructions.mentality, m._tactic_label.text])
-	ok = ok and t.tactic == 2 and t.instructions.mentality == "defensive" and m._tactic_label.text.contains("DEFEND")
+	print("key 3: tactic %s, mentality %s; by the score '%s'" % [team.TACTICS[t.tactic], t.instructions.mentality, m._scoreboard.tactics.text])
+	ok = ok and t.tactic == 2 and t.instructions.mentality == "defensive" and m._scoreboard.tactics.text.contains("DEFEND")
 
 	# G-2-AC4: rebindable on the Controls screen
 	ok = ok and human.keys()[0].tactic_1 == [KEY_1] and human.keys()[1].tactic_4 == [KEY_KP_4]

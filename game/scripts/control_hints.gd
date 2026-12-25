@@ -35,7 +35,8 @@ func _ready() -> void:
 		line.offset_right = line.offset_left + (616.0 if two else 1256.0)
 		line.offset_top = -8.0
 		line.offset_bottom = -8.0
-		line.add_theme_font_size_override("normal_font_size", 13 if two else 14)
+		line.add_theme_font_size_override("normal_font_size", 13 if two else 15)
+		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		line.add_theme_color_override("font_outline_color", Color.BLACK)
 		line.add_theme_constant_override("outline_size", 4)
 		add_child(line)

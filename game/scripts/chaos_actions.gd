@@ -74,8 +74,14 @@ func _ready() -> void:
 		label.fit_content = true
 		label.scroll_active = false
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		label.position = Vector2(16 + h.index * 640, 104)
-		label.size = Vector2(600 if match_game.humans.size() == 2 else 1240, 0)
+		var two := match_game.humans.size() == 2  # each half the width, over his prompts (ControlHints)
+		label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+		label.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		label.offset_left = 12.0 + (h.index * 640.0 if two else 0.0)
+		label.offset_right = label.offset_left + (616.0 if two else 1256.0)
+		label.offset_bottom = -48.0 if two else -34.0  # his prompts can take two lines there
+		label.offset_top = label.offset_bottom
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.add_theme_font_size_override("normal_font_size", 15)
 		label.add_theme_font_size_override("bold_font_size", 15)
 		label.add_theme_color_override("font_outline_color", Color.BLACK)

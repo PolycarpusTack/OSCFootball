@@ -133,11 +133,9 @@ func _initialize() -> void:
 	for kind in supers.LIST:
 		check(fmod(supers.cost(kind), supers.SEGMENT) == 0.0, "%s costs whole segments" % kind)
 	check(fmod(m.BODY_CHECK_COST, supers.SEGMENT) == 0.0, "Body check costs whole segments")
-	m._update_energy_hud()
-	check(m._energy_labels[m.home].text.ends_with("MAX!"), "Full bar: MAX!")
+	check(m._scoreboard.energy_text(m.home) == "MAX!", "Full bar: MAX!")
 	m.home.energy = 60.0
-	m._update_energy_hud()
-	check(m._energy_labels[m.home].text.ends_with("LV 2"), "60: two segments: %s" % m._energy_labels[m.home].text)
+	check(m._scoreboard.ready_segments(m.home) == 2 and m._scoreboard.energy_text(m.home) == "", "60: two segments: %d" % m._scoreboard.ready_segments(m.home))
 
 	m.state = 2  # a goal: nothing to prompt
 	check(texts(h).is_empty(), "No prompts outside play")
