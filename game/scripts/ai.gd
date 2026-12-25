@@ -217,7 +217,7 @@ static func defend_spot(p: Footballer, m: Match) -> Vector2:
 	if target == null:
 		return spot
 	var line := target.position - h.position
-	var along := clampf((spot - h.position).dot(line) / line.length_squared(), 0.2, 0.8)
+	var along := clampf((spot - h.position).dot(line) / maxf(line.length_squared(), 1.0), 0.2, 0.8)  # both on one spot: no length
 	return spot + ((h.position + line * along - spot) * step).limit_length(Pitch.m(4.0))
 
 

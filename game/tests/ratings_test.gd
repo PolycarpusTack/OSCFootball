@@ -121,6 +121,18 @@ func _initialize() -> void:
 	print("pass 16 px from a defender's feet: cut out with interceptions 95 %s, with 40 %s" % results)
 	ok = ok and results[0] and not results[1]
 
+	# two Anderlecht men on the very same spot, one on the ball: the pass between them has no length,
+	# and the defender watching it still has somewhere to stand
+	var watcher = m.home.players[2]
+	watcher.stats = {"interceptions": 95}
+	for i in [9, 10]:
+		m.away.players[i].position = load("res://scripts/ai.gd").hold_spot(watcher, m, false)
+	m.ball.holder = m.away.players[9]
+	var stands: Vector2 = load("res://scripts/ai.gd").defend_spot(watcher, m)
+	m.ball.holder = null
+	print("two men on one spot: the defender stands at %s" % stands)
+	ok = ok and stands.is_finite()
+
 	# dribbling: how far ahead the ball runs and how much it slows him, 1.5 s with the ball
 	var gaps := []
 	m.state = 5

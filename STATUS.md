@@ -1,10 +1,10 @@
-# Status: the GPM backlog and the polish slices (2026-10-26), four fixes (2026-12-25)
+# Status: the GPM backlog and the polish slices (2026-10-26), five fixes (2026-12-25)
 
 ## Where things stand
 
 - **`main` = `origin/main` = `feature/A-cup` = `origin/feature/A-cup` = `b53de87`** (pushed).
   Working tree clean.
-- **`claude/start-zonder-fifa96`** (from `f60a37a`, pushed, not merged; no pull request) holds four
+- **`claude/start-zonder-fifa96`** (from `f60a37a`, pushed, not merged; no pull request) holds five
   fixes, a commit each: see "Done 2026-12-25". The builds below don't have them.
 - **Feature work is paused** (your decision, 2026-10-26). Done:
   - EPICs A–G of the player backlog (`docs/gpm/backlog-player.md`): cup, saves, Team
@@ -13,10 +13,10 @@
   - polish slice 2, the match engine for Pixel and 3D (`docs/gpm/backlog-polish.md`, ADR-005).
 - **Tests:** 47 tests in `game/tests/*_test.gd`. On `main` with the real files the last full run
   passed 44 of 45; the failure, `chaos_actions_test`, is a random check that passed 3 times alone
-  (TD-S3). On the fixes' branch, a fresh clone without FIFA 96's files passes 45 of 47: a full run
-  gave 44, and `role_moves_test` passed after its wait moved to the match's own clock. `smoke_test`
-  (goal kick) and `referee_test` (bribe; the NaN below shows up in it) fail there; they did before
-  the last three fixes too. Run at most 2 Godot instances at a time (more has OOM-killed desktop apps).
+  (TD-S3). On the fixes' branch, a fresh clone without FIFA 96's files passes 46 of 47: a full run
+  gave 44, then `role_moves_test` (its wait moved to the match's own clock) and `referee_test` (the
+  `AI.defend_spot` fix) were put right. `smoke_test` (goal kick) fails there; it did before the
+  last three fixes too. Run at most 2 Godot instances at a time (more has OOM-killed desktop apps).
 - **Builds**, both from `b53de87`:
   - `build/OSCF.x86_64` started cleanly;
   - `build/OSCF.exe` is untested (no Windows or Wine here).
@@ -34,14 +34,13 @@
 | The frame rate no longer changes the match | The wind-up of a kick, the keeper's dive at a penalty and the Thunder Strike's slow motion count physics steps. Guard: `frame_rate_test` (30, 60 and 120 fps) |
 | Away fixtures are played away | `Match.human_away`; the pitch has the clubs as in the fixture. Guard: `away_test` |
 | Your line-up stays yours | `play_fixture` takes the saved formation too; `Lineup.checked` replaces only the players who are missing. The default eleven does the same, so a banned keeper no longer puts the right back in goal. Guard: `lineup_test` |
+| Two men on one spot no longer break the match | `AI.defend_spot` divided by zero there and the defender's position became NaN. Guard: `ratings_test` |
 
 **Not checked:** a match with FIFA 96's real files. They weren't there; stand-in files under the
 same names gave the same match before and after. Run the tests once with the real files.
 
 **Seen, not fixed:**
 - PIXEL and RENDERED still give a different match from the same seed when FIFA 96's files are there.
-- `AI.defend_spot` (`ai.gd`) divides by zero when two players stand on exactly the same spot: their
-  positions become NaN and the match breaks. A `maxf(..., 1.0)` would do.
 - A simulated season match (S) plays the club's default eleven, not your saved one, and a banned
   man there still shifts the others along (`ResultSim.eleven`).
 
@@ -108,7 +107,7 @@ Paste this into a new session in `~/Claude/Fifa 96`:
 Read STATUS.md in the repo root and pick up where we left off (2026-10-26: EPICs A–G and
 polish slices 1–2 done, playtest fixes in, all pushed at b53de87).
 1. Check git: main and feature/A-cup at b53de87 or later, level with origin; tree clean.
-   The four fixes of 2026-12-25 are on claude/start-zonder-fifa96: merged yet?
+   The five fixes of 2026-12-25 are on claude/start-zonder-fifa96: merged yet?
 2. If other Claude sessions are running (ListAgents), coordinate before touching the working
    tree. Leave ~/Claude/oscf-c9 alone.
 3. Ask me what I found playtesting the new build (keeper, 3D colours, indoor hall, Windows
