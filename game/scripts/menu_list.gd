@@ -4,8 +4,10 @@ extends Control
 ## row, ←/→ (A/D) change a choice, Space / Enter / A chooses. The mouse picks what it points at; a
 ## click chooses, or changes a choice (the right button back). The screen says what happens: `chosen`
 ## and `changed` carry the row's id. It fills the list again after a change (fill keeps the pick).
+## What doesn't fit over the keys scrolls along with the picked row.
 
 signal chosen(id: String)
+signal moved(id: String)  # another row is picked, not chosen yet
 signal changed(id: String, step: int)
 
 const ROW := MenuFrame.ROW
@@ -14,6 +16,9 @@ const GO := 84.0
 
 var rows: Array = []  # go(), choice(), link() ...; each with its "rect" once filled
 var pick := 0
+var _at := Vector2.ZERO
+var _width := 0.0
+var _scroll := 0.0
 
 
 ## The one gold button of a screen: what you came for.
@@ -46,6 +51,11 @@ static func own(id: String, rect: Rect2, draw: Callable) -> Dictionary:
 	return {"id": id, "kind": "choice", "rect": rect, "draw": draw}
 
 
+## A thin row of a table (MenuFrame.cells): a player, on the line-up. `back` marks it.
+static func line(id: String, height: float, cells: Array, back := Color.TRANSPARENT) -> Dictionary:
+	return {"id": id, "kind": "line", "height": height, "cells": cells, "back": back}
+
+
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
@@ -56,13 +66,32 @@ func fill(at: Vector2, width: float, new_rows: Array) -> void:
 	rows = new_rows
 	pick = clampi(pick, 0, maxi(rows.size() - 1, 0))
 	choose_row(before)
-	var y := at.y
+	_at = at
+	_width = width
+	_place()
+	_show()
+
+
+## Every row its place, scrolled as little as shows the picked one.
+func _place() -> void:
+	var y := 0.0
+	var fits := MenuFrame.FOOT - 4.0 - _at.y
 	for r in rows:
 		if not r.has("draw"):
 			y += r.get("gap", 0.0)
-			r.rect = Rect2(at.x, y, width, r.height)
-			y += r.height + GAP
-	_show()
+			r.rect = Rect2(_at.x, y, _width, r.height)
+			y += r.height
+			y += 0.0 if r.kind == "line" else GAP
+	var last: Dictionary = rows.back() if not rows.is_empty() else {}
+	if last.is_empty() or last.has("draw"):
+		return
+	_scroll = clampf(_scroll, 0.0, maxf(0.0, last.rect.end.y - fits))
+	if not rows[pick].has("draw"):
+		_scroll = clampf(_scroll, rows[pick].rect.end.y - fits, rows[pick].rect.position.y)
+	for r in rows:
+		if not r.has("draw"):
+			r.rect.position.y += _at.y - _scroll
+			r.shown = r.rect.position.y >= _at.y - 1.0 and r.rect.end.y <= _at.y + fits + 1.0
 
 
 ## The picked row's id ("" without rows).
@@ -109,10 +138,11 @@ func handle(event: InputEvent) -> bool:
 
 func _mouse(event: InputEventMouse) -> bool:
 	for i in rows.size():
-		if rows[i].rect.has_point(event.position):
+		if rows[i].get("shown", true) and rows[i].rect.has_point(event.position):
 			if i != pick:
 				pick = i
 				_show()
+				moved.emit(picked())
 			if event is InputEventMouseButton and event.pressed:
 				if event.button_index == MOUSE_BUTTON_LEFT and rows[i].has("level") and _bar(rows[i].rect).grow(12.0).has_point(event.position):
 					var bar := _bar(rows[i].rect)
@@ -127,7 +157,9 @@ func _mouse(event: InputEventMouse) -> bool:
 
 func _move(step: int) -> void:
 	pick = posmod(pick + step, rows.size())
+	_place()
 	_show()
+	moved.emit(picked())
 
 
 func _change(step: int) -> void:
@@ -148,8 +180,16 @@ func _show() -> void:
 	for i in rows.size():
 		var r: Dictionary = rows[i]
 		var on := i == pick
+		if not r.get("shown", true):
+			continue
 		if r.has("draw"):
 			r.draw.call(self, on)
+		elif r.kind == "line":
+			if on or r.back.a > 0.0:
+				_rect(r.rect, r.back if r.back.a > 0.0 else MenuFrame.PICKED)
+			if on:
+				_rect(Rect2(r.rect.position, Vector2(5, r.rect.size.y)), MenuFrame.GOLD)
+			MenuFrame.cells(self, r.rect, r.cells)
 		elif r.kind == "go":
 			_gold(r, on)
 		elif r.kind == "big":

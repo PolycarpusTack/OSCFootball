@@ -133,6 +133,30 @@ func _keys_width(font: Font, letters: int) -> float:
 	return w
 
 
+## The columns of a table's row in `rect`, each a Dictionary: {"x", "text", "colour"} and, for a
+## column that ends or is centred, "w" and "align"; or a bar: {"x", "w", "level" (0-1), "colour"}.
+static func cells(parent: Node, rect: Rect2, columns: Array) -> void:
+	for c in columns:
+		if c.has("level"):
+			for part in [[1.0, Color(1, 1, 1, 0.14)], [c.level, c.colour]]:
+				var bar := ColorRect.new()
+				bar.position = rect.position + Vector2(c.x, rect.size.y / 2.0 - 4.0)
+				bar.size = Vector2(c.w * part[0], 8)
+				bar.color = part[1]
+				bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				parent.add_child(bar)
+			continue
+		var l := UiText.label(str(c.text), mini(20, roundi(rect.size.y * 0.83)), c.get("colour", Color.WHITE), 0)
+		l.position = rect.position + Vector2(c.x, 0)
+		l.size.y = rect.size.y
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		if c.has("w"):
+			l.size.x = c.w
+			l.horizontal_alignment = c.get("align", HORIZONTAL_ALIGNMENT_LEFT)
+			l.clip_text = true
+		parent.add_child(l)
+
+
 ## A choice on `parent`: its name left, its value in a column of its own, the picked one lit with
 ## the arrows that change it (`arrows`: not for a row that leads elsewhere). Without a value it's a button.
 static func option(parent: Node, at: Vector2, width: float, name: String, value: String, picked: bool, arrows := true) -> void:

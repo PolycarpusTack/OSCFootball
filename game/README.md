@@ -38,35 +38,26 @@ gamepad (d-pad, A, B, LB/RB) work too. A match is **Chaos Football** (energy bar
 default) or **Classic Football** (plain FIFA 96 rules: same players, ball and AI, no energy, combos
 are just shots), for 1 or 2 players.
 
-**Cup**: a knockout cup of 4, 8 or 16 league clubs (pick the size and your club, then a random
-draw). The bracket shows every round; Space plays your next tie (a knockout match: extra time,
-golden goal, penalties), and at full time Space takes the result back to the bracket, where the
-other ties are simulated from the clubs' ratings (`result_sim.gd`). Knocked out, Space simulates
-the rest. The cup is saved to one of 3 slots (pick it on the setup screen) every time the bracket
-shows; Continue picks the last one up again, and Load lists the slots. A tie
-left in the middle of the match (pause menu) is lost, and the save is from the bracket before it.
-Esc leaves the cup; its save stays.
-**Season**: the Jupiler Pro League, the 18 clubs twice each, 34 rounds. The season screen
-shows:
+**Cup and season** has a page each for a new season, a new cup and the 3 save slots (Load). You pick your
+club and the slot; the choice says what it replaces. What you started shows your next match first, with
+Play, your line-up, how you stand and who is suspended or injured; Tab turns to the rest. At full time
+Space takes the result back there. It's saved every time it shows, and Continue picks the last one up
+again. A match left halfway (pause menu) is lost, and the save is from before it. Esc goes to the title;
+the save stays.
+
+**Cup**: a knockout cup of 4, 8 or 16 league clubs, drawn at random. A tie goes to extra time, golden
+goal and penalties; the other ties are simulated from the clubs' ratings (`result_sim.gd`). The bracket
+is on the second page. Knocked out, "See who wins it" simulates the rest.
+
+**Season**: the Jupiler Pro League, the 18 clubs twice each, 34 rounds. Its pages:
+- your next match, at home or away as the fixture has it: play it or simulate it. For a man who can't
+  play, the best one on your bench comes in; the others stay where you put them;
 - the table (3 points for a win, then goal difference and goals scored);
-- the round's fixtures and results;
-- your next match, at home or away as the fixture has it, and who is suspended for it (the best
-  man on your bench takes his place; the others stay where you put them).
+- the results, round by round (←/→);
+- the top scorers, the cards and the best rated (from your matches on the pitch).
 
-Space plays your match, and the round's other scores come in on the banner as you play
-("LATEST"). S simulates your match instead. TAB shows the top scorers, the cards and the best
-rated (from your matches on the pitch). A red card costs the next match, as does every fifth
-yellow. A season saves to the same 3 slots as a cup, and Continue and Load pick either up again.
-
-**Injuries** (a rule of the match, on by default):
-- A slide that takes the man, or a Chaos body check, can hurt him. A foul from behind hurts most
-  often, and more again when the Chaos referee didn't see it.
-- A hurt player is slower and plays worse.
-- A bad injury takes him off at the next stoppage. The AI picks his replacement; on your side,
-  the substitutions screen opens. With no subs left, he limps on.
-- Your side is told when a man "may need substituting" (hurt or worn out).
-- In a cup or season, a bad injury keeps him out for 1–3 fixtures, and simulated matches injure
-  too. The season screen lists who is injured.
+As you play, the round's other scores come in on the banner ("LATEST"). A red card costs the next match,
+as does every fifth yellow.
 
 **Replays** (after a goal: Settings, on by default):
 - After a goal, an instant replay of the last 6 seconds plays at half speed, with an "R" in the
@@ -76,17 +67,21 @@ yellow. A season saves to the same 3 slots as a cup, and Continue and Load pick 
 - Every goal and save is kept as a highlight. H on the full-time screen plays them in order.
 **Quick match** is one screen: the two clubs (←/→ goes through the league), Kick off, and the mode, the
 number of players, the line-up and the rules. Space on Kick off plays at once, with your club's
-saved team sheet. **Line-up** opens the team
-management (SQUAD and TACTICS pages, TAB switches). On TACTICS, below the formations, are the 8
-Team Instructions: mentality, width, line (with an offside trap), passing, tempo, pressing,
-tackling and shooting. ↑/↓ picks one and ←/→ sets it. They are saved with the club's team sheet,
-and the AI players follow them. The CPU manager sets its own side's instructions to fit its
-style, and the banner says so. The TACTICS page has 4 **Tactic Slots** (1 BALANCED, 2 ATTACK,
-3 DEFEND, 4 ALL OUT): keys 1–4 pick the one you edit, each with its own formation and
-instructions. The first is the team sheet's own. In the match, keys 1–4 (player 2: keypad 1–4)
-switch between them: the instructions change at once, the formation at the next stoppage, and not
-again for 5 seconds. The slot you're playing shows under the score. ENTER saves the sheet (with two
-players, player 2's comes next) and goes back to the quick match; Esc goes back without saving.
+saved team sheet. **Line-up** (with two
+players: one each) is also there in a cup or a season. Its pages:
+- **Players**: the eleven, the bench and the reserves, with the picked one's six main figures. Space on
+  two players swaps them;
+- **Tactics**: 4 of them (1 Balanced, 2 Attack, 3 Defend, 4 All out), each with a formation, shown on a
+  pitch with or without the ball. The first is the one you kick off in. "Reset this line-up" brings back
+  the club's own;
+- **Instructions**: each tactic's 8 Team Instructions: mentality, width, defensive line (with an offside
+  trap), passing, tempo, pressing, tackling and shooting, with a line on what each does. The AI players
+  follow them. The CPU manager sets its own side's to fit its style, and the banner says so;
+- **All stats**: every figure of the picked player.
+
+Every change is saved for the club at once. In the match, keys 1–4 (player 2: keypad 1–4) switch between
+the tactics: the instructions change at once, the formation at the next stoppage, and not again for
+5 seconds. The one you're playing shows under the score.
 
 **Rules** has a page for the match: half length (2, 3, 5, 10, 20 or 45 real minutes; the clock always
 shows 45 match minutes a half), pitch (outdoor 11 a side, or indoor 5 a side: see Indoor), referee,
@@ -180,6 +175,7 @@ godot --headless --path game -s res://tests/names_test.gd                       
 godot --headless --path game -s res://tests/stadium_test.gd                      # the net bulges, the scorers' fans jump, nothing over the last row in view
 godot --headless --path game -s res://tests/menu_test.gd                         # the menus by the keys: title to kick-off in two screens, every way back, rules, Continue, the mouse
 godot --headless --path game -s res://tests/settings_test.gd                     # volumes, what is kept on disk, the pause menu and its settings
+godot --headless --path game -s res://tests/competition_screens_test.gd          # a season and a cup through their screens, the line-up from there, substitutions
 godot --headless --path game -s res://tests/injury_test.gd                       # injuries: odds by foul, slower and worse, forced subs, missed fixtures
 godot --headless --path game -s res://tests/replay_test.gd                       # replays: 10 s buffer, instant replay after a goal, pause-menu replay, highlights
 godot --headless --path game -s res://tests/tactics_test.gd                      # Tactic Slots: defaults, editing, saving, switching in play, cooldown, HUD
@@ -238,6 +234,10 @@ scripts/game_settings.gd  what the settings keep on disk, and the audio buses (M
 scripts/menu_frame.gd     what every menu shares: quiet ground, name top left, keys along the bottom, option rows, tabs
 scripts/title.gd          boot sequence: PTE intro video and end card (once), title screen with the main menu, title music
 scripts/quick_match.gd    the quick match screen: clubs, kick off, mode, players, line-up, rules
+scripts/competition_menu.gd  a new season, a new cup, or a saved one
+scripts/competition_screen.gd  what the season's and the cup's screens share: the next match, who can't play, pages
+scripts/season_screen.gd  next match, table, results, stats; cup_screen.gd: next match, bracket
+scripts/team_manager.gd   the line-up: players, tactics, instructions, all stats
 scripts/ai.gd             AI decisions: hold formation (shifts with the ball), chase, dribble, pass, shoot, goalkeeping
 scripts/team.gd           Team: name, kits, 4-4-2 formation, pitch-side helpers; clubs from data/league.json, change kit on a clash
 scripts/footballer.gd     a player's body: movement, animation, carrying the ball, kick/pass/shoot/slide

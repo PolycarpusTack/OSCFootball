@@ -1,8 +1,8 @@
 extends Control
 ## Boot sequence: the PTE intro video and its end card (any key skips; only the first time), then the
 ## title screen with the title music and its menu, a list: Continue (the last save, when there is
-## one), Quick match, Cup and season (a page of its own: new or load), How to play (MoveList) and
-## Settings (SettingsMenu). ↑/↓ and Space, a gamepad or the mouse; Esc / B goes back a page.
+## one), Quick match, Cup and season (CompetitionMenu: new or load), How to play (MoveList) and
+## Settings (SettingsMenu). ↑/↓ and Space, a gamepad or the mouse.
 
 const INTRO := "res://brand/intro.ogv"
 const INTRO_END := "res://brand/intro_end.png"
@@ -12,7 +12,7 @@ const MUSIC := "res://brand/title_music.ogg"  # "Stadium Breakbeat", cut to end 
 const MUSIC_LOOP_FROM := 52.722  # seconds: after the build-up, 160 beats before the end (139.8 BPM)
 const HOME := Vector2(MenuFrame.LEFT, 408)  # the list's place, under the title card's letters
 
-static var page := "home"  # or "competitions"; kept, so Esc from a cup's setup comes back to it
+static var start_on := ""  # the row picked when the title shows: where you left it for another screen
 static var _seen := false  # the intro has played
 
 var _video := VideoStreamPlayer.new()
@@ -56,6 +56,7 @@ func _ready() -> void:
 	_shade.color = Color(0.02, 0.04, 0.08, 0.86)
 	_shade.position = Vector2(0, HOME.y - 16.0)
 	_menu.add_child(_shade)
+	_frame.bare = true
 	_menu.add_child(_frame)
 	_menu.add_child(_list)
 	_list.chosen.connect(_choose)
@@ -99,44 +100,28 @@ func _show_title() -> void:
 	_title.visible = true
 	_menu.visible = true
 	_refresh()
+	_list.choose_row(start_on)
+	_refresh()
 	_music.play()
 
 
 func _refresh() -> void:
-	var home := page == "home"
-	_frame.bare = home
-	_shade.visible = home
-	if home:
-		var rows := [MenuList.big("match", "Quick match"), MenuList.big("competitions", "Cup and season"),
-			MenuList.big("moves", "How to play"), MenuList.big("settings", "Settings")]
-		var last := CupScreen.last_save()
-		if last > 0:
-			var save: Dictionary = SaveGame.list()[last - 1]
-			rows.push_front(MenuList.big("continue", "Continue", "%s, %s" % [save.club, save.round.to_lower()]))
-		_shade.size = Vector2(560, MenuFrame.FOOT - _shade.position.y)
-		_frame.say("", "", [["↑/↓", "choose"], ["Space", "go"]])
-		_list.fill(HOME + Vector2(0, 0 if last > 0 else 26), 500.0, rows)
-	else:
-		var saved := SaveGame.list().filter(func(s): return s.has("date")).size()
-		_frame.say("Cup and season", "Start something new or load a save", [["↑/↓", "choose"], ["Space", "go"], ["Esc", "back"]])
-		_list.fill(Vector2(MenuFrame.LEFT, 112), 760.0, [MenuList.link("season", "New season", "18 clubs, 34 rounds"),
-			MenuList.link("cup", "New cup", "4, 8 or 16 clubs"), MenuList.link("load", "Load", "%d saved" % saved if saved > 0 else "Nothing saved yet")])
-
-
-func _open_page(which: String) -> void:
-	var from := page
-	page = which
-	_list.pick = 0
-	_list.rows = []
-	_refresh()
-	_list.choose_row(from)  # back on the row that led there
-	_refresh()
+	var rows := [MenuList.big("match", "Quick match"), MenuList.big("competitions", "Cup and season"),
+		MenuList.big("moves", "How to play"), MenuList.big("settings", "Settings")]
+	var last := CupScreen.last_save()
+	if last > 0:
+		var save: Dictionary = SaveGame.list()[last - 1]
+		rows.push_front(MenuList.big("continue", "Continue", "%s, %s" % [save.club, save.round]))
+	_shade.size = Vector2(560, MenuFrame.FOOT - _shade.position.y)
+	_frame.say("", "", [["↑/↓", "choose"], ["Space", "go"]])
+	_list.fill(HOME + Vector2(0, 0 if last > 0 else 26), 500.0, rows)
 
 
 func _choose(id: String) -> void:
+	start_on = id if id != "continue" else ""
 	Match.leave_competition()  # a competition left halfway (pause menu → title) comes back from its save
 	match id:
-		"competitions": _open_page(id)
+		"competitions": _go(CompetitionMenu.SCENE)
 		"settings": _settings.open()
 		"moves":
 			var clubs := Team.league()  # the previews wear the first club's kit
@@ -145,10 +130,6 @@ func _choose(id: String) -> void:
 		"match":
 			QuickMatch.start_on = "go"
 			_go(QuickMatch.SCENE)
-		"season": _go(SeasonScreen.SCENE)
-		"cup", "load":
-			CupScreen.continuing = id == "load"
-			_go(CupScreen.SCENE)
 
 
 func _go(scene: String) -> void:
@@ -170,5 +151,5 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif not _menu.visible:
 		if pressed or (event is InputEventMouseButton and event.pressed):
 			_show_title()
-	elif not _list.handle(event) and MenuFrame.is_back(event) and page != "home":
-		_open_page("home")
+	else:
+		_list.handle(event)

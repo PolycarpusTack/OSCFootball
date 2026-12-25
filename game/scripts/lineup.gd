@@ -184,6 +184,13 @@ static func save(club: String, formation: String, sheet: Dictionary) -> void:
 	f.store_string(JSON.stringify(data, "\t"))
 
 
+## No sheet for `club` any more: the default one.
+static func forget(club: String) -> void:
+	var data = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
+	if data is Dictionary and data.erase(club):
+		FileAccess.open(path, FileAccess.WRITE).store_string(JSON.stringify(data, "\t"))
+
+
 ## Slot by slot (keeper first, then in slot order), the unused player who suits it best:
 ## overall rating times fit.
 static func _fill(squad: Array, formation: String, taken: Array) -> Array:

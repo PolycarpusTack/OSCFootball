@@ -94,13 +94,11 @@ func _initialize() -> void:
 	check(not current_scene._settings.visible and at() == "title", "Esc: back to the title")
 	await pick("competitions")
 	await key(KEY_SPACE)
-	await key(KEY_DOWN)
-	await key(KEY_SPACE)
-	check(at() == "cup", "Cup and season, New cup")
+	check(at() == "competitions" and current_scene.page == 0, "Cup and season")
+	await key(KEY_TAB)
+	check(current_scene._list.value_of("size") == "8", "Tab: a new cup")
 	await key(KEY_ESCAPE)
-	check(at() == "title" and current_scene._menu.visible and current_scene.page == "competitions", "Esc: the same page, no intro again")
-	await key(KEY_ESCAPE)
-	check(current_scene.page == "home" and current_scene._list.picked() == "competitions", "Esc: the start, on the row that led there")
+	check(at() == "title" and current_scene._menu.visible and current_scene._list.picked() == "competitions", "Esc: the title, on the row that led there, no intro again")
 
 	# the quick match: clubs, mode, rules
 	await pick("match")
@@ -137,15 +135,23 @@ func _initialize() -> void:
 	check(current_scene._list.value_of("rules") == "5 min, normal referee, 1 extra", "in short: %s" % current_scene._list.value_of("rules"))
 	M.modifiers.clear()
 
-	# the line-up, two players, one after the other, and back here
+	# the line-up, one for each of two players, and back here
 	M.players = 2
+	current_scene._refresh()
+	await pick("lineup_2")
+	await key(KEY_SPACE)
+	check(at() == "team_manager" and current_scene._club == M.away_club, "Line-up, player 2")
+	await key(KEY_ESCAPE)
+	check(at() == "quick_match" and current_scene._list.picked() == "lineup_2", "and back on that row")
 	await pick("lineup")
 	await key(KEY_SPACE)
-	check(at() == "team_manager", "Line-up")
-	await key(KEY_ENTER)
-	check(at() == "team_manager" and current_scene._side == 1, "player 2's after player 1's")
-	await key(KEY_ENTER)
-	check(at() == "quick_match" and current_scene._list.picked() == "lineup", "and back on Line-up")
+	check(at() == "team_manager" and current_scene._club == M.home_club, "Line-up, player 1")
+	await key(KEY_SPACE)
+	await key(KEY_ESCAPE)
+	check(at() == "team_manager" and current_scene._picked == -1, "Esc: no swap after all")
+	await key(KEY_ESCAPE)
+	check(at() == "quick_match", "and back")
+	current_scene._list.choose_row("lineup")
 	M.players = 1
 
 	# the mouse: a click on a choice, then on the gold button
@@ -177,6 +183,19 @@ func _initialize() -> void:
 	check(at() == "main", "Quick match, Kick off: the match")
 	check(M.home_formation == "4-3-3" and M.home_sheet.get("xi", []).size() == 11 and M.away_sheet.is_empty(), "in the saved %s" % M.home_formation)
 	check(current_scene.home.name == "KRC Genk", "%s play" % current_scene.home.name)
+
+	# a list longer than the screen scrolls along with the picked row; what's out of sight can't be clicked
+	var list = load("res://scripts/menu_list.gd").new()
+	list.fill(Vector2(40, 100), 500.0, range(40).map(func(i): return list.line(str(i), 23.0, [])))
+	var in_sight := func() -> Array:
+		return list.rows.filter(func(r): return r.shown).map(func(r): return int(r.id))
+	check(in_sight.call()[0] == 0 and not 39 in in_sight.call(), "a long list starts at the top: %d rows in sight" % in_sight.call().size())
+	list._move(-1)
+	check(list.picked() == "39" and 39 in in_sight.call() and not 0 in in_sight.call(), "up from the first: the last, in sight")
+	check(list.rows.all(func(r): return not r.shown or (r.rect.position.y >= 99.0 and r.rect.end.y <= 672.0)), "nothing over the title or the keys")
+	list._move(1)
+	check(list.picked() == "0" and 0 in in_sight.call(), "and back")
+	list.free()
 	_clean(save)
 	print("MENU TEST PASSED" if ok else "MENU TEST FAILED")
 	quit(0 if ok else 1)

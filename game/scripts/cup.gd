@@ -7,8 +7,7 @@ extends Competition
 ## draws the same results as the one saved.
 
 const SIZES := [4, 8, 16]
-const ROUND_NAMES := {1: "FINAL", 2: "SEMI-FINALS", 4: "QUARTER-FINALS", 8: "ROUND OF 16"}
-
+const ROUND_NAMES := {1: "Final", 2: "Semi-finals", 4: "Quarter-finals", 8: "Round of 16"}
 
 
 ## A drawn cup, or null when `clubs` isn't 4, 8 or 16 different clubs.
@@ -46,7 +45,7 @@ func current() -> Array:
 
 
 func round_name() -> String:
-	return ROUND_NAMES.get(current().size(), "ROUND %d" % rounds.size())
+	return ROUND_NAMES.get(current().size(), "Round %d" % rounds.size())
 
 
 ## The next tie a human plays in this round, or {} when there's none left.
@@ -69,7 +68,7 @@ func record(f: Dictionary, result: Dictionary) -> bool:
 
 
 func status() -> String:
-	return "WON BY %s" % winner.to_upper() if done else round_name()
+	return "Won by %s" % winner if done else round_name()
 
 
 ## Every human still in the cup has been knocked out (false when nobody is human).

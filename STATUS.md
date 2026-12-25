@@ -11,11 +11,11 @@
     Instructions, league season, injuries, replays, Tactic Slots;
   - polish slice 1, menus, fonts, commentary (`docs/gpm/backlog-polish.md`);
   - polish slice 2, the match engine for Pixel and 3D (`docs/gpm/backlog-polish.md`, ADR-005).
-- **Tests:** 52 tests in `game/tests/*_test.gd`. On `main` with the real files the last full run
+- **Tests:** 53 tests in `game/tests/*_test.gd`. On `main` with the real files the last full run
   passed 44 of 45; the failure, `chaos_actions_test`, is a random check that passed 3 times alone
-  (TD-S3). On this branch, without FIFA 96's files, the last full run passed 51 of 52;
-  `frame_rate_test` drew too few frames beside another test and passed twice alone (it can't run under
-  `--fixed-fps`). `rules_test` and `chaos_actions_test` (TD-S3) passed, but now and then fail by chance.
+  (TD-S3). On this branch, without FIFA 96's files, the last full run passed 52 of 53:
+  `rules_test` failed by chance, then passed three times. So does `chaos_actions_test` now and then
+  (TD-S3). `frame_rate_test` can't run under `--fixed-fps`, and wants the machine to itself.
   Run at most 2 Godot instances at a time (more has OOM-killed desktop apps).
 - **Builds**, both from `b53de87`:
   - `build/OSCF.x86_64` started cleanly;
@@ -42,7 +42,7 @@
 | UX round: match and menus | `Scoreboard`; prompts and specials together at the bottom; the referee's view fades out. Every menu on `MenuFrame`: same place for name and keys, options in rows. |
 | New menu structure, step 1 | Title as a list (Continue, Quick match, Cup and season, How to play, Settings); one quick match screen instead of clubs, team sheet and match options in a row; the rules a step behind it. Kick-off is two screens from the title and takes the saved team sheet. One list (`MenuList`) for keys, gamepad and mouse. The font is Antonio, for Tungsten Semibold (commercial: your own copy goes in `game/fonts/`, tried only with another font under that name). Guard: `menu_test` |
 | New menus, step 2 | Settings in pages (picture and sound, controls, names), over the title and the pause menu, kept in `user://settings.cfg`. A volume each for music, crowd and effects (`GameSettings`: audio buses). The pause menu as a list, with the match in view beside it. The moves' pages as tabs. Nobody has listened to the volumes yet: only measured. Guard: `settings_test` |
-| Still to do: menus step 3 | Season, cup, line-up and the substitutions screen |
+| New menus, step 3 | Cup and season on one screen (`CompetitionMenu`); both show your next match first (`CompetitionScreen`), the rest on pages. The line-up in four pages, saved as you change it, also from a cup or season, where it shows who can't play. Substitutions in the same rows. Guard: `competition_screens_test`. The menu proposal is done. Nobody has tried a real gamepad yet |
 
 **Not checked:** a match with FIFA 96's real files. They weren't there; stand-in files under the
 same names gave the same match before and after. Run the tests once with the real files.

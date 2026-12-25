@@ -12,12 +12,11 @@ the title music and a menu: Continue, Quick match, Cup and season, How to play, 
 ←/→ change, Space goes on, Esc goes back; mouse and gamepad work too. **Quick match** has the two
 clubs, the mode, 1 or 2 players, the line-up and the rules: **Chaos Football** (energy bars and
 super-shots, the default) or **Classic Football** (plain FIFA 96 rules: same players, ball and AI, no
-energy, combos are just shots). Line-up opens the team
-sheet (player 1's, then player 2's): the **Squad** page lists the XI by position, the bench of
-seven and the reserves with every rating out of 50 and a player card; ↑/↓ choose, Space picks a
-player and Space on another swaps them, ←/→ change the stats shown. Tab goes to **Tactics**: ↑/↓
-and Space pick the formation, B shows its shape with or without the ball. Enter is done, Esc
-goes back. Each club's sheet is saved (`user://lineups.json`).
+energy, combos are just shots). Line-up (one per
+player) has the **Players** (the eleven by position, the bench of seven and the reserves; Space on
+two of them swaps them), the **Tactics** with their formations on a pitch, the **Instructions** and
+**All stats**, every rating out of 50. Each club's line-up is saved as you change it
+(`user://lineups.json`), and is there in a cup and a season too.
 
 In the match, Esc → **Substitutions**: the eleven on the pitch with how fresh they are and the
 bench; Space on a player, then Space on a sub, and he comes on at the next stoppage (three per

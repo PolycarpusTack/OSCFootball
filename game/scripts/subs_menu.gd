@@ -1,24 +1,27 @@
 class_name SubsMenu
 extends CanvasLayer
-## SUBSTITUTIONS from the pause menu: the eleven on the pitch with how fresh they are, then the
-## bench. SPACE (A) on a player on the pitch, then SPACE on a sub: he comes on at the next
-## stoppage (Match.request_sub). DEL / BACKSPACE (X) calls a substitution off. TAB (LB/RB)
-## shows the other human's side when two play. ESC (B) goes back to the pause menu.
-## Ratings out of 50, as on the team sheet.
+## Substitutions, from the pause menu: the players on the pitch with how fresh they are and how they
+## play, then the bench. Space on a player, then Space on a sub: he comes on at the next stoppage
+## (Match.request_sub). Space on a player who is to go off calls it off. Tab shows the other
+## human's side when two play. Esc drops a half-made choice, then goes back to the pause menu.
+## Ratings out of 50, as on the line-up.
 
-const YELLOW := Color(1, 0.85, 0.2)
-const GREY := Color(0.8, 0.8, 0.8)
-const ROW := 22.0
-const TOP := 150.0
+const TOP := 122.0
+const ROW := 28.0
+const GREEN := Color(0.45, 1, 0.45)
+const BLUE := Color(0.4, 0.9, 1)
 
 var on_close: Callable  # called when it closes
 var _m  # the Match
 var _teams: Array = []  # the human sides
 var _team_index := 0
-var _row := 0
+var _row: int:  # of the list: the players on the pitch by slot, then the bench
+	get: return _list.pick
+	set(value): _list.pick = value
 var _picked := -1  # slot picked to go off
 var _frame := MenuFrame.new()
-var _dyn := Control.new()
+var _head := Control.new()  # the columns' names
+var _list := MenuList.new()
 
 
 func _init(match_game, teams: Array) -> void:
@@ -29,10 +32,10 @@ func _init(match_game, teams: Array) -> void:
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 11
-	add_child(_frame)
-	_dyn.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_dyn.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_dyn)
+	for c: Control in [_frame, _head, _list]:
+		add_child(c)
+	_head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_list.chosen.connect(func(_id): _select())
 	_refresh()
 
 
@@ -58,41 +61,32 @@ func _pending(slot: int) -> Array:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	var key: bool = event is InputEventKey and event.pressed
-	var button: bool = event is InputEventJoypadButton and event.pressed
-	if not key and not button:
+	if not (event is InputEventKey or event is InputEventJoypadButton or event is InputEventMouse):
 		return
 	get_viewport().set_input_as_handled()
-	if key:
-		match event.physical_keycode:
-			KEY_W, KEY_UP: _move(-1)
-			KEY_S, KEY_DOWN: _move(1)
-			KEY_SPACE, KEY_ENTER, KEY_KP_ENTER: _select()
-			KEY_DELETE, KEY_BACKSPACE: _cancel()
-			KEY_TAB: _switch_team()
-			KEY_ESCAPE: _close()
+	var tab := _frame.tab_clicked(event)
+	if tab >= 0 or (MenuFrame.is_tab(event) and _teams.size() > 1):
+		_show_team(tab if tab >= 0 else 1 - _team_index)
+	elif MenuFrame.is_back(event):
+		if _picked >= 0:
+			_picked = -1
+			_refresh()
+		else:
+			_close()
 	else:
-		match event.button_index:
-			JOY_BUTTON_DPAD_UP: _move(-1)
-			JOY_BUTTON_DPAD_DOWN: _move(1)
-			JOY_BUTTON_A: _select()
-			JOY_BUTTON_X: _cancel()
-			JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER: _switch_team()
-			JOY_BUTTON_B, JOY_BUTTON_START, JOY_BUTTON_BACK: _close()
-
-
-func _move(step: int) -> void:
-	_row = clampi(_row + step, 0, _rows() - 1)
-	_refresh()
+		_list.handle(event)
 
 
 func _select() -> void:
 	var t := _team()
 	if _row < _xi():
-		var p: Footballer = t.players[_row]
-		_picked = -1 if _picked == _row or p.sent_off or not _pending(_row).is_empty() else _row
-		if _picked >= 0:
-			_row = _xi() if t.bench.size() > 0 else _row  # straight down to the bench
+		if not _pending(_row).is_empty():
+			t.pending.erase(_pending(_row))
+			_picked = -1
+		else:
+			_picked = -1 if _picked == _row or t.players[_row].sent_off or t.subs_left <= t.pending.size() else _row
+		if _picked >= 0 and t.bench.size() > 0:
+			_row = _xi()  # straight down to the bench
 	elif _picked >= 0:
 		if _m.request_sub(t, _picked, t.bench[_row - _xi()]):
 			_row = _picked
@@ -100,19 +94,11 @@ func _select() -> void:
 	_refresh()
 
 
-func _cancel() -> void:
-	if _row < _xi():
-		_team().pending.erase(_pending(_row))
+func _show_team(which: int) -> void:
+	_team_index = which
+	_row = 0
 	_picked = -1
 	_refresh()
-
-
-func _switch_team() -> void:
-	if _teams.size() > 1:
-		_team_index = 1 - _team_index
-		_row = 0
-		_picked = -1
-		_refresh()
 
 
 func _close() -> void:
@@ -121,92 +107,61 @@ func _close() -> void:
 		on_close.call()
 
 
-func _label(text: String, font_size: int, colour: Color, pos: Vector2, width := 0.0,
-		align := HORIZONTAL_ALIGNMENT_LEFT) -> void:
-	var l := UiText.label(text, font_size, colour, 5)
-	l.position = pos
-	if width > 0.0:
-		l.size.x = width
-		l.horizontal_alignment = align
-		l.clip_text = true
-	_dyn.add_child(l)
-
-
-func _rect(pos: Vector2, size: Vector2, colour: Color) -> void:
-	var r := ColorRect.new()
-	r.position = pos
-	r.size = size
-	r.color = colour
-	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_dyn.add_child(r)
-
-
 func _refresh() -> void:
-	for c in _dyn.get_children():
-		c.free()
 	var t := _team()
 	var left := t.subs_left - t.pending.size()
-	var x := 210.0
-	var head := TOP - 26
-	for c in [["NO", 0, 30], ["NAME", 40, 0], ["POS", 280, 0], ["OVR", 330, 40], ["STA", 380, 40],
-			["CONDITION", 440, 0], ["RATING", 620, 60]]:
-		_label(c[0], 13, GREY, Vector2(x + c[1], head), c[2], HORIZONTAL_ALIGNMENT_CENTER if c[2] > 0 else HORIZONTAL_ALIGNMENT_LEFT)
-	for r in _rows():
-		var y := TOP + r * ROW + (8.0 if r >= _xi() else 0.0)
-		if r == _xi():
-			_rect(Vector2(x - 70, y - 5), Vector2(940, 1), Color(YELLOW, 0.5))
-		if r == _row:
-			_rect(Vector2(x - 70, y), Vector2(940, ROW), Color(YELLOW, 0.25))
-		if r == _picked:
-			_rect(Vector2(x - 70, y), Vector2(940, ROW), Color(0.3, 0.8, 1, 0.35))
-		if r < _xi():
-			_pitch_row(t.players[r], r, x, y)
-		else:
-			_bench_row(t.bench[r - _xi()], x, y)
-	_frame.say("SUBSTITUTIONS", "%s  ·  %d left  ·  they come on at the next stoppage" % [t.name, left], [["↑/↓", "choose"],
-		["SPACE", "player off, then a sub on"], ["DEL", "call it off"]] + ([["TAB", "other side"]] if _teams.size() > 1 else []) + [["ESC", "back"]])
+	for c in _head.get_children():
+		c.free()
+	MenuFrame.cells(_head, Rect2(MenuFrame.LEFT, TOP - 32.0, 1200, ROW), [["Position", 14.0], ["Name", 160.0], ["Strength", 430.0], ["Stamina", 540.0],
+		["Condition", 650.0], ["Rating", 870.0]].map(func(c): return {"x": c[1], "text": c[0], "colour": MenuFrame.GREY}))
+	var rows := range(_rows()).map(func(r): return _pitch_row(t.players[r], r) if r < _xi() else _bench_row(t.bench[r - _xi()], r))
+	if rows.size() > _xi():
+		rows[_xi()].gap = 14.0
+	_list.fill(Vector2(MenuFrame.LEFT, TOP), 1200.0, rows)
+	var what := "%s, %s" % [t.name, "no substitutions left" if left == 0 else "%d substitution%s left" % [left, "" if left == 1 else "s"]]
+	if _picked >= 0:
+		what = "Who comes on for %s?" % t.players[_picked].display_name
+	elif not t.pending.is_empty():
+		what += ". They come on when the ball goes out of play"
+	_frame.say("Substitutions", what, [["↑/↓", "choose"], ["Space", "comes on" if _picked >= 0 else "goes off, or call it off"]]
+		+ ([["Tab", "other side"]] if _teams.size() > 1 else []) + [["Esc", "back"]])
+	if _teams.size() > 1:
+		_frame.tabs(_teams.map(func(x): return x.name), _team_index)
 
 
-func _pitch_row(p: Footballer, slot: int, x: float, y: float) -> void:
-	var colour := GREY if p.sent_off else Color.WHITE
-	_label(Team.slots_of(_team().formation)[slot].pos, 14, YELLOW, Vector2(x - 64, y))
-	_player(p.entry, p.number, p.display_name, x, y, colour)
+func _pitch_row(p: Footballer, slot: int) -> Dictionary:
+	var cells := _player(p.entry, Team.slots_of(_team().formation)[slot].pos, p.number, p.display_name,
+		MenuFrame.GREY if p.sent_off else Color.WHITE)
 	if p.sent_off:
-		_label("SENT OFF", 14, Color(1, 0.4, 0.4), Vector2(x + 440, y))
-		return
-	var c := p.condition
-	var bar := Color(0.45, 1, 0.45) if c >= 0.75 else Color(0.95, 0.75, 0.35) if c >= 0.5 else Color(1, 0.45, 0.4)
-	_rect(Vector2(x + 440, y + 7), Vector2(120, 8), Color(1, 1, 1, 0.12))
-	_rect(Vector2(x + 440, y + 7), Vector2(120 * c, 8), bar)
-	_label("%d%%" % roundi(c * 100.0), 14, bar, Vector2(x + 566, y), 44, HORIZONTAL_ALIGNMENT_RIGHT)
-	var r: float = _m.stats.rating(p)
-	_label("%.1f" % r, 14, Color(0.45, 1, 0.45) if r >= 7.0 else Color.WHITE if r >= 6.0 else Color(1, 0.45, 0.4),
-		Vector2(x + 620, y), 60, HORIZONTAL_ALIGNMENT_CENTER)
-	if p.yellow:
-		_rect(Vector2(x + 690, y + 4), Vector2(10, 14), Color(1, 0.9, 0.1))
-	var s := _pending(slot)
-	if not s.is_empty():
-		_label("◀ %s ON" % s[1].name, 14, Color(0.4, 0.9, 1), Vector2(x + 710, y), 150)
+		cells.append({"x": 650.0, "text": "Sent off", "colour": CompetitionScreen.RED})
+	else:
+		var fresh := GREEN if p.condition >= 0.75 else Color(0.95, 0.75, 0.35) if p.condition >= 0.5 else CompetitionScreen.RED
+		var r: float = _m.stats.rating(p)
+		cells.append_array([{"x": 650.0, "w": 120.0, "level": p.condition, "colour": fresh},
+			{"x": 780.0, "text": "%d%%" % roundi(p.condition * 100.0), "colour": fresh},
+			{"x": 870.0, "text": "%.1f" % r, "colour": GREEN if r >= 7.0 else Color.WHITE if r >= 6.0 else CompetitionScreen.RED}])
+		if p.yellow:
+			cells.append({"x": 930.0, "text": "Booked", "colour": MenuFrame.GOLD})
+		var s := _pending(slot)
+		if not s.is_empty():
+			cells.append({"x": 1010.0, "w": 180.0, "text": "%s on" % s[1].name, "colour": BLUE})
+	return MenuList.line(str(slot), ROW, cells, TeamManager.SWAPPING if slot == _picked else Color.TRANSPARENT)
 
 
-func _bench_row(e: Dictionary, x: float, y: float) -> void:
-	var going_on := false
-	for s in _team().pending:
-		going_on = going_on or s[1] == e
-	var colour := Color(0.4, 0.9, 1) if going_on else Color.WHITE
-	_label("SUB", 14, GREY, Vector2(x - 64, y))
-	_player(e, e.number, e.name, x, y, colour)
-	_label("FRESH", 14, Color(0.45, 1, 0.45), Vector2(x + 440, y))
+func _bench_row(e: Dictionary, row: int) -> Dictionary:
+	var coming := _team().pending.any(func(s): return s[1] == e)
+	var cells := _player(e, "Sub", e.number, e.name, BLUE if coming else Color.WHITE)
+	cells.append({"x": 650.0, "text": "Coming on" if coming else "Fresh", "colour": BLUE if coming else GREEN})
+	return MenuList.line(str(row), ROW, cells)
 
 
-## Number, name, position, overall and stamina (out of 50) from a squad entry.
-func _player(e: Dictionary, number: int, who: String, x: float, y: float, colour: Color) -> void:
-	_label("%d" % number, 14, colour, Vector2(x, y), 30, HORIZONTAL_ALIGNMENT_RIGHT)
-	_label(who, 14, colour, Vector2(x + 40, y), 230)
-	_label(e.get("position", ""), 14, GREY, Vector2(x + 280, y))
-	if e.is_empty():
-		return
-	var o := TeamManager.fifty(e.overall)
-	_label("%d" % o, 14, TeamManager.band(o), Vector2(x + 330, y), 40, HORIZONTAL_ALIGNMENT_CENTER)
-	var st := TeamManager.fifty(e.stats.get("stamina", 1))
-	_label("%d" % st, 14, TeamManager.band(st), Vector2(x + 380, y), 40, HORIZONTAL_ALIGNMENT_CENTER)
+## Place, number, name, and from the squad entry his own position, strength and stamina.
+func _player(e: Dictionary, place: String, number: int, who: String, colour: Color) -> Array:
+	var cells := [{"x": 14.0, "text": place, "colour": MenuFrame.GREY},
+		{"x": 100.0, "w": 40.0, "align": HORIZONTAL_ALIGNMENT_RIGHT, "text": number, "colour": MenuFrame.GREY},
+		{"x": 160.0, "w": 200.0, "text": who, "colour": colour}, {"x": 365.0, "text": e.get("position", ""), "colour": MenuFrame.GREY}]
+	if not e.is_empty():
+		var o := TeamManager.fifty(e.overall)
+		var stamina := TeamManager.fifty(e.stats.get("stamina", 1))
+		cells.append_array([{"x": 430.0, "text": o, "colour": TeamManager.band(o)}, {"x": 540.0, "text": stamina, "colour": TeamManager.band(stamina)}])
+	return cells

@@ -8,7 +8,6 @@ extends Control
 const SCENE := "res://scenes/quick_match.tscn"
 const MATCH := "res://scenes/main.tscn"
 const TITLE := "res://scenes/title.tscn"
-const TEAM_MANAGER := "res://scenes/team_manager.tscn"
 const CARD := Vector2(276, 424)
 const TOP := 112.0
 const RIGHT := 700.0
@@ -45,17 +44,14 @@ func _refresh() -> void:
 		MenuList.go("go", "Kick off"),
 		MenuList.choice("mode", "Mode", "Chaos football" if Match.chaos else "Classic football"),
 		MenuList.choice("players", "Players", "1 player" if Match.players == 1 else "2 players"),
-		MenuList.link("lineup", "Line-up", _line_up()),
-		MenuList.link("rules", "Rules", RulesMenu.summary()),
-	])
+	] + _line_ups() + [MenuList.link("rules", "Rules", RulesMenu.summary())])
 
 
-## The formation(s) the humans play.
-func _line_up() -> String:
-	if Pitch.indoor:
-		return "Picked for you indoors"
-	var clubs := [Match.home_club] + ([Match.away_club] if Match.players == 2 else [])
-	return "  /  ".join(clubs.map(func(c): return Lineup.formation_of(Lineup.load_saved(c))))
+## The line-up of each club a human plays.
+func _line_ups() -> Array:
+	return range(Match.players).map(func(i): return MenuList.link("lineup" if i == 0 else "lineup_2",
+		"Line-up" if Match.players == 1 else "Line-up, player %d" % (i + 1),
+		"Picked for you" if Pitch.indoor else Lineup.formation_of(Lineup.load_saved(_club(i)))))
 
 
 func _club(i: int) -> String:
@@ -127,7 +123,9 @@ func _choose(id: String) -> void:
 		"go":
 			take_sheets()
 			get_tree().change_scene_to_file(MATCH)
-		"lineup": get_tree().change_scene_to_file(TEAM_MANAGER)
+		"lineup", "lineup_2":
+			TeamManager.side = 0 if id == "lineup" else 1
+			get_tree().change_scene_to_file(TeamManager.SCENE)
 		"rules": get_tree().change_scene_to_file(RulesMenu.SCENE)
 
 

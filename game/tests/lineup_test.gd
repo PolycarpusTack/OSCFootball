@@ -3,7 +3,7 @@ extends SceneTree
 ## keeper; moving to another formation keeps the same eleven, keeper in goal; a stale sheet falls
 ## back to the default; a missing player is replaced and nobody else moves; the team management screen swaps a reserve into the XI and shows every
 ## page; a sheet handed to the match puts its XI on the pitch. Ratings show out of 50. The
-## TACTICS page sets the Team Instructions; they're saved with the sheet and the match plays them
+## INSTRUCTIONS page sets the Team Instructions; they're saved with the sheet and the match plays them
 ## (EPIC C-6).
 ## godot --headless --path game -s res://tests/lineup_test.gd
 
@@ -79,38 +79,38 @@ func _initialize() -> void:
 	root.add_child(screen)
 	await process_frame
 	var reserve: int = screen._order[18]
-	screen._row = 1
-	screen._select()
-	screen._row = 18
-	screen._select()
+	screen._list.pick = 1
+	screen._list._choose()
+	screen._list.pick = 18
+	screen._list._choose()
 	var swapped: bool = screen._sheet().xi[1] == reserve and not screen._order[1] in screen._sheet().bench
-	for v in screen.VIEWS.size():
-		screen._change_view(1)
-	screen._switch_page()
-	screen._tactic_row = 1
-	screen._select()
-	screen._toggle_ball()
+	screen._show_page(screen.STATS)
+	for i in screen._order.size():  # everybody's figures, and round to the first
+		screen._list._move(1)
+	ok = ok and screen._list.pick == 18
+	screen._show_page(screen.TACTICS)
+	screen._change("formation", 1)
+	screen._change("shape", 1)
 	var kept: bool = reserve in screen._sheet().xi and screen._formation == "4-3-3"
 	print("screen: reserve swapped into the XI %s, still in it after 4-3-3 %s" % [swapped, kept])
 	ok = ok and swapped and kept
-	# C-6-AC1: below the formations, the instructions: mentality up one, pressing down one
-	var formations: int = load("res://scripts/team.gd").FORMATIONS.size()
-	screen._tactic_row = formations  # mentality
-	screen._change_view(1)
-	screen._tactic_row = formations + 5  # pressing
-	screen._change_view(-1)
-	screen._change_view(-1)  # already the lowest: stays
+	# C-6-AC1: the instructions, on a page of their own: mentality up one, pressing down one
+	screen._show_page(screen.INSTRUCTIONS)
+	screen._list.choose_row("mentality")
+	screen._list._change(1)
+	screen._list.choose_row("pressing")
+	screen._list._change(-1)
 	var picked: Dictionary = screen._sheet()
 	print("instructions on the sheet: %s" % [picked.get("instructions")])
 	ok = ok and picked.get("instructions", {}).get("mentality") == "attacking" \
 		and picked.instructions.pressing == "stand off" and picked.instructions.tempo == "normal"
-	# C-6-AC2: saved per club with the sheet
-	lineup.save("Club Brugge", "4-3-3", picked)
+	# C-6-AC2: saved per club with the sheet, at once
 	var saved: Dictionary = lineup.load_saved("Club Brugge")
 	DirAccess.remove_absolute(lineup.path)
 	lineup.path = lineup.SAVE
 	print("saved: %s" % [saved.get("instructions")])
-	ok = ok and saved.get("instructions", {}).get("mentality") == "attacking"
+	ok = ok and saved.get("instructions", {}).get("mentality") == "attacking" and saved.get("formation") == "4-3-3" \
+		and saved.xi.map(func(id): return int(id)) == picked.xi
 	screen.queue_free()
 
 	# the match plays the sheet it is handed

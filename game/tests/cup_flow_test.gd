@@ -62,7 +62,7 @@ func _initialize() -> void:
 	cup.finish(f, mine)
 	print("after the tie: %s, round %s" % [cup.rounds[0].map(func(t): return "%s %d-%d %s" % [t.home,
 		t.result.home_goals, t.result.away_goals, t.away]), cup.round_name()])
-	ok = ok and f.result == mine and cup.round_name() == "FINAL" and cup.rounds[0].all(func(t): return not t.result.is_empty())
+	ok = ok and f.result == mine and cup.round_name() == "Final" and cup.rounds[0].all(func(t): return not t.result.is_empty())
 	ok = ok and (cup.current()[0].home == "Club Brugge" or cup.current()[0].away == "Club Brugge")
 
 	match_script.leave_competition()

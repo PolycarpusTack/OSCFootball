@@ -1,58 +1,114 @@
 class_name CupScreen
-extends Control
-## The cup (title screen, Cup and season): first the setup (how many clubs, yours, the save slot), then
-## the bracket; or (Load) the three save slots, Space loading one (a saved season goes
-## on to SeasonScreen).
-## Enter on the bracket plays your next tie (start_tie: a knockout match, at home or away as drawn);
-## at full time the match hands its result back (Competition.finish, from Match._leave_full_time), the
-## other ties are simulated (ResultSim) and the bracket shows the next round. Knocked out,
-## Enter simulates the rest. ↑/↓ picks a setup row, ←/→ changes it; Esc goes back to the title.
-## The cup is saved (SaveGame, its slot) every time the bracket shows, so quitting anywhere
-## keeps it as it was before the tie being played.
+extends CompetitionScreen
+## The cup: your next tie (a knockout match, at home or away as drawn, start_tie) and the bracket.
+## After a tie the others are simulated (ResultSim) and the next round is drawn. Knocked out, you can
+## have the rest played out. Also what the title's Continue and Load use: open_save, last_save.
 
 const SCENE := "res://scenes/cup.tscn"
-const TITLE := "res://scenes/title.tscn"
-const MATCH := "res://scenes/main.tscn"
-const YELLOW := Color("ffe34d")
-const GREY := Color(0.62, 0.62, 0.62)
-const TOP := 130.0
-const BOTTOM := 640.0
+const BRACKET_TOP := 130.0
+const BOTTOM := 650.0
 
 static var slot := 1  # the cup's save slot
-static var continuing := false  # opened from Load: the slot list instead of the setup
-
-var _size_index := 1  # into Cup.SIZES
-var _club := 0  # into _clubs
-var _row := 0  # setup: 0 clubs, 1 your club, 2 slot, 3 start; continuing: the slot
-var _clubs: Array = []
-var _setup := Control.new()  # the choices before there is a cup, rebuilt on each refresh
-var _bracket := Control.new()
-var _frame := MenuFrame.new()
 
 
-func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
-	_clubs = Team.league().map(func(d): return d.name)
-	add_child(_frame)
-	add_child(_setup)
-	add_child(_bracket)
-	_club = maxi(0, _clubs.find(Match.home_club))
-	_row = slot - 1 if continuing else 0
-	if not continuing and Match.competition == null:  # a new cup goes in the first empty slot, if any
-		var saves := SaveGame.list()
-		var empty := range(SaveGame.SLOTS).filter(func(i): return saves[i].is_empty())
-		if not empty.is_empty():
-			slot = empty[0] + 1
-	_refresh()
+func _save() -> void:
+	SaveGame.save(slot, Match.competition)
 
 
-func _label(text: String, font_size: int, colour: Color, at: Vector2, width := 0.0, parent: Node = self) -> Label:
-	var l := UiText.label(text, font_size, colour)
-	l.position = at
-	if width > 0.0:
-		l.size.x = width
-	parent.add_child(l)
-	return l
+func _pages() -> Array:
+	return ["Next match" if not (Match.competition as Cup).done else "The end", "Bracket"]
+
+
+func _refresh() -> void:
+	var cup := Match.competition as Cup
+	_clear()
+	_list.visible = page == 0
+	if page == 0:
+		_next(cup)
+	else:
+		_draw_bracket(cup)
+	_frame.say("Cup", cup.status(), ([["↑/↓", "choose"], ["Space", "go"]] if page == 0 else []) + [["Tab", "other page"], ["Esc", "title, it's saved"]])
+	_frame.tabs(_pages(), page)
+
+
+func _next(cup: Cup) -> void:
+	var at := Vector2(MenuFrame.LEFT, TOP)
+	var under := at + Vector2(0, 92)
+	if cup.done:
+		_label("Cup winners", 20, MenuFrame.GREY, at)
+		_label(cup.winner, 34, MenuFrame.GOLD, at + Vector2(0, 24))
+		_list.fill(under, 600.0, [MenuList.go("title", "Back to the title")])
+	elif cup.knocked_out():
+		_label("Knocked out", 20, MenuFrame.GREY, at)
+		_label("%s are out of the cup" % ", ".join(cup.humans), 34, Color.WHITE, at + Vector2(0, 24))
+		_list.fill(under, 600.0, [MenuList.go("finish", "See who wins it"), MenuList.link("title", "Back to the title")])
+	else:
+		_next_match(cup, cup.next_fixture(), [MenuList.go("play", "Play"), MenuList.link("lineup", "Line-up", _formation(cup))])
+	var y := TOP
+	for r in range(cup.rounds.size() - 1, -1, -1):  # the last tie you played
+		var mine: Array = cup.rounds[r].filter(func(f): return cup.is_human(f) and not f.result.is_empty())
+		if not mine.is_empty():
+			y = _say("Your last match", "%s %s %s" % [mine[0].home, score(mine[0].result), mine[0].away], Vector2(RIGHT, y))
+			break
+	if not cup.done and not cup.knocked_out():
+		y = _missing(cup, y)
+	var others: Array = cup.current().filter(func(f): return not cup.is_human(f))
+	if not others.is_empty():
+		_label("The final" if cup.done else "Also in this round", 20, MenuFrame.GREY, Vector2(RIGHT, y))
+		_fixtures(cup, others, Vector2(RIGHT, y + 34.0), 520.0)
+
+
+## One column per round, each tie as two lines (the loser grey, the human's club gold); rounds not
+## drawn yet are empty places.
+func _draw_bracket(cup: Cup) -> void:
+	var columns := int(round(log(cup.clubs.size()) / log(2.0)))
+	var width := (1280.0 - 2.0 * MenuFrame.LEFT) / columns
+	var big := cup.clubs.size() <= 8
+	var line := 30.0 if big else 27.0
+	for col in columns:
+		var ties := cup.clubs.size() / int(pow(2, col + 1))
+		var step := (BOTTOM - BRACKET_TOP) / ties
+		var drawn: Array = cup.rounds[col] if col < cup.rounds.size() else []
+		var x := MenuFrame.LEFT + col * width
+		_label(Cup.ROUND_NAMES.get(ties, ""), 22, MenuFrame.GOLD if col == cup.rounds.size() - 1 and not cup.done else MenuFrame.GREY, Vector2(x, 88))
+		for i in ties:
+			var y := BRACKET_TOP + step * (i + 0.5) - line
+			var panel := ColorRect.new()
+			panel.position = Vector2(x, y)
+			panel.size = Vector2(width - 24.0, line * 2.0)
+			panel.color = MenuFrame.PANEL
+			panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_body.add_child(panel)
+			if i >= drawn.size():
+				continue
+			var f: Dictionary = drawn[i]
+			var r: Dictionary = f.result
+			for side in ["home", "away"]:
+				var club: String = f[side]
+				var goals := ""
+				if not r.is_empty():
+					goals = "%d" % r[side + "_goals"]
+					if not r.pens.is_empty():
+						goals += " (%d)" % r.pens[0 if side == "home" else 1]
+				var colour := MenuFrame.GOLD if club in cup.humans else Color.WHITE
+				if not r.is_empty() and r.winner != club:
+					colour = colour.darkened(0.4) if club in cup.humans else Color(MenuFrame.GREY, 0.65)
+				MenuFrame.cells(_body, Rect2(x, y + (0.0 if side == "home" else line), width - 24.0, line), [{"x": 12.0, "text": club, "colour": colour},
+					{"x": width - 116.0, "w": 80.0, "align": HORIZONTAL_ALIGNMENT_RIGHT, "text": goals, "colour": colour}])
+
+
+func _choose(id: String) -> void:
+	var cup := Match.competition as Cup
+	match id:
+		"play":
+			start_tie(cup)
+			get_tree().change_scene_to_file(MATCH)
+		"finish":
+			while not cup.done:
+				cup.close_round()
+			_save()
+			_refresh()
+		_: super(id)
 
 
 ## Starts the human's next tie in `cup`: a knockout match, at home or away as drawn.
@@ -64,97 +120,12 @@ static func leave_cup() -> void:
 	Match.leave_competition()
 
 
-func _refresh() -> void:
-	var cup := Match.competition as Cup
-	for c in _setup.get_children():
-		c.free()
-	_bracket.visible = cup != null
-	if cup == null:
-		var saves := SaveGame.list()
-		var rows: Array
-		if continuing:
-			rows = range(SaveGame.SLOTS).map(func(i): return ["SLOT %d   %s" % [i + 1, describe(saves[i])], ""])
-			_frame.say("Load", "Your saved cups and seasons", [["↑/↓", "choose"], ["SPACE", "load"], ["ESC", "back"]])
-		else:
-			rows = [["CLUBS", str(Cup.SIZES[_size_index])], ["YOUR CLUB", _clubs[_club]],
-				["SAVE IN", "SLOT %d: %s" % [slot, describe(saves[slot - 1])]], ["START THE CUP", ""]]
-			_frame.say("OSCF CUP", "A new cup", [["↑/↓", "choose"], ["←/→", "change"], ["SPACE", "start"], ["ESC", "back"]])
-		for i in rows.size():
-			MenuFrame.option(_setup, Vector2(MenuFrame.LEFT, 112.0 + i * 62.0), 900.0, rows[i][0], rows[i][1], i == _row)
-		return
-	SaveGame.save(slot, cup)
-	_draw_bracket(cup)
-	if cup.done:
-		_frame.say("%s WIN THE %s!" % [cup.winner.to_upper(), cup.name], "The final has been played", [["SPACE", "back to the title"]])
-	elif cup.knocked_out():
-		_frame.say(cup.name, "%s  ·  knocked out" % cup.round_name(), [["SPACE", "simulate to the end"], ["ESC", "title (saved)"]])
-	else:
-		var f := cup.next_fixture()
-		_frame.say(cup.name, cup.round_name(), [["SPACE", "play %s v %s" % [f.home, f.away]], ["ESC", "title (saved)"]])
-
-
-## One column per round, each tie as two lines (the winner in white, the loser grey, the
-## human's club yellow); rounds not drawn yet are empty slots.
-func _draw_bracket(cup: Cup) -> void:
-	for c in _bracket.get_children():
-		c.queue_free()
-	var columns := int(round(log(cup.clubs.size()) / log(2.0)))
-	var width := 1280.0 / columns
-	var font := 18 if cup.clubs.size() <= 8 else 14
-	for col in columns:
-		var ties := cup.clubs.size() / int(pow(2, col + 1))
-		var step := (BOTTOM - TOP) / ties
-		var round_ties: Array = cup.rounds[col] if col < cup.rounds.size() else []
-		_label(Cup.ROUND_NAMES.get(ties, ""), 14, GREY if col != cup.rounds.size() - 1 or cup.done else YELLOW,
-			Vector2(col * width + MenuFrame.LEFT, TOP - 34.0), 0.0, _bracket)
-		for i in ties:
-			var y := TOP + step * (i + 0.5) - font
-			var x := col * width + MenuFrame.LEFT
-			if i >= round_ties.size():
-				for line in 2:
-					_label("· · ·", font, GREY, Vector2(x, y + (font + 6) * line), 0.0, _bracket)
-				continue
-			var f: Dictionary = round_ties[i]
-			var r: Dictionary = f.result
-			for side in ["home", "away"]:
-				var club: String = f[side]
-				var text := club
-				if not r.is_empty():
-					text += "  %d" % r[side + "_goals"]
-					if not r.pens.is_empty():
-						text += " (%d)" % r.pens[0 if side == "home" else 1]
-				var colour := YELLOW if club in cup.humans else Color.WHITE
-				if not r.is_empty() and r.winner != club:
-					colour = colour.darkened(0.45) if club in cup.humans else GREY
-				_label(text, font, colour, Vector2(x, y + (font + 6) * (0 if side == "home" else 1)), 0.0, _bracket)
-
-
-func _start_cup() -> void:
-	var size: int = Cup.SIZES[_size_index]
-	var mine: String = _clubs[_club]
-	var others: Array = _clubs.filter(func(c): return c != mine)
-	others.shuffle()
-	var cup := Cup.create([mine] + others.slice(0, size - 1), [mine], randi())
-	if cup:
-		Match.enter_competition(cup)
-	_refresh()
-
-
-func _load(from_slot: int) -> void:
-	var scene := open_save(from_slot)
-	if scene == SCENE:
-		_refresh()
-	elif scene != "":
-		get_tree().change_scene_to_file(scene)
-
-
 ## The save in `from_slot` becomes the competition being played; the scene that shows it, "" when
 ## there's nothing to read.
 static func open_save(from_slot: int) -> String:
 	var saved := SaveGame.load_slot(from_slot)
 	if saved == null:
 		return ""
-	continuing = false
 	Match.enter_competition(saved)
 	if saved is Season:
 		SeasonScreen.slot = from_slot
@@ -176,55 +147,7 @@ static func last_save() -> int:
 ## A save slot's line: empty, unreadable, or club, round and date.
 static func describe(save: Dictionary) -> String:
 	if save.is_empty():
-		return "EMPTY"
+		return "Empty"
 	if save.get("unreadable", false):
-		return "CAN'T READ THIS SAVE"
-	return "%s · %s · %s" % [save.club, save.round, save.date.left(16)]
-
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	var key: bool = event is InputEventKey and event.pressed and not event.echo
-	var button: bool = event is InputEventJoypadButton and event.pressed
-	if not key and not button:
-		return
-	var code: Key = event.physical_keycode if key else KEY_NONE
-	var pad: int = event.button_index if button else -1
-	var go := code in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER] or pad in [JOY_BUTTON_A, JOY_BUTTON_START]
-	var back := code == KEY_ESCAPE or pad in [JOY_BUTTON_B, JOY_BUTTON_BACK]
-	var cup := Match.competition as Cup
-	if back:
-		leave_cup()
-		continuing = false
-		get_tree().change_scene_to_file(TITLE)
-	elif cup == null:
-		var rows := SaveGame.SLOTS if continuing else 4
-		var step := -1 if code in [KEY_LEFT, KEY_A] or pad == JOY_BUTTON_DPAD_LEFT else \
-			1 if code in [KEY_RIGHT, KEY_D] or pad == JOY_BUTTON_DPAD_RIGHT else 0
-		if code in [KEY_UP, KEY_W] or pad == JOY_BUTTON_DPAD_UP:
-			_row = (_row + rows - 1) % rows
-		elif code in [KEY_DOWN, KEY_S] or pad == JOY_BUTTON_DPAD_DOWN:
-			_row = (_row + 1) % rows
-		elif continuing and go:
-			_load(_row + 1)
-		elif step != 0 and _row == 0:
-			_size_index = (_size_index + step + Cup.SIZES.size()) % Cup.SIZES.size()
-		elif step != 0 and _row == 1:
-			_club = (_club + step + _clubs.size()) % _clubs.size()
-		elif step != 0 and _row == 2:
-			slot = (slot - 1 + step + SaveGame.SLOTS) % SaveGame.SLOTS + 1
-		elif go:
-			_start_cup()
-			return
-		_refresh()
-	elif go:
-		if cup.done:
-			leave_cup()
-			get_tree().change_scene_to_file(TITLE)
-		elif cup.knocked_out():
-			while not cup.done:
-				cup.close_round()
-			_refresh()
-		else:
-			start_tie(cup)
-			get_tree().change_scene_to_file(MATCH)
+		return "Can't read this save"
+	return "%s, %s   (%s)" % [save.club, save.round, save.date.left(10)]

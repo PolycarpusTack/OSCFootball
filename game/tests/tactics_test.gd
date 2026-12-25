@@ -1,6 +1,6 @@
 extends SceneTree
 ## Tactic Slots (EPIC G): four per club (BALANCED, ATTACK, DEFEND, ALL OUT), each a formation and
-## the Team Instructions, edited on the TACTICS page (keys 1-4 pick the slot) and saved with the
+## the Team Instructions, edited on the TACTICS and INSTRUCTIONS pages and saved with the
 ## sheet; a bad file falls back to the defaults. In the match keys 1-4 switch: the instructions at
 ## once, the formation at the next stoppage, not again for 5 s, with a banner; the slot shows by
 ## the score. The keys are rebindable.
@@ -27,30 +27,29 @@ func _initialize() -> void:
 	print("a bad file: %s %s, %s" % [bad[1].formation, bad[1].instructions.mentality, bad[2].instructions.mentality])
 	ok = ok and bad[1].formation == "4-4-2" and bad[1].instructions.mentality == "normal" and bad[2].instructions.mentality == "defensive"
 
-	# ... edited on the TACTICS page: 2 picks ATTACK; its formation and an instruction change, the
+	# ... edited on the TACTICS page: → picks ATTACK; its formation and an instruction change, the
 	# BALANCED slot (the sheet's) stays; saved with the sheet
 	lineup.path = "user://lineups_tactics_test.json"  # not the player's own sheets
 	DirAccess.remove_absolute(lineup.path)
 	var screen: Control = load("res://scripts/team_manager.gd").new()
 	root.add_child(screen)
 	await process_frame
-	screen._switch_page()
-	var key := InputEventKey.new()
-	key.physical_keycode = KEY_2
-	key.pressed = true
-	screen._unhandled_input(key)
-	screen._tactic_row = 3  # 5-3-2
-	screen._select()
-	var formations: int = team.FORMATIONS.size()
-	screen._tactic_row = formations + 4  # tempo: ATTACK's fast, down to slow
-	screen._change_view(-1)
-	screen._change_view(-1)
+	for code in [KEY_TAB, KEY_RIGHT]:  # the TACTICS page, on its first row: the slot
+		var key := InputEventKey.new()
+		key.physical_keycode = code
+		key.pressed = true
+		screen._unhandled_input(key)
+	while screen._tactics[1].formation != "5-3-2":
+		screen._change("formation", 1)
+	screen._show_page(screen.INSTRUCTIONS)
+	screen._list.choose_row("tempo")  # ATTACK's fast, down to slow
+	screen._list._change(-1)
+	screen._list._change(-1)
 	var sheet: Dictionary = screen._sheet()
 	print("edited ATTACK: %s, tempo %s; BALANCED: %s, tempo %s; the XI's formation %s" % [sheet.tactics[1].formation,
 		sheet.tactics[1].instructions.tempo, sheet.tactics[0].formation, sheet.tactics[0].instructions.tempo, screen._formation])
 	ok = ok and screen._slot == 1 and sheet.tactics[1].formation == "5-3-2" and sheet.tactics[1].instructions.tempo == "slow"
 	ok = ok and sheet.tactics[0].formation == "4-4-2" and sheet.tactics[0].instructions.tempo == "normal" and screen._formation == "4-4-2"
-	lineup.save(match_script.home_club, screen._formation, sheet)  # what _done() does, without leaving the screen
 	match_script.home_sheet = sheet
 	var saved: Array = lineup.tactics(lineup.load_saved(match_script.home_club), "4-4-2")
 	DirAccess.remove_absolute(lineup.path)

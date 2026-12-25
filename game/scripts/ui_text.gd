@@ -67,3 +67,12 @@ static func label(text: String, font_size: int, colour: Color, outline := 6) -> 
 	if font_size >= HEADING:
 		l.theme_type_variation = "Heading"
 	return l
+
+
+## Text that goes on on the next line where `width` ends. Both sizes at once, before it's in the tree:
+## after that (or size.x alone) a label stays as wide as its whole text on one line.
+static func paragraph(text: String, font_size: int, colour: Color, width: float) -> Label:
+	var l := label(text, font_size, colour, 0)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD
+	l.size = Vector2(width, 0)
+	return l

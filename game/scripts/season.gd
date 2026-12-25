@@ -215,13 +215,13 @@ static func _sorted(rows: Array, keys: Array) -> Array:
 
 func status() -> String:
 	if done:
-		return "CHAMPIONS: %s" % winner.to_upper()
+		return "Champions: %s" % winner
 	var place: int = table().map(func(row): return row.club).find(humans[0]) + 1 if not humans.is_empty() else 0
-	return "ROUND %d%s" % [round + 1, " · %s" % ordinal(place) if place > 0 else ""]
+	return "Round %d%s" % [round + 1, ", %s" % ordinal(place) if place > 0 else ""]
 
 
 static func ordinal(n: int) -> String:
-	var suffix: String = "TH" if n % 100 in [11, 12, 13] else {1: "ST", 2: "ND", 3: "RD"}.get(n % 10, "TH")
+	var suffix: String = "th" if n % 100 in [11, 12, 13] else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
 	return "%d%s" % [n, suffix]
 
 

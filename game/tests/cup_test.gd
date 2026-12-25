@@ -34,7 +34,7 @@ func _initialize() -> void:
 	# AC2: round 2 pairs the winners in bracket order: tie 1's winner against tie 2's
 	var second: Array = cup.rounds[1]
 	print("round 2 (%s): %s" % [cup.round_name(), second.map(func(f): return "%s-%s" % [f.home, f.away])])
-	ok = ok and second.size() == 2 and cup.round_name() == "SEMI-FINALS"
+	ok = ok and second.size() == 2 and cup.round_name() == "Semi-finals"
 	ok = ok and [second[0].home, second[0].away] == [first[0].result.winner, first[1].result.winner]
 	ok = ok and [second[1].home, second[1].away] == [first[2].result.winner, first[3].result.winner]
 
@@ -54,7 +54,7 @@ func _initialize() -> void:
 	cup.record(semi, lost)
 	ok = ok and cup.close_round() and cup.knocked_out() and cup.next_fixture().is_empty()
 	# AC3: the final, simulated, gives the winner
-	ok = ok and cup.round_name() == "FINAL" and cup.close_round()
+	ok = ok and cup.round_name() == "Final" and cup.close_round()
 	print("winner: %s, done %s, knocked out %s" % [cup.winner, cup.done, cup.knocked_out()])
 	ok = ok and cup.done and cup.winner != "" and cup.winner != "Club Brugge"
 	# ... and the copy, closed the same way, gets the same winner: the same random draws

@@ -56,7 +56,7 @@ func _initialize() -> void:
 	# B-1-AC6: the slot list: competition, club, round, date; unreadable slots say so, empty ones are empty
 	var slots: Array = Save.list()
 	print("slots: %s" % [slots])
-	ok = ok and slots.size() == Save.SLOTS and slots[0].get("club") == "Club Brugge" and slots[0].get("round") == "SEMI-FINALS" \
+	ok = ok and slots.size() == Save.SLOTS and slots[0].get("club") == "Club Brugge" and slots[0].get("round") == "Semi-finals" \
 		and slots[0].get("name") == "OSCF CUP" and slots[0].get("date", "") != "" and slots[1].get("unreadable", false)
 
 	# saving twice gives the same save (idempotent by slot; only the date may move on)
@@ -82,7 +82,7 @@ func _initialize() -> void:
 	print("bracket shown: saved to slot 2 %s; CONTINUE offered %s; slot 2 reads \"%s\"" % [autosaved != null,
 		screen_script.last_save(), screen_script.describe(Save.list()[1])])
 	ok = ok and autosaved != null and autosaved.winner == cup.winner and screen_script.last_save() == 2 \
-		and screen_script.describe(Save.list()[1]).contains("WON BY " + cup.winner.to_upper())  # (humans cleared above)
+		and screen_script.describe(Save.list()[1]).contains("Won by " + cup.winner)  # (humans cleared above)
 	screen.queue_free()
 	screen_script.leave_cup()
 
