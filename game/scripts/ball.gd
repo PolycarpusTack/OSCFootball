@@ -91,6 +91,7 @@ func _roll_puppet(at_pitch: Vector2, height: float) -> void:
 		_spin = Basis(Vector3(-moved.y, 0.0, moved.x).normalized(), -moved.length() / r) * _spin
 		_spin = _spin.orthonormalized()
 	puppet.transform = Transform3D(_spin, Vector3(at_pitch.x, height, at_pitch.y) / Pitch.PX_PER_M + Vector3.UP * r)
+	Puppet.ball = puppet.position
 
 
 func make_puppet() -> MeshInstance3D:

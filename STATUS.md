@@ -13,8 +13,7 @@
   - polish slice 2, the match engine for Pixel and 3D (`docs/gpm/backlog-polish.md`, ADR-005).
 - **Tests:** 53 tests in `game/tests/*_test.gd`. On `main` with the real files the last full run
   passed 44 of 45; the failure, `chaos_actions_test`, is a random check that passed 3 times alone
-  (TD-S3). On this branch, without FIFA 96's files, the last full run passed 52 of 53; the one
-  that failed, `rules_test`, did so by its own set-up, since put right, and then passed 10 times in a row.
+  (TD-S3). On this branch, without FIFA 96's files, the last full run passed 53 of 53.
   `frame_rate_test` can't run under `--fixed-fps`, and wants the machine to itself.
   Run at most 2 Godot instances at a time (more has OOM-killed desktop apps).
 - **Builds**, both from `b53de87`:
@@ -45,6 +44,7 @@
 | New menus, step 3 | Cup and season on one screen (`CompetitionMenu`); both show your next match first (`CompetitionScreen`), the rest on pages. The line-up in four pages, saved as you change it, also from a cup or season, where it shows who can't play. Substitutions in the same rows. Guard: `competition_screens_test`. The menu proposal is done. Nobody has tried a real gamepad yet |
 | Simulating your match uses your line-up | It played the club's default eleven, and a banned man shifted the others along. Now as on the pitch (`ResultSim.eleven`). Guard: `result_sim_test` |
 | Two tests that failed by chance | `rules_test` had the keeper pass while he was still in his previous kick, and minded a foul elsewhere on the pitch; `chaos_actions_test` (TD-S3) gave the AI too few chances to dive. What they demand hasn't changed |
+| 3D players: smoother and more natural | A new body and new motion (`tools/blender/footballer_gltf.py`, now also without Blender: `pip install bpy numpy`), 1.2× life size; run, jog and walk with feet that stay put; actions flow into one another; real heading, lean, eyes on the ball; breathing, a keeper on his toes, the referee's gestures (`Puppet`). Joints jumping over 0.7 rad in a picture: 131 → 0.2 a player-minute. Two old faults fixed: a joint held still in an animation lost its pose, and an action flashed its first pose at its end. Posing 23 bodies costs 0.8 ms (was 0.4). Guard: `solid_test` |
 
 **Not checked:** a match with FIFA 96's real files. They weren't there; stand-in files under the
 same names gave the same match before and after. Run the tests once with the real files.
@@ -71,10 +71,9 @@ same names gave the same match before and after. Run the tests once with the rea
    - the keyboard specials (hold special + a button), untried since 2026-10-25;
    - injury rates.
 2. **Possible slice 3 (3D polish):**
-   - 3D players drawn larger, to match the sprites' screen size;
-   - an outline;
-   - poses for the 41 FIFA 96 animations that show a stand-in (`Puppet.NEAREST`: keeper holding
-     the ball, get-ups, injuries, the referee's gestures);
+   - an outline (not needed so far: the larger bodies stand out);
+   - the keeper holding the ball in his hands, a real get-up, and poses for the FIFA 96 animations
+     that show a stand-in (`Puppet.NEAREST`);
    - frame times measured on a quiet machine. The last 3D median was 5.7–8.9 ms, but the
      machine was swapping.
 3. **Technical debt:**

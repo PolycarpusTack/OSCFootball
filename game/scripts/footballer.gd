@@ -151,6 +151,7 @@ func show_look(l: Array, screen: Vector3) -> void:
 ## His 3D body for the 3D edition, coloured as his kit.
 func make_puppet() -> Puppet:
 	puppet = Puppet.new(_kit)
+	puppet.keeper = role == "G"
 	return puppet
 
 

@@ -1,8 +1,8 @@
 extends SceneTree
 ## The 3D edition (slice 2, S-3 and S-4, ADR-005): PLAYERS cycles Pixel, Rendered and 3D; in 3D
 ## each player, the referee and the ball have a 3D body posed from what the sprite would show,
-## in their kit, the sprite hidden; every animation the game plays has a pose; they turn
-## smoothly; replays pose them too.
+## in ## in their kit, the sprite hidden; every animation the game plays has a pose; they turn
+## smoothly; a foot on the ground stays put, no joint jumps; replays pose them too.
 ## godot --headless --path game -s res://tests/solid_test.gd
 
 
@@ -57,7 +57,7 @@ func _initialize() -> void:
 	var names: Array = root.get_node("Anims").names() + m.referee.anim_names.values()
 	var missing := names.filter(func(n): return puppet_script.pose_for(n, library) not in library)
 	print("%d poses for %d animations; without one: %s" % [library.size(), names.size(), missing])
-	ok = ok and missing.is_empty() and library.size() == 50
+	ok = ok and missing.is_empty() and library.size() == 53
 
 	# S-4-AC3: a turn about is smooth, at Puppet.TURN
 	var q = p0.puppet
@@ -106,6 +106,71 @@ func _initialize() -> void:
 	var off_later := hip.quaternion.angle_to(anim.rotation_track_interpolate(track, kick[2]))
 	print("kick's hip: %.2f rad off it at once, %.3f after 0.3 s" % [off_at_once, off_later])
 	ok = ok and off_at_once > 0.05 and off_later < 0.01
+
+	# a body of our own, that the match doesn't pose
+	var own = puppet_script.new(kit)
+	m.stadium.add_child(own)
+
+	# a foot on the ground stays there: straight on at each gait's speed, the lower foot when it's flat
+	for gait in [["run", 9.0], ["jog", 4.5], ["walk", 1.5]]:
+		var slid := []
+		var was := Vector3.INF
+		var foot: Node3D = own.find_child("ankleL", true, false)
+		for i in 240:
+			await process_frame
+			own.show_look([Vector2(i * gait[1] / 60.0 * px, 0), gait[0], i / 60.0, true, 2, 0.0, 0.0, true], 1.0)
+			if i > 90 and foot.global_position.y < 0.1 and was.y < 0.1:
+				slid.append(Vector2(foot.global_position.x - was.x, foot.global_position.z - was.z).length() * 60.0)
+			was = foot.global_position
+		slid.sort()
+		var usual: float = slid[slid.size() / 2] if slid else INF
+		print("%s at %.1f m/s: a flat foot slides %.2f m/s" % [gait[0], gait[1], usual])
+		ok = ok and usual < 0.12 * gait[1]
+
+	# every animation ends in its last pose, held (not round to its first: "bicycle" ends in "cycle")
+	var held := true
+	for n in ["bicycle", "fall", "kick"]:
+		var over: Array = p0.look()
+		over[1] = n
+		over[3] = false
+		var seen := []
+		for i in 100:
+			over[2] = i / 60.0
+			over[3] = i > 98  # the frame he's free again, before he's running
+			own.show_look(over, 1.0)
+			seen.append(own._pelvis.quaternion * own._joints[8].quaternion)
+		held = held and seen[99].angle_to(seen[90]) < 0.01
+	print("actions held to the end: %s" % held)
+	ok = ok and held
+
+	# he looks at the ball
+	puppet_script.ball = own.position + Vector3(0.0, 0.2, 20.0)
+	var idle: Array = p0.look()
+	idle.assign([idle[0], "xstandd", 0.0, true, 2, 0.0, 0.0, true])  # facing right, the ball toward the camera
+	for i in 120:
+		await process_frame
+		puppet_script.ball = own.position + Vector3(0.0, 0.2, 20.0)
+		own.show_look(idle, 1.0)
+	print("head turned %.2f rad to the ball" % own._look.x)
+	ok = ok and own._look.x < -0.8
+
+	own.queue_free()
+
+	# a joint never jumps in play: actions, gaits and falls flow into one another
+	var stood := {}
+	var jumps := 0
+	var pictures := 0
+	for i in 600:
+		await process_frame
+		for p in actors:
+			var now: Array = p.puppet._joints.map(func(x): return x.quaternion)
+			if stood.has(p) and p.puppet.visible:
+				pictures += 1
+				if range(now.size()).any(func(k): return now[k].angle_to(stood[p][k]) > 0.8):
+					jumps += 1
+			stood[p] = now
+	print("joints jumping: %d in %d pictures" % [jumps, pictures])
+	ok = ok and jumps < pictures / 2000.0
 
 	# S-4-AC5: a replay poses the bodies as they were, not as they are
 	await create_timer(3.0).timeout

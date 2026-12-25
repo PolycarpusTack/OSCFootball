@@ -158,7 +158,7 @@ godot --headless --path game -s res://tests/pause_test.gd                       
 godot --headless --path game -s res://tests/instructions_test.gd                 # Team Instructions: normal plays as before; each one measured
 godot --headless --path game -s res://tests/options_test.gd                      # half length, offside / fouls / cards off
 godot --headless --path game -s res://tests/rendered_test.gd                     # player art: Pixel / Rendered, fallback, settings and pause menu
-godot --headless --path game -s res://tests/solid_test.gd                        # 3D: bodies placed and in kit, every animation posed, turns, stride, blends, replays
+godot --headless --path game -s res://tests/solid_test.gd                        # 3D: bodies placed and in kit, every animation posed, feet that stay put, no jumping joints, eyes on the ball, replays
 godot --headless --path game -s res://tests/gait_test.gd                         # run / jog / walk don't flicker, keep their place, pace follows speed; facing holds
 godot --headless --path game -s res://tests/modifiers_test.gd                    # Chaos modifiers: giant players, super goalie, crazy bounce, hot potato, catch-up
 godot --headless --path game -s res://tests/knockout_test.gd                     # extra time, golden goal, shoot-out
@@ -528,11 +528,20 @@ tools/.venv/bin/python -I tools/blender/pack_sprites.py /tmp/renders game/assets
 
 **3D** (ADR-005, `docs/gpm/backlog-polish.md`) draws the players, the referee and the ball as 3D
 bodies in the stadium, under the same TV camera; the match itself plays exactly as in the other
-two. The body is the same Blender footballer, exported to `assets/models/footballer.glb`
-(`tools/blender/footballer_gltf.py`), coloured in each kit by `scripts/kit3d.gdshader`. `Puppet`
-poses it each frame from what the sprite would show (`Footballer.look()`), so replays work too;
-the run is the model's own `sprint`, and the run and jog go on by the ground covered, so the
-feet don't slide. FIFA 96's animations without a pose show the nearest one (`Puppet.NEAREST`).
+two. The body (`assets/models/footballer.glb`, made by `tools/blender/footballer_gltf.py`) is a
+rounder one than the sprites', on the same joints, `Puppet.SIZE` larger than life as they are, and
+coloured in each kit by `scripts/kit3d.gdshader`. `Puppet` poses it each frame from what the sprite
+would show (`Footballer.look()`), so replays work too:
+
+- the run (`sprint`), jog and walk are worked out from the feet and go on by the ground covered, so
+  a foot on the ground stays where it is; the actions run in a smooth curve through the sprites' poses;
+- a new animation starts from how he stood and flows on from there (`BLEND*`), up off the ground slower;
+- he turns to where he's really going, not to one of 8 directions, leans into turns, starts and
+  stops (`LEAN`), and watches the ball (`LOOK`);
+- standing he breathes; a keeper with the ball about is on his toes (`gready`); the referee points,
+  whistles and shows the card, held on for a moment (`HOLD`).
+
+FIFA 96's animations without a pose show the nearest one (`Puppet.NEAREST`).
 A light from the sprites' light direction casts the bodies' shadows on the grass
 (`Stadium.light_bodies()`).
 

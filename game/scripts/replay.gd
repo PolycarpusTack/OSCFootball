@@ -22,7 +22,7 @@ var at := 0.0  # where in the clip, in frames
 var speed := 0.5
 var playing := false
 var running := true  # false: stepped through (the pause menu's replay)
-var mark: Label  # "R", top left, while replaying
+var mark: Label  # "R", under the scoreboard, while replaying
 var _m  # the Match
 var _count := 0  # frames recorded in all
 var _tick := 0
@@ -43,7 +43,7 @@ func _ready() -> void:
 	layer.layer = 12
 	add_child(layer)
 	mark = UiText.label("R", 40, Color(1, 0.85, 0.2), 8)
-	mark.position = Vector2(32, 24)
+	mark.position = Vector2(24, 74)  # under the scoreboard
 	mark.visible = false
 	layer.add_child(mark)
 	_m.event.connect(_on_event)
