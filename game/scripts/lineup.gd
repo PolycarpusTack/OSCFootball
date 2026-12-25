@@ -70,20 +70,65 @@ static func refit(squad: Array, xi: Array, formation: String) -> Array:
 	return _fill(eleven, formation, [])
 
 
-## `sheet` checked against the squad (it may be from an older squads.json): the XI and bench as
-## given when every id is still there, else a fresh auto_pick.
+## `sheet` checked against the squad: as given when every id is there. Players who aren't
+## (suspended, injured, or gone in a newer squads.json) are replaced one for one, everybody else
+## stays in his slot: on the pitch by the man who suits the slot best, from the bench when it has
+## one for it; on the bench by the best of the rest. A sheet that isn't one, or of which nobody
+## is left, gives a fresh auto_pick.
 static func checked(squad: Array, formation: String, sheet: Dictionary) -> Dictionary:
-	var ids := squad.map(func(e): return int(e.id))
-	var xi: Array = sheet.get("xi", [])
-	var bench: Array = sheet.get("bench", [])
-	var all := xi + bench
+	var by_id := {}
+	for e in squad:
+		by_id[int(e.id)] = e
+	var xi: Array = sheet.get("xi", []).map(func(id): return int(id))
+	var bench: Array = sheet.get("bench", []).map(func(id): return int(id))
 	var unique := {}
-	for id in all:
-		unique[int(id)] = true
-	if xi.size() != 11 or bench.size() > BENCH or unique.size() != all.size() \
-			or not all.all(func(id): return int(id) in ids):
+	for id in xi + bench:
+		unique[id] = true
+	if xi.size() != 11 or bench.size() > BENCH or unique.size() != xi.size() + bench.size() \
+			or not xi.any(func(id): return by_id.has(id)):
 		return auto_pick(squad, formation)
-	return {"xi": xi.map(func(id): return int(id)), "bench": bench.map(func(id): return int(id))}
+	var slots: Array = Team.slots_of(formation)
+	var places := bench.size()
+	bench = bench.filter(func(id): return by_id.has(id))
+	for i in xi.size():
+		if by_id.has(xi[i]):
+			continue
+		var pos: String = slots[i].pos
+		var reserves := squad.filter(func(e): return not int(e.id) in xi)
+		var man := _best_for(reserves.filter(func(e): return int(e.id) in bench), pos)
+		if man.is_empty():  # nobody on the bench can play there: a keeper
+			man = _best_for(reserves, pos)
+		if man.is_empty():  # no keeper left at all: the reserve who's missed least
+			for e in reserves:
+				if man.is_empty() or e.overall < man.overall:
+					man = e
+		if man.is_empty():
+			return auto_pick(squad, formation)
+		xi[i] = int(man.id)
+		bench.erase(xi[i])
+	var rest := _best_bench(squad.filter(func(e): return not int(e.id) in bench), xi)
+	if bench.any(func(id): return by_id[id].position == "GK"):  # one keeper on the bench will do
+		rest = rest.filter(func(id): return by_id[id].position != "GK")
+	bench.append_array(rest.slice(0, maxi(0, places - bench.size())))
+	return {"xi": xi, "bench": bench}
+
+
+## The one of `men` who suits a slot at `pos` best (overall rating times fit); {} when none can.
+static func _best_for(men: Array, pos: String) -> Dictionary:
+	var best := {}
+	var best_score := 0.0
+	for e in men:
+		var score: float = float(e.overall) * fit(e.position, pos)
+		if score > best_score:
+			best = e
+			best_score = score
+	return best
+
+
+## The formation saved with a sheet, or the default one when it has none (or not one there is).
+static func formation_of(sheet: Dictionary) -> String:
+	var f := str(sheet.get("formation", ""))
+	return f if Team.FORMATIONS.has(f) else Team.DEFAULT_FORMATION
 
 
 ## The squad entries for `ids`, in that order.

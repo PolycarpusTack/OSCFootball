@@ -104,9 +104,7 @@ func _open(side: int) -> void:
 	for e in _squad:
 		_by_id[int(e.id)] = e
 	var saved := Lineup.load_saved(_club)
-	_formation = saved.get("formation", Team.DEFAULT_FORMATION)
-	if not Team.FORMATIONS.has(_formation):
-		_formation = Team.DEFAULT_FORMATION
+	_formation = Lineup.formation_of(saved)
 	_set_order(Lineup.checked(_squad, _formation, saved))
 	_row = 0
 	_picked = -1

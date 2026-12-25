@@ -238,6 +238,7 @@ func _ready() -> void:
 	var squads := Lineup.squads()
 	for t in [home, away]:
 		var squad: Array = squads.get(t.name, [])
+		var everyone := squad
 		if competition:  # suspended players aren't picked (Season)
 			var out := competition.unavailable(t.name)
 			squad = squad.filter(func(e): return not e.name in out)
@@ -248,7 +249,8 @@ func _ready() -> void:
 			formation = Team.INDOOR_FORMATION
 			sheet = {}
 		if squad.size() >= 11:
-			var picked := Lineup.checked(squad, formation, sheet) if not sheet.is_empty() else Lineup.auto_pick(squad, formation)
+			# no sheet: the default one of the whole squad, so a suspension there too costs one man his place
+			var picked := Lineup.checked(squad, formation, sheet if not sheet.is_empty() else Lineup.auto_pick(everyone, formation))
 			names = Lineup.entries(squad, picked.xi)
 			t.bench = Lineup.entries(squad, picked.bench)
 		t.formation = formation
@@ -2638,7 +2640,7 @@ static func enter_competition(c: Competition) -> void:
 
 
 ## Sets up fixture `f` of `c` for the human: at home or away as in the fixture, his club with its
-## saved team sheet, the CPU's with the default one; `ko`: a knockout match (a cup tie).
+## saved team sheet and formation, the CPU's with the default ones; `ko`: a knockout match (a cup tie).
 static func play_fixture(c: Competition, f: Dictionary, ko: bool) -> void:
 	var mine: String = f.home if f.home in c.humans else f.away
 	enter_competition(c)
@@ -2651,10 +2653,14 @@ static func play_fixture(c: Competition, f: Dictionary, ko: bool) -> void:
 	away_formation = Team.DEFAULT_FORMATION
 	home_sheet = {}
 	away_sheet = {}
+	var sheet := Lineup.load_saved(mine)
+	var formation := Lineup.formation_of(sheet)
 	if human_away:
-		away_sheet = Lineup.load_saved(mine)
+		away_sheet = sheet
+		away_formation = formation
 	else:
-		home_sheet = Lineup.load_saved(mine)
+		home_sheet = sheet
+		home_formation = formation
 	knockout = ko
 
 
