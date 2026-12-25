@@ -24,6 +24,7 @@ func _initialize() -> void:
 	var anim: String = m.referee._anim
 	m.book(hacker, false)
 	await create_timer(0.5).timeout
+	events = events.filter(func(e): return "card" in e)  # play goes on meanwhile: there may be a foul elsewhere
 	print("booked twice: events %s, referee %s, sent off %s, visible %s, at %s" % [events, anim, hacker.sent_off, hacker.visible, hacker.position])
 	ok = ok and events == ["yellow card:AND", "red card:AND"] and anim == "ref_card" and hacker.sent_off \
 		and not hacker.visible and not Pitch.field_rect().has_point(hacker.position)
@@ -131,6 +132,7 @@ func _initialize() -> void:
 	await _play()
 	_park_except([k, pest])
 	pest._action_left = 0.0
+	k._action_left = 0.0  # still in the kick from just now: nobody passes before that is over
 	k.position = m.home.goal_defended() + Vector2(bru.side * Pitch.m(30.0), 0.0)
 	m.ball.stop_at(k.feet_front())
 	m.ball.take(k)

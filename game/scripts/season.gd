@@ -80,14 +80,17 @@ func simulate_others() -> void:
 			f.result = _simulate(f)
 
 
-## The human's fixture simulated instead of played.
+## The human's fixture simulated instead of played, with the line-up he saved.
 func simulate(f: Dictionary) -> void:
 	if f.result.is_empty():
-		record(f, _simulate(f))
+		var sheets := {}
+		for club in humans:
+			sheets[club] = Lineup.load_saved(club)
+		record(f, _simulate(f, sheets))
 
 
-func _simulate(f: Dictionary) -> Dictionary:
-	return ResultSim.play(f.home, f.away, false, rng, {}, {f.home: unavailable(f.home), f.away: unavailable(f.away)})
+func _simulate(f: Dictionary, sheets := {}) -> Dictionary:
+	return ResultSim.play(f.home, f.away, false, rng, sheets, {f.home: unavailable(f.home), f.away: unavailable(f.away)})
 
 
 func close_round() -> bool:

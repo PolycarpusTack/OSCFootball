@@ -77,5 +77,42 @@ func _initialize() -> void:
 	print("same seed, same result: %s" % (a == b))
 	ok = ok and a == b
 
+	# the human's match simulated in a season: with the line-up he saved, its formation too, and a
+	# banned man's place is the only one that changes hands
+	var lineup: GDScript = load("res://scripts/lineup.gd")
+	lineup.path = "user://lineups_result_sim_test.json"
+	DirAccess.remove_absolute(lineup.path)
+	var squad: Array = lineup.squads()["Club Brugge"]
+	var mine: Dictionary = lineup.auto_pick(squad.filter(func(e): return e.position == "GK" or squad.find(e) > 5), "4-3-3")
+	lineup.save("Club Brugge", "4-3-3", mine)
+	var sheet: Dictionary = lineup.load_saved("Club Brugge")
+	var ids := func(xi: Array) -> Array: return xi.map(func(e): return int(e.id))
+	var picked: Array = Sim.eleven(squad, sheet)
+	var one_out: Array = Sim.eleven(squad, sheet, [picked[4].name])
+	var changed := range(11).filter(func(i): return one_out[i] != picked[i])
+	var default_out: Array = Sim.eleven(squad, {}, [squad[4].name])
+	var default_changed := range(11).filter(func(i): return default_out[i] != squad[i])
+	print("saved line-up played: %s; a man out: places %s change (default eleven: %s)" % [ids.call(picked) == mine.xi, changed, default_changed])
+	ok = ok and ids.call(picked) == mine.xi and changed == [4] and default_changed == [4]
+	var season = load("res://scripts/season.gd").create(load("res://scripts/team.gd").league().map(func(d): return d.name), ["Club Brugge"], 8)
+	var names := picked.map(func(e): return e.name)
+	var strangers := []
+	var seen := 0
+	while not season.done:
+		season.bans.clear()
+		season.injuries.clear()
+		var f: Dictionary = season.next_fixture()
+		season.simulate(f)
+		for g in f.result.scorers + f.result.cards:
+			if f.result[g.side] == "Club Brugge":
+				seen += 1
+				if not g.name in names:
+					strangers.append(g.name)
+		season.close_round()
+	DirAccess.remove_absolute(lineup.path)
+	lineup.path = lineup.SAVE
+	print("a season simulated: %d goals and cards, by men not in it: %s" % [seen, strangers])
+	ok = ok and seen > 20 and strangers.is_empty()
+
 	print("RESULT SIM TEST PASSED" if ok else "RESULT SIM TEST FAILED")
 	quit(0 if ok else 1)

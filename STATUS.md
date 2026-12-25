@@ -4,8 +4,8 @@
 
 - **`main` = `origin/main` = `feature/A-cup` = `origin/feature/A-cup` = `b53de87`** (pushed).
   Working tree clean.
-- **`claude/start-zonder-fifa96`** (from `f60a37a`, pushed, not merged; no pull request) holds six
-  fixes, a commit each: see "Done 2026-12-25". The builds below don't have them.
+- **`claude/start-zonder-fifa96`** (from `f60a37a`, pushed, not merged; no pull request) holds the
+  fixes, the new menus and our own sound and stadium: see "Done 2026-12-25". The builds below don't have them.
 - **Feature work is paused** (your decision, 2026-10-26). Done:
   - EPICs A–G of the player backlog (`docs/gpm/backlog-player.md`): cup, saves, Team
     Instructions, league season, injuries, replays, Tactic Slots;
@@ -13,9 +13,9 @@
   - polish slice 2, the match engine for Pixel and 3D (`docs/gpm/backlog-polish.md`, ADR-005).
 - **Tests:** 53 tests in `game/tests/*_test.gd`. On `main` with the real files the last full run
   passed 44 of 45; the failure, `chaos_actions_test`, is a random check that passed 3 times alone
-  (TD-S3). On this branch, without FIFA 96's files, the last full run passed 52 of 53:
-  `rules_test` failed by chance, then passed three times. So does `chaos_actions_test` now and then
-  (TD-S3). `frame_rate_test` can't run under `--fixed-fps`, and wants the machine to itself.
+  (TD-S3). On this branch, without FIFA 96's files, the last full run passed 52 of 53; the one
+  that failed, `rules_test`, did so by its own set-up, since put right, and then passed 10 times in a row.
+  `frame_rate_test` can't run under `--fixed-fps`, and wants the machine to itself.
   Run at most 2 Godot instances at a time (more has OOM-killed desktop apps).
 - **Builds**, both from `b53de87`:
   - `build/OSCF.x86_64` started cleanly;
@@ -43,14 +43,14 @@
 | New menu structure, step 1 | Title as a list (Continue, Quick match, Cup and season, How to play, Settings); one quick match screen instead of clubs, team sheet and match options in a row; the rules a step behind it. Kick-off is two screens from the title and takes the saved team sheet. One list (`MenuList`) for keys, gamepad and mouse. The font is Antonio, for Tungsten Semibold (commercial: your own copy goes in `game/fonts/`, tried only with another font under that name). Guard: `menu_test` |
 | New menus, step 2 | Settings in pages (picture and sound, controls, names), over the title and the pause menu, kept in `user://settings.cfg`. A volume each for music, crowd and effects (`GameSettings`: audio buses). The pause menu as a list, with the match in view beside it. The moves' pages as tabs. Nobody has listened to the volumes yet: only measured. Guard: `settings_test` |
 | New menus, step 3 | Cup and season on one screen (`CompetitionMenu`); both show your next match first (`CompetitionScreen`), the rest on pages. The line-up in four pages, saved as you change it, also from a cup or season, where it shows who can't play. Substitutions in the same rows. Guard: `competition_screens_test`. The menu proposal is done. Nobody has tried a real gamepad yet |
+| Simulating your match uses your line-up | It played the club's default eleven, and a banned man shifted the others along. Now as on the pitch (`ResultSim.eleven`). Guard: `result_sim_test` |
+| Two tests that failed by chance | `rules_test` had the keeper pass while he was still in his previous kick, and minded a foul elsewhere on the pitch; `chaos_actions_test` (TD-S3) gave the AI too few chances to dive. What they demand hasn't changed |
 
 **Not checked:** a match with FIFA 96's real files. They weren't there; stand-in files under the
 same names gave the same match before and after. Run the tests once with the real files.
 
 **Seen, not fixed:**
 - PIXEL and RENDERED still give a different match from the same seed when FIFA 96's files are there.
-- A simulated season match (S) plays the club's default eleven, not your saved one, and a banned
-  man there still shifts the others along (`ResultSim.eleven`).
 
 ## Done 2026-10-26
 
@@ -79,8 +79,7 @@ same names gave the same match before and after. Run the tests once with the rea
      machine was swapping.
 3. **Technical debt:**
    - TD-S1: the facing still flickers 4.1 a player-minute;
-   - TD-S2: `Puppet.NEAREST` stand-ins;
-   - TD-S3: seed `chaos_actions_test`.
+   - TD-S2: `Puppet.NEAREST` stand-ins.
 4. **Your decisions:**
    - the deviations listed in `docs/gpm/state/phase-*.md`, still awaiting your review;
    - manager mode, your answers to its questions (`docs/gpm/backlog-manager.md`);
