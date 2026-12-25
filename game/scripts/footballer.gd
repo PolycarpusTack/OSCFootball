@@ -515,7 +515,8 @@ func _wind_up(target: Vector2, anim: String, contact: float) -> bool:
 	facing = Anims.facing_from(target - position)
 	_play_action(anim)
 	var mine := _actions
-	await get_tree().create_timer(contact, false).timeout  # held while the match is paused
+	# held while the match is paused; counted in physics steps, so the frame rate can't change the match
+	await get_tree().create_timer(contact, false, true).timeout
 	if _actions != mine:
 		return false
 	if has_ball() or (ball.holder == null and ball.position.distance_to(feet_front()) < REACH * 1.8):

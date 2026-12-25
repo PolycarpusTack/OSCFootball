@@ -95,6 +95,7 @@ const SFX := {
 }
 const CROWD_SOUND := "res://assets/audio/crowd/slot055.wav"
 const THUNDER_HOLD := 0.8  # seconds to hold shoot for a Thunder Strike (needs a full bar)
+const SLOW_MO_SECONDS := 0.7  # real seconds of slow motion as a Thunder Strike leaves the foot
 ## The referee's own art (assets/sprites/oscf_roles) in place of the players' animations
 const REFEREE_ART := {"xstandd": "ref_idle", "walk": "ref_run", "jog": "ref_run", "run": "ref_run",
 	"rcard": "ref_card", "rpoint": "ref_point"}
@@ -168,6 +169,7 @@ var _restart_taken := false  # the taker has started the throw / kick; play on o
 var _keeper_held := 0.0  # seconds a keeper has held the ball in his box
 var _offside: Array[Footballer] = []  # in an offside position when the last kick was played
 var _banner_left := 0.0
+var _slow_mo_left := 0.0
 var _pause: PauseMenu
 var replay: Replay
 var _replayed := false  # this goal's instant replay has been shown
@@ -580,6 +582,10 @@ func _exit_tree() -> void:
 
 func _physics_process(delta: float) -> void:
 	replay.record()
+	if _slow_mo_left > 0.0:  # real seconds, in physics steps: a timer would let the frame rate change the match
+		_slow_mo_left -= 1.0 / Engine.physics_ticks_per_second
+		if _slow_mo_left <= 0.0:
+			Engine.time_scale = 1.0
 	chaos_actions.tick(delta)
 	line_moves.tick()
 	_update_hud()
@@ -943,8 +949,8 @@ func _super_connects(p: Footballer, kind: String, target: Vector2) -> void:
 	stadium.shake = 0.25
 	if kind == "thunder":
 		Engine.time_scale = 0.3
+		_slow_mo_left = SLOW_MO_SECONDS
 		stadium.shake = 0.8
-		get_tree().create_timer(0.7, false, false, true).timeout.connect(func(): Engine.time_scale = 1.0)
 
 
 ## The move a combo entered before shoot makes: ↓↘→ is the player's line move (LineMoves),
@@ -1948,7 +1954,7 @@ func _penalty(delta: float) -> void:
 	taker.shoot(goal + Vector2(0, corner * GOAL_HALF_WIDTH * 0.75), 0.5, "penalties")
 	var keeper := opponent(taker.team).keeper()
 	var guess := corner if randf() < 0.45 else -corner
-	get_tree().create_timer(Footballer.KICK_CONTACT, false).timeout.connect(
+	get_tree().create_timer(Footballer.KICK_CONTACT, false, true).timeout.connect(  # in physics steps, as the kick
 		func(): keeper.dive(Vector2(0, guess), randf() < 0.5))
 	if shootout.is_empty():
 		state = State.PLAY
