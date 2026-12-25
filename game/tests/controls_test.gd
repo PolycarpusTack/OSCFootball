@@ -2,7 +2,27 @@ extends SceneTree
 ## Manual switching, the pass-target marker, and passes that avoid blocked lanes.
 ## godot --headless --path game -s res://tests/controls_test.gd
 
+## Waits for open play, then sends everybody but `men` to the far corners, out of it for 4 s: a
+## teammate who got there first, or a foul just before, failed these checks now and then.
+func _alone(m, men: Array) -> void:
+	while m.state != 1:
+		await physics_frame
+	m._advantage = {}
+	m._unseen = {}
+	var f: Rect2 = Pitch.field_rect()
+	for t in [m.home, m.away]:
+		m.chaos_actions.cooldown[t] = 4.0  # no specials of the AI's own
+		for p in t.players:
+			if p in men:
+				continue
+			p.touch_cooldown = 4.0
+			if p.role != "G":
+				p.position = Vector2(20.0 if t == m.home else f.size.x - 20.0, 20.0 + 40.0 * p.number)
+				p.velocity = Vector2.ZERO
+
+
 func _initialize() -> void:
+	load("res://scripts/main.gd").injuries_on = false  # a man hurt in the tackles below scuffs his rainbow
 	var m: Node = load("res://scenes/main.tscn").instantiate()
 	root.add_child(m)
 	await create_timer(1.6).timeout  # kick-off pause; Anderlecht has the ball
@@ -15,9 +35,13 @@ func _initialize() -> void:
 	await physics_frame
 	Input.action_release("switch")
 	var after = m.humans[0].controlled
-	await create_timer(0.5).timeout
-	var holder = m.ball.holder  # winning the ball meanwhile rightly takes control to him
-	var kept: bool = m.humans[0].controlled == after or (holder and holder.team == m.home and m.humans[0].controlled == holder)
+	var kept := true  # every step: only a man who wins the ball rightly takes the control over
+	var has = after
+	for i in 30:
+		await physics_frame
+		var now = m.humans[0].controlled
+		kept = kept and (now == has or now == m.ball.holder)
+		has = now
 	print("switch: %s -> %s, still %s after 0.5 s" % [before.name, after.name, m.humans[0].controlled.name])
 	ok = ok and after != before and after.team == m.home and kept
 
@@ -48,6 +72,8 @@ func _initialize() -> void:
 	m.state = 1
 	m.clock = 1.0
 	p.facing = 2  # toward the two teammates (with no stick input the pass goes where he faces)
+	p.wish = Vector2.ZERO  # and standing: still on his way back, he'd turn round
+	p.velocity = Vector2.ZERO
 	m.ball.stop_at(p.feet_front())
 	m.ball.take(p)
 	m.humans[0].switch_lock = 0.0
@@ -81,6 +107,8 @@ func _initialize() -> void:
 		anims[thrower._anim] = true
 		if m.ball.holder == thrower and not thrower.busy() and t > 0.5:
 			held = held and m.ball.in_hands
+		if anims.has("throwin") and m.ball.holder != null and m.ball.holder != thrower:
+			break  # it stayed in; where the play takes it from here isn't the throw's doing
 	Input.action_release("move_up")
 	print("throw-in, stick toward the line: anims %s, in hands %s, events %s" % [anims.keys(), held, events])
 	ok = ok and anims.has("throwin") and held and events.count("throw-in:AND") == 0
@@ -106,6 +134,7 @@ func _initialize() -> void:
 	Input.action_release("shoot")
 	await create_timer(1.0).timeout
 	var dribbler = m.home.players[9]
+	await _alone(m, [dribbler, m.away.players[4]])
 	dribbler.velocity = Vector2.ZERO  # standing: a run carried into the hop takes him off the slide's line
 	m.ball.stop_at(dribbler.feet_front())
 	m.ball.take(dribbler)
@@ -126,9 +155,8 @@ func _initialize() -> void:
 
 	# body check (Chaos): double-tap a direction, then shoot, without the ball: costs 20 energy
 	await create_timer(1.0).timeout
-	while m.state != 1:  # not during a restart: the controls take it then
-		await physics_frame
 	var victim = m.away.players[9]
+	await _alone(m, [m.home.players[9], victim])
 	m.ball.stop_at(victim.feet_front())
 	m.ball.take(victim)
 	await physics_frame
@@ -163,9 +191,8 @@ func _initialize() -> void:
 	var highest := 0.0
 	for motion in [["move_right", "move_right"], ["move_down", "move_up"], ["move_right", "move_left"]]:
 		await create_timer(1.2).timeout
-		while m.state != 1:
-			await physics_frame
 		var skiller = m.humans[0].controlled
+		await _alone(m, [skiller])
 		skiller._action_left = 0.0
 		skiller.stats = {"ballControl": 95}  # a rainbow never scuffed
 		for o in m.away.players:
@@ -197,6 +224,7 @@ func _initialize() -> void:
 		await create_timer(1.0).timeout
 		var nut = m.humans[0].controlled
 		var wall = m.away.players[6]
+		await _alone(m, [nut, wall])
 		nut.stats = {"dribbling": 95, "ballControl": 95}  # no heavy first touch running onto it
 		wall.stats = {"defensiveAwareness": 40}
 		nut._action_left = 0.0

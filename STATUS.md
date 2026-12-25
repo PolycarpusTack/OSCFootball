@@ -16,6 +16,9 @@
   (TD-S3). On this branch, without FIFA 96's files, the last full run passed 55 of 55: 53 in
   one go, `frame_rate_test` alone afterwards, and `pause_test` after a fix to the test itself (it took a
   free kick just after the pause for a clock that had stopped).
+  Two more failed now and then because of their own set-up, not the game: `controls_test` (15 of 70; the
+  other players got into the duels it checks) and `classic_test` (5 of 63; the shooter was still kicking).
+  Mended, with the same checks: 176 of 176 and 131 of 131.
   `frame_rate_test` can't run under `--fixed-fps`, and wants the machine to itself.
   Run at most 2 Godot instances at a time (more has OOM-killed desktop apps).
 - **Builds**, both from `b53de87`:
@@ -79,8 +82,6 @@ same names gave the same match before and after. Run the tests once with the rea
    - an outline (not needed so far: the larger bodies stand out);
    - poses for the FIFA 96 animations that show a stand-in (`Puppet.NEAREST`);
    - the referee's card itself, in his hand;
-   - `controls_test` fails now and then (the body check for one; 3 of 16 runs before the
-     manager match, 2 of 30 with it), cause not looked into;
    - frame times measured on a quiet machine. The last 3D median was 5.7–8.9 ms, but the
      machine was swapping.
 3. **Technical debt:**

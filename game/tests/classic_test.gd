@@ -17,9 +17,9 @@ func _initialize() -> void:
 	print("after 20 s of AI play: energy BRU %.0f, AND %.0f" % [m.home.energy, m.away.energy])
 	ok = ok and m.home.energy == 0.0 and m.away.energy == 0.0
 	m.autoplay = false
-	while m.state != 1:
-		await physics_frame
 	var p = m.home.players[9]
+	while m.state != 1 or p.busy() or not m._advantage.is_empty():  # not half-way a kick, nor with a foul still to be called
+		await physics_frame
 	p.position = Vector2(Pitch.field_rect().size.x * 0.62, Pitch.field_rect().size.y * 0.3)
 	m.ball.stop_at(p.feet_front())
 	m.ball.take(p)
