@@ -33,9 +33,10 @@ const TACTIC_DEFAULTS := [
 ]
 
 
+## Every club's squad (data/squads.json); without that file, made-up players.
 static func squads() -> Dictionary:
 	if not FileAccess.file_exists(SQUADS):
-		return {}
+		return PlaceholderSquads.all()
 	var data = JSON.parse_string(FileAccess.get_file_as_string(SQUADS))
 	return data if data is Dictionary else {}
 

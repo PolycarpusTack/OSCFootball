@@ -4,7 +4,7 @@ extends Node3D
 ## built from the original textures, seen through a side-on TV camera.
 ## Units are metres: x along the pitch (0..105), z across it (0..68), y up. The match
 ## simulates in pitch pixels (Pitch.PX_PER_M); to_screen() maps a pitch point to the
-## screen so the 2D sprites can be drawn on top.
+## screen so the 2D sprites can be drawn on top. Without the original textures: StandIn's.
 
 const TEX := "res://assets/stadium/"
 const BOARD_DIST := 6.0  # advertising boards, metres outside the lines
@@ -157,7 +157,9 @@ func _bake_ground(vp: SubViewport, mat: StandardMaterial3D) -> void:
 func _build_boards() -> void:
 	var boards: Array[Texture2D] = []
 	for i in 10:
-		boards.append(load(OWN_BOARDS.get(i, TEX + "board%d.png" % i)))
+		var original := TEX + "board%d.png" % i
+		var own: String = OWN_BOARDS.values()[i % OWN_BOARDS.size()]  # for an original that isn't there
+		boards.append(load(OWN_BOARDS.get(i, original if ResourceLoader.exists(original) else own)))
 	var back := _material(null)
 	back.albedo_color = Color("202020")
 	var glass := _material(null)
@@ -199,13 +201,13 @@ func _build_boards() -> void:
 
 func _build_stands() -> void:
 	var crowd: Array[StandardMaterial3D] = [
-		_material(load(TEX + "crowd.png")), _material(load(TEX + "crowd_stairs.png")),
-		_material(load(TEX + "crowd.png")), _material(load(TEX + "crowd_tunnel.png")),
+		_stand_material("crowd", StandIn.seats), _stand_material("crowd_stairs", StandIn.seats),
+		_stand_material("crowd", StandIn.seats), _stand_material("crowd_tunnel", StandIn.seats),
 	]
 	var home_crowd: Texture2D = club_crowds[0] if club_crowds.size() > 0 else null
 	var away_crowd: Texture2D = club_crowds[1] if club_crowds.size() > 1 else null
-	var front := _material(load(TEX + "front.png"))
-	var roof := _material(load(TEX + "roof.png"))
+	var front := _stand_material("front", StandIn.front)
+	var roof := _stand_material("roof", StandIn.roof)
 	var dark := _material(null)
 	dark.albedo_color = Color("1c1c22")
 	var s := _stand_dist
@@ -297,7 +299,7 @@ func _build_goal(side: int) -> void:
 	for z in [cz - half, cz + half]:
 		_box(Vector3(x, h / 2.0, z), Vector3(0.12, h, 0.12), white)
 	_box(Vector3(x, h, cz), Vector3(0.12, 0.12, half * 2.0 + 0.12), white)
-	var net := _material(load("res://assets/goal/net/004_ball_4.png"))
+	var net := _material(StandIn.texture("res://assets/goal/net/004_ball_4.png", StandIn.net))
 	net.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 	net.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var bx := x + dir * depth
@@ -312,6 +314,10 @@ func _build_goal(side: int) -> void:
 	_quad([tl, tr, btr, btl], net, Vector2(reps.x, depth / 1.5))  # roof
 	_quad([tl, btl, bbl, Vector3(x, 0, cz - half)], net, Vector2(depth / 1.5, reps.y))  # sides
 	_quad([tr, btr, bbr, Vector3(x, 0, cz + half)], net, Vector2(depth / 1.5, reps.y))
+
+
+func _stand_material(texture: String, stand_in: Callable) -> StandardMaterial3D:
+	return _material(StandIn.texture(TEX + texture + ".png", stand_in))
 
 
 func _material(tex: Texture2D) -> StandardMaterial3D:

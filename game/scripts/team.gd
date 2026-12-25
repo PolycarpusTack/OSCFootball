@@ -3,7 +3,7 @@ extends RefCounted
 ## A side in the match: name, kits, formation and its players.
 
 const KIT_SHADER := preload("res://scripts/kit.gdshader")
-const PALETTE := preload("res://assets/sprites/players/palette.png")
+const PALETTE := "res://assets/sprites/players/palette.png"  # FIFA 96's: not in the repository
 const RENDERED_PALETTE := preload("res://assets/sprites/oscf_rendered/palette.png")  # tools/blender
 const LEAGUE := "res://data/league.json"
 
@@ -138,7 +138,7 @@ func _init(team_name: String, abbreviation: String, kit: Dictionary, keeper_kit:
 static func make_material(kit: Dictionary) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = KIT_SHADER
-	m.set_shader_parameter("palette", PALETTE)
+	m.set_shader_parameter("palette", load(PALETTE) if ResourceLoader.exists(PALETTE) else RENDERED_PALETTE)
 	for part in kit:
 		var c: Color = kit[part]
 		m.set_shader_parameter(part, Vector3(c.r, c.g, c.b))

@@ -41,7 +41,22 @@ func _initialize() -> void:
 			m.home.keeper().display_name, m.home.keeper().stats.get("gkDiving")])
 		ok = ok and named == 22 and faces == 22
 	else:
-		print("squads: data/squads.json not built, skipped")
+		# without EA's: made-up players for every club, and no clash of names or ids within one
+		var squads: Dictionary = load("res://scripts/lineup.gd").squads()
+		var whole := clubs.all(func(d): return squads[d.name].size() >= 18 \
+			and squads[d.name].filter(func(e): return e.position == "GK").size() >= 2 \
+			and ["id", "name", "number"].all(func(key):
+				var seen := {}
+				for e in squads[d.name]:
+					seen[e[key]] = true
+				return seen.size() == squads[d.name].size()))
+		var named := 0
+		for t in [m.home, m.away]:
+			for p in t.players:
+				named += int(p.display_name != p.name and not p.stats.is_empty())
+		print("squads: made up; every club has a whole one %s, the same each time %s, %d/22 named with ratings" % [whole,
+			squads == load("res://scripts/lineup.gd").squads(), named])
+		ok = ok and whole and squads.size() == 18 and named == 22 and squads == load("res://scripts/lineup.gd").squads()
 	m.get_script().home_club = "Club Brugge"
 	m.get_script().away_club = "Anderlecht"
 	print("TEAMS TEST ", "PASSED" if ok else "FAILED")

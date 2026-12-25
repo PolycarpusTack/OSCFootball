@@ -1,7 +1,7 @@
 extends Node2D
 ## Art review only: no possession, save reach, or combat gameplay changes.
 
-const FRAMES = preload("res://assets/sprites/oscf_specials/special_actions.tres")
+const FRAMES := "res://assets/sprites/oscf_specials/special_actions.tres"  # tools/pack_oscf_specials.gd; not in the repository
 const MOVES := ["elastic_save", "rubber_boot", "rising_steal", "flying_intercept"]
 const TITLES := ["ELASTIC SAVE", "RUBBER BOOT", "RISING STEAL", "FLYING INTERCEPT"]
 var _actors: Array[AnimatedSprite2D] = []
@@ -16,7 +16,10 @@ func _ready() -> void:
 	_label("Space: pause   R: replay   F: mirror   ← / →: speed   Esc: quit", Vector2(30, 75), 19)
 	_label("2× view", Vector2(30, 135), 17)
 	_label("Game-size view", Vector2(30, 470), 17)
-	var preview_frames: SpriteFrames = FRAMES.duplicate()
+	if not ResourceLoader.exists(FRAMES):
+		_label("%s isn't there: nothing to show" % FRAMES, Vector2(30, 135), 17)
+		return
+	var preview_frames: SpriteFrames = load(FRAMES).duplicate()
 	for action: String in MOVES:
 		preview_frames.set_animation_loop(action, true)
 	for i in MOVES.size():

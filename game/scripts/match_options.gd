@@ -87,7 +87,7 @@ func _change(step: int) -> void:
 		5: Match.cards_on = not Match.cards_on
 		6: Match.knockout = not Match.knockout
 		7: Match.strictness = clampi(Match.strictness + step, 0, Match.STRICTNESS.size() - 1)
-		8: Match.set_player_art(posmod(Match.player_art() + step, Match.PLAYER_ART.size()))
+		8: Match.change_player_art(step)
 		9: Match.injuries_on = not Match.injuries_on
 		10: Match.replays_on = not Match.replays_on
 		_:

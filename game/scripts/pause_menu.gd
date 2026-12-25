@@ -130,7 +130,7 @@ func _choose() -> void:
 			_box.visible = false
 			add_sibling(menu)
 		"PLAYERS":
-			Match.set_player_art((Match.player_art() + 1) % Match.PLAYER_ART.size())
+			Match.change_player_art(1)
 			_refresh()
 		"RESTART MATCH":
 			get_tree().paused = false

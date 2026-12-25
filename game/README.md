@@ -3,6 +3,20 @@
 A new football game built on the original FIFA 96 assets. Personal project: the art,
 audio and data belong to EA, so don't distribute it with them.
 
+**It plays without them.** A fresh clone holds none of EA's files. Import it once
+(`godot --headless --path game --import`) and start it. What stands in for them:
+
+| Missing | Instead |
+|---|---|
+| FIFA 96's player sprites | our RENDERED and 3D players; the PLAYERS option leaves PIXEL out |
+| grass, goal nets, stands, boards | plain pictures drawn at the start (`stand_in.gd`), our own boards and club crowds |
+| sound effects, the crowd | silence (the title music is ours and plays) |
+| `data/squads.json` (EA's names and ratings) | made-up players, the same ones every time (`placeholder_squads.gd`) |
+| crests, portraits | nothing in their place |
+
+Each file is looked for on its own: with the originals built ("Rebuilding the assets") the game
+uses them as before.
+
 Current state: the 18 clubs of the **Jupiler Pro League** (`data/league.json`): pick player 1's
 club and the opponent (AI, or player 2) on the team select screen. 11 a side, 4-4-2, two halves,
 in FIFA 96's 3D "Virtual Stadium" (stands filled with the two clubs' own supporters, the home

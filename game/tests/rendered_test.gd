@@ -3,6 +3,8 @@ extends SceneTree
 ## tools/blender (the everyday ones, the specials' and the Chaos line moves) through their
 ## own palette in the player's kit, and falls back to FIFA 96's for the rest. In Pixel the line
 ## moves play a FIFA 96 stand-in. The match options and the pause menu switch it.
+## In a copy without FIFA 96's sprites (they aren't in the repository) Pixel draws the Rendered art
+## too, and the menus go past it.
 ## godot --headless --path game -s res://tests/rendered_test.gd
 
 const RENDERED := ["run", "jog", "xstandd", "kick", "vollkck", "bicycle", "tackle", "header", "nutmeg",
@@ -27,14 +29,18 @@ func _initialize() -> void:
 	var p = m.home.players[6]
 	var ok := true
 
-	# Pixel: FIFA 96's frames and palette
+	# Pixel: FIFA 96's frames and palette, or ours where they aren't there
+	var has_pixel: bool = FileAccess.file_exists("res://assets/sprites/players/animations.json")
+	var pixel_dir := "players/" if has_pixel else "oscf_rendered/"
+	print("FIFA 96's sprites are there: %s" % has_pixel)
+	ok = ok and anims.has_pixel() == has_pixel
 	match_script.rendered = false
 	var pixel := _drawn(p, "run")
 	print("pixel run: %s, palette %s" % [pixel.sheet, pixel.palette])
-	ok = ok and "players/" in pixel.sheet and "players/" in pixel.palette
+	ok = ok and pixel_dir in pixel.sheet and pixel_dir in pixel.palette
 	var strike := _drawn(p, "power_strike")
 	print("pixel power_strike: %s, palette %s" % [strike.sheet, strike.palette])
-	ok = ok and "players/" in strike.sheet and "players/" in strike.palette
+	ok = ok and pixel_dir in strike.sheet and pixel_dir in strike.palette
 
 	# Rendered: our frames, our palette, the same kit colours; for every rendered animation
 	match_script.rendered = true
@@ -45,9 +51,12 @@ func _initialize() -> void:
 		ok = ok and anims.rendered(anim) and "oscf_rendered/" in d.sheet and "oscf_rendered/" in d.palette and kit_kept
 
 	# not rendered yet: FIFA 96's frames with FIFA 96's palette
-	var dummy := _drawn(p, "dummyrf")
-	print("rendered, dummyrf (not rendered): %s, palette %s" % [dummy.sheet, dummy.palette])
-	ok = ok and not anims.rendered("dummyrf") and "players/" in dummy.sheet and "players/" in dummy.palette
+	if has_pixel:
+		var dummy := _drawn(p, "dummyrf")
+		print("rendered, dummyrf (not rendered): %s, palette %s" % [dummy.sheet, dummy.palette])
+		ok = ok and not anims.rendered("dummyrf") and "players/" in dummy.sheet and "players/" in dummy.palette
+	else:
+		ok = ok and not anims.has("dummyrf")
 
 	# every rendered animation has the five drawn directions and FIFA 96's length
 	for anim in RENDERED:
@@ -73,7 +82,7 @@ func _initialize() -> void:
 			keeper._physics_process(0.05)
 			var anim: String = keeper._anim
 			var good: bool
-			if rendered:
+			if rendered or not has_pixel:
 				good = keeper.facing == 2 and anim == ("ghdsa" if side < 0.0 else "ghdsb")
 			else:  # FIFA 96's dives all go to his left
 				good = anim.begins_with("ghds") and keeper.facing == 2
@@ -103,6 +112,13 @@ func _initialize() -> void:
 	var solid: bool = match_script.solid and match_script.rendered
 	options._change(1)  # -> Pixel
 	var after_options: bool = match_script.rendered or match_script.solid
+	if not has_pixel:  # past Pixel, to Rendered; and back the other way
+		print("match options without Pixel: %s" % [options._rows()[8]])
+		ok = ok and options._rows()[8] == ["PLAYERS", "RENDERED"] and after_options
+		options._change(-1)
+		ok = ok and options._rows()[8] == ["PLAYERS", "3D"]
+		match_script.set_player_art(0)  # the fonts below start from Pixel's
+		after_options = false
 	print("match options, PLAYERS row: %s, then %s" % [three_d, options._rows()[8]])
 	ok = ok and three_d == ["PLAYERS", "3D"] and solid and options._rows()[8] == ["PLAYERS", "PIXEL"] and not after_options
 	# P-1-AC2: the font follows it, on a Label already on screen: Pixelify Sans for Pixel, Exo 2 for Rendered
@@ -111,8 +127,7 @@ func _initialize() -> void:
 	var pixel_font: String = font.resource_path if font is FontFile else font.base_font.resource_path
 	options._change(1)
 	var rendered_font: String = shown.get_theme_font("font").base_font.resource_path
-	options._change(1)
-	options._change(1)  # past 3D, back to Pixel
+	match_script.set_player_art(0)  # back to Pixel
 	var heading = options.get_child(1).get_theme_font("font")  # MATCH OPTIONS
 	print("font: Pixel %s (heading %s), Rendered %s" % [pixel_font.get_file(), heading.base_font.resource_path.get_file(), rendered_font.get_file()])
 	ok = ok and pixel_font.ends_with("OSCFJersey.ttf") and rendered_font.ends_with("Exo2-Italic.ttf") \

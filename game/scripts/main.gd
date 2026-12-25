@@ -84,7 +84,6 @@ const SHOT_RANGE := 40.0 * Pitch.PX_PER_M  # a "shot" kick from farther out is a
 const SHOOTOUT_KICKS := 5  # each, before sudden death
 const SHOOTOUT_ORDER := [9, 10, 8, 7, 6, 5, 4, 3, 2, 1, 0]  # squad slots: strikers first, the keeper last
 const CELEBRATIONS := ["aeropla", "celdnce", "celdnc2", "celdpnc", "vctflip", "victrun", "duckflp"]
-const SQUADS := "res://data/squads.json"
 const PORTRAITS := "res://assets/portraits/"
 const CLUBS := "res://assets/clubs/"  # crests <SHORT>.png and boards <SHORT>_board.png
 const CROWDS := "res://brand/crowds/"  # each club's supporters for the stands, <SHORT>.png
@@ -94,6 +93,7 @@ const SFX := {
 	"kick": "slot002", "pass": "slot012", "bounce": "slot001",
 	"whistle": "slot030", "long_whistle": "slot029", "roar": "slot021", "ooh": "slot005",
 }
+const CROWD_SOUND := "res://assets/audio/crowd/slot055.wav"
 const THUNDER_HOLD := 0.8  # seconds to hold shoot for a Thunder Strike (needs a full bar)
 ## The referee's own art (assets/sprites/oscf_roles) in place of the players' animations
 const REFEREE_ART := {"xstandd": "ref_idle", "walk": "ref_run", "jog": "ref_run", "run": "ref_run",
@@ -231,7 +231,7 @@ func _ready() -> void:
 		var crowd := CROWDS + "%s.png" % t.short
 		stadium.club_crowds.append(load(crowd) if ResourceLoader.exists(crowd) else null)
 	add_child(stadium)
-	var squads := _load_squads()
+	var squads := Lineup.squads()
 	for t in [home, away]:
 		var squad: Array = squads.get(t.name, [])
 		if competition:  # suspended players aren't picked (Season)
@@ -700,6 +700,15 @@ static func set_player_art(art: int) -> void:
 	rendered = art >= 1
 	solid = art == 2
 	UiText.apply_font(rendered)
+
+
+## The player art `step` further in the menus: round the three, but past Pixel without FIFA 96's
+## sprites (it would only show the Rendered ones again).
+static func change_player_art(step: int) -> void:
+	var art := posmod(player_art() + step, PLAYER_ART.size())
+	if art == 0 and not Anims.has_pixel():
+		art = posmod(step, PLAYER_ART.size())
+	set_player_art(art)
 
 
 ## The 3D edition's bodies, made when it's first on and for each player who comes on after.
@@ -2409,19 +2418,14 @@ func _portrait(entry: Dictionary) -> Texture2D:
 	return load(path) if ResourceLoader.exists(path) else null
 
 
-func _load_squads() -> Dictionary:
-	if not FileAccess.file_exists(SQUADS):
-		return {}
-	var data = JSON.parse_string(FileAccess.get_file_as_string(SQUADS))
-	return data if data is Dictionary else {}
-
-
 func play_sfx(key: String, volume_db := 0.0) -> void:
 	var p := _sfx_players[_sfx_next]
 	_sfx_next = (_sfx_next + 1) % _sfx_players.size()
-	p.stream = load("res://assets/audio/sfx/%s.wav" % SFX[key])
-	p.volume_db = volume_db
-	p.play()
+	var sound := "res://assets/audio/sfx/%s.wav" % SFX[key]
+	if ResourceLoader.exists(sound):  # FIFA 96's: without them, silence
+		p.stream = load(sound)
+		p.volume_db = volume_db
+		p.play()
 	if key.ends_with("whistle") and referee and not referee.busy():  # he's the one blowing it
 		referee.perform("ref_whistle")
 		if effects:
@@ -2429,12 +2433,14 @@ func play_sfx(key: String, volume_db := 0.0) -> void:
 
 
 func _start_crowd() -> void:
-	var stream: AudioStreamWAV = load("res://assets/audio/crowd/slot055.wav")
+	add_child(_crowd)
+	if not ResourceLoader.exists(CROWD_SOUND):
+		return
+	var stream: AudioStreamWAV = load(CROWD_SOUND)
 	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	stream.loop_end = int(stream.get_length() * stream.mix_rate)
 	_crowd.stream = stream
 	_crowd.volume_db = -8.0
-	add_child(_crowd)
 	_crowd.play()
 
 

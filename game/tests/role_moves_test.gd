@@ -85,8 +85,13 @@ func _initialize() -> void:
 	var d = on_line(m.home, "D", mid)
 	d.perform("bulldozer_clear")
 	d._physics_process(0.0)
-	check(d._sprite.material == d._kit and (d._sprite.texture as AtlasTexture).atlas.resource_path.ends_with("players/divehed.png"),
-		"Pixel: Bulldozer Clear plays FIFA 96's diving header in the team's kit")
+	var pixel_frame: String = (d._sprite.texture as AtlasTexture).atlas.resource_path
+	if anims.has_pixel():
+		check(d._sprite.material == d._kit and pixel_frame.ends_with("players/divehed.png"),
+			"Pixel: Bulldozer Clear plays FIFA 96's diving header in the team's kit")
+	else:  # a copy without FIFA 96's sprites
+		check(d._sprite.material == d._rendered_kit and pixel_frame.ends_with("oscf_rendered/bulldozer_clear.png"),
+			"Pixel without FIFA 96's sprites: Bulldozer Clear plays its Blender art in the team's kit")
 	d._action_left = 0.0
 	d._physics_process(0.0)
 	m.get_script().rendered = true

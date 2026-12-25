@@ -1,6 +1,6 @@
 class_name Pitch
 extends Node2D
-## Grass from the original pitch texture, markings drawn to real proportions.
+## Grass from the original pitch texture (or StandIn's), markings drawn to real proportions.
 ## Origin is the top-left corner of the field of play; goals are left and right.
 ## Drawn once into a texture for the 3D pitch (see Stadium); goals are 3D.
 
@@ -19,7 +19,7 @@ const CONCRETE := Color("6b6d72")  # indoors: the hall floor outside the walls
 ## Indoor or outdoor; set on the match options screen, kept between matches.
 static var indoor := false
 
-var grass: Texture2D = preload("res://assets/pitch/grass.png")
+var grass := StandIn.texture("res://assets/pitch/grass.png", StandIn.grass)
 
 
 static func m(v: float) -> float:

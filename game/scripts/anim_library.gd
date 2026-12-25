@@ -4,6 +4,8 @@ extends Node
 ## With the Rendered player art (Match.rendered) the animations rendered by tools/blender
 ## (assets/sprites/oscf_rendered, palette-indexed with their own palette) stand in for the
 ## FIFA 96 ones of the same name; the rest stay FIFA 96's.
+## FIFA 96's art isn't in the repository. Without it the Rendered art is the only one, whatever
+## the setting (it has every animation the match plays, and the same frame times).
 ## The Chaos line moves (brand/sprites/line_actions/manifest.json) are rendered too; in the
 ## Pixel view each plays the nearest FIFA 96 animation (PIXEL_LINE_MOVES) instead, so a
 ## special looks like the rest of the match. Either way it lasts as long as its drawn art,
@@ -35,14 +37,19 @@ const FACING_VECTORS := [
 var _anims := {}
 var _own_art := {}  # anim names drawn already coloured (no kit shader)
 var _lengths := {}  # anim name -> length in ticks, where the last frame's own length is known
+var _pixel := false  # FIFA 96's art is there
 var _rendered := {}  # anim name -> { drawn direction -> frames }, the Rendered player art
 
 
 func _ready() -> void:
-	_load(SHEET_DIR)
+	_pixel = FileAccess.file_exists(SHEET_DIR + "animations.json")
+	if _pixel:
+		_load(SHEET_DIR)
 	_load(REFEREE_DIR, true)
 	_load_line_actions()  # before the Rendered art: it times its stand-ins on FIFA 96's frames
 	_rendered = _read(RENDERED_DIR)
+	if not _pixel:
+		Match.rendered = true  # so the title and the menus start in it
 
 
 ## Every animation in `dir`: animations.json plus one sheet <anim>.png per animation.
@@ -81,30 +88,38 @@ func _load_line_actions() -> void:
 		var length := 0.0
 		for d: float in manifest.moves[anim].duration:
 			length += d / LINE_ACTIONS_FPS * TICKS_PER_SECOND
+		_lengths[anim] = length
+		if not _pixel:
+			continue
 		var standin: String = PIXEL_LINE_MOVES[anim]
 		var stretch := length / _length_ticks(standin)
 		var dirs := {}
 		for d: int in _anims[standin]:
 			dirs[d] = _anims[standin][d].map(func(f): return f.merged({"t": f.t * stretch}, true))
 		_anims[anim] = dirs
-		_lengths[anim] = length
 
 
 func own_art(anim: String) -> bool:
 	return _own_art.has(anim)
 
 
-## `anim` is drawn from the Rendered player art (the setting is on and it's been rendered).
+## Whether there's a Pixel edition to choose: FIFA 96's sprites are there.
+func has_pixel() -> bool:
+	return _pixel
+
+
+## `anim` is drawn from the Rendered player art (it's been rendered, and the setting is on or
+## there's nothing else).
 func rendered(anim: String) -> bool:
-	return Match.rendered and _rendered.has(anim)
+	return _rendered.has(anim) and (Match.rendered or not _anims.has(anim))
 
 
 func has(anim: String) -> bool:
-	return _anims.has(anim)
+	return _anims.has(anim) or _rendered.has(anim)
 
 
 func names() -> Array:
-	return _anims.keys()
+	return _anims.keys() + _rendered.keys().filter(func(anim): return not _anims.has(anim))
 
 
 func length_seconds(anim: String) -> float:
