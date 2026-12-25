@@ -501,7 +501,7 @@ func think_ai() -> void:
 ## attacking half, and where the referee sees it and is likely enough to fall for it.
 func ai_dive_pays(p: Footballer) -> bool:
 	var attacking_half: bool = (p.position.x - Pitch.field_rect().get_center().x) * p.team.side > 0.0
-	return attacking_half and match_game.referee_sees(p.position) and match_game.dive_odds(p) >= AI_DIVE_ODDS
+	return Match.fouls_on and attacking_half and match_game.referee_sees(p.position) and match_game.dive_odds(p) >= AI_DIVE_ODDS
 
 ## Each human's specials: what holding special and pressing each button would do now, in his
 ## keys; yellow when ready, grey when the bar or the play doesn't allow it yet.

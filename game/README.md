@@ -457,7 +457,7 @@ ffmpeg -i title_loop.wav -c:a libvorbis -q:a 6 brand/title_music.ogg
   the defenders where he is. Not judged on restarts. The AI's attackers wait level with the
   offside line, and the AI doesn't pass to a teammate standing offside.
 - With fouls off in the rules a slide never takes the man (no free kicks or penalties
-  from fouls); with cards off fouls are never booked; with offside off nobody is offside.
+  from fouls), and a dive gets neither side a free kick; with cards off fouls are never booked; with offside off nobody is offside.
 - Referee (rules): lenient, normal or strict (`Match.STRICTNESS`) multiplies his card
   odds in Classic and how fast a foul fills the discipline meter in Chaos by 0.6, 1 or 1.5.
   The last man's red isn't affected.

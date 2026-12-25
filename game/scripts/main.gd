@@ -122,7 +122,7 @@ static var away_sheet := {}
 # rules and settings screens (rules_menu.gd, settings_menu.gd); kept between matches like the above
 static var half_minutes := 3  # real minutes per half; the clock shows 45 match minutes (ASSUMED default length)
 static var offside_on := true  # the option; indoors there's no offside either way (see offside_rule)
-static var fouls_on := true  # off: a slide never takes the man (no free kicks or penalties from fouls)
+static var fouls_on := true  # off: a slide never takes the man (no free kicks or penalties from fouls), and a dive gets nobody one
 static var cards_on := true
 static var injuries_on := true  # off: fouls and body checks never hurt anyone
 static var replays_on := true  # an instant replay after a goal (never on autoplay)
@@ -1747,12 +1747,16 @@ func captain(t: Team) -> Footballer:
 ## Chaos: `p` throws himself down next to an opponent. Unseen, nothing comes of it but the
 ## ball rolling free. Seen, the referee may fall for it, likelier for a cool head and less
 ## so the angrier he is with p's side: a foul on p by the nearest opponent. Or he sees
-## through it: a yellow for diving, more mood, and a free kick to the other side.
+## through it: a yellow for diving, more mood, and a free kick to the other side. With fouls
+## off he waves play on, whatever he saw.
 func dive(p: Footballer) -> void:
 	if ball.holder == p:
 		ball.release()
 	if not referee_sees(p.position):
 		flash("NOBODY SAW IT", 1.0)
+		return
+	if not fouls_on:
+		flash("PLAY ON", 1.0)
 		return
 	var blamed: Footballer = null
 	for o in opponent(p.team).players:

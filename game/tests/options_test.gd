@@ -67,6 +67,25 @@ func _initialize() -> void:
 	print("fouls off, 4 slides from behind: events %s" % [events])
 	ok = ok and not events.has("foul:BRU") and not events.has("free kick:AND") and not events.has("penalty:AND")
 
+	# nor does a dive, bought or seen through, right in front of the referee
+	events.clear()
+	var odd := 0
+	for attempt in 20:
+		await _play()
+		_park_except([dribbler, tackler, m.home.keeper(), m.away.keeper()])
+		dribbler.position = c
+		tackler.position = c + Vector2(40.0, 0.0)
+		m.referee.position = c - Vector2(0.0, Pitch.m(5.0))
+		m.referee.facing = 4  # toward him
+		if not m.referee_sees(dribbler.position):
+			odd += 1
+		m.dive(dribbler)
+		if m.state != 1:
+			odd += 1
+	var given := events.filter(func(e): return e.begins_with("dive") or e.begins_with("foul") or e.begins_with("yellow") or e.begins_with("free kick"))
+	print("fouls off, 20 dives in the referee's sight: %d stopped play or unseen, events %s" % [odd, given])
+	ok = ok and odd == 0 and given.is_empty()
+
 	# cards off: fouls (called directly) are never booked
 	events.clear()
 	for i in 10:
