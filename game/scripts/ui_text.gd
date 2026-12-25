@@ -39,7 +39,9 @@ static func condensed() -> Font:
 	for path in TUNGSTEN:
 		if ResourceLoader.exists(path):
 			return load(path)
-	return _font(CONDENSED, 700)
+	var font := _font(CONDENSED, 700)
+	font.opentype_features = {TextServerManager.get_primary_interface().name_to_tag("liga"): 0}  # its "fi" reads as "fl"
+	return font
 
 
 static func _font(path: String, weight: int) -> FontVariation:

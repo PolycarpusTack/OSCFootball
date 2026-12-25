@@ -26,6 +26,11 @@ static func choice(id: String, text: String, value: String) -> Dictionary:
 	return {"id": id, "name": text, "value": value, "kind": "choice", "height": ROW}
 
 
+## A loudness, 0-100, with a bar: ←/→ change it, a click on the bar sets it.
+static func level(id: String, text: String, percent: int) -> Dictionary:
+	return {"id": id, "name": text, "value": "%d%%" % percent if percent > 0 else "Off", "level": percent, "kind": "choice", "height": ROW}
+
+
 ## A way to another screen; `value` says what's behind it.
 static func link(id: String, text: String, value := "") -> Dictionary:
 	return {"id": id, "name": text, "value": value, "kind": "link", "height": ROW}
@@ -45,7 +50,7 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-## Shows `new_rows` from `at` down; the row picked before stays picked.
+## Shows `new_rows` from `at` down; the row picked before stays picked. A row's "gap" is room left over it.
 func fill(at: Vector2, width: float, new_rows: Array) -> void:
 	var before := picked()
 	rows = new_rows
@@ -54,6 +59,7 @@ func fill(at: Vector2, width: float, new_rows: Array) -> void:
 	var y := at.y
 	for r in rows:
 		if not r.has("draw"):
+			y += r.get("gap", 0.0)
 			r.rect = Rect2(at.x, y, width, r.height)
 			y += r.height + GAP
 	_show()
@@ -108,7 +114,10 @@ func _mouse(event: InputEventMouse) -> bool:
 				pick = i
 				_show()
 			if event is InputEventMouseButton and event.pressed:
-				if event.button_index == MOUSE_BUTTON_LEFT:
+				if event.button_index == MOUSE_BUTTON_LEFT and rows[i].has("level") and _bar(rows[i].rect).grow(12.0).has_point(event.position):
+					var bar := _bar(rows[i].rect)
+					changed.emit(rows[i].id, roundi((event.position.x - bar.position.x) / bar.size.x * 10.0) - roundi(rows[i].level / 10.0))
+				elif event.button_index == MOUSE_BUTTON_LEFT:
 					_choose()
 				elif event.button_index == MOUSE_BUTTON_RIGHT:
 					_change(-1)
@@ -147,6 +156,15 @@ func _show() -> void:
 			_big(r, on)
 		else:
 			MenuFrame.option(self, r.rect.position, r.rect.size.x, r.name, r.value, on, r.kind == "choice")
+			if r.has("level"):
+				var bar := _bar(r.rect)
+				_rect(bar, Color(1, 1, 1, 0.14))
+				_rect(Rect2(bar.position, Vector2(bar.size.x * r.level / 100.0, bar.size.y)), MenuFrame.GOLD if on else MenuFrame.GREY)
+
+
+## A level's bar, in the middle of its row.
+static func _bar(row: Rect2) -> Rect2:
+	return Rect2(row.position.x + row.size.x * 0.4, row.get_center().y - 4.0, row.size.x * 0.38, 8.0)
 
 
 func _gold(r: Dictionary, on: bool) -> void:

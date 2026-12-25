@@ -1,18 +1,17 @@
 class_name PauseMenu
 extends CanvasLayer
 ## Esc (gamepad Start) pauses the match: the whole tree stops (clock, AI, ball, wind-ups)
-## while this layer keeps running. Up / Down picks, Space / Enter (A) chooses, Esc / Start
-## (B) resumes. MOVES shows the command list (MoveList), REPLAY the last 10 s (Replay, stepped),
-## SUBSTITUTIONS the human sides' SubsMenu,
-## PLAYERS switches the player art (Pixel / Rendered).
+## while this layer keeps running. Resume on top, in gold; what you'd look up or change under it (the
+## substitutions, SubsMenu; every move, MoveList; the last 10 s, Replay, stepped; SettingsMenu), each
+## over this menu and back to it; apart at the bottom what ends the match. Esc / Start (B) resumes.
 
 const TITLE := "res://scenes/title.tscn"
-const ITEMS := ["RESUME", "MOVES", "REPLAY", "SUBSTITUTIONS", "PLAYERS", "RESTART MATCH", "QUIT TO TITLE"]
 
-var _pick := 0
 var _box := Control.new()  # the menu: shown and hidden as one
-var _rows: Array[Label] = []
-var _moves := MoveList.new()  # the command list, over the menu while it's open
+var _frame := MenuFrame.new()
+var _list := MenuList.new()
+var _moves := MoveList.new()  # these two over the menu while they're open
+var _settings := SettingsMenu.new()
 var _pad := false  # the last menu input came from a gamepad
 var _subs_open := false  # the substitutions screen (its own layer, its own input) is up
 
@@ -20,68 +19,62 @@ var _subs_open := false  # the substitutions screen (its own layer, its own inpu
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 10
-	var shade := ColorRect.new()
-	shade.color = Color(0.02, 0.03, 0.06, 0.78)
-	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_box.add_child(shade)
-	var column := VBoxContainer.new()
-	column.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	column.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	column.grow_vertical = Control.GROW_DIRECTION_BOTH
-	column.add_theme_constant_override("separation", 14)
-	shade.add_child(column)
-	column.add_child(_label("PAUSED", 56, Color(1, 0.85, 0.2)))
-	for text in ITEMS:
-		var row := _label(text, 30, Color.WHITE)
-		column.add_child(row)
-		_rows.append(row)
+	_frame.clear = true
 	_box.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_box.visible = false
-	add_child(_box)
-	add_child(_moves)
-	_refresh()
-
-
-func _label(text: String, font_size: int, colour: Color) -> Label:
-	var l := UiText.label(text, font_size, colour, 8)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	return l
+	_box.add_child(_frame)
+	_box.add_child(_list)
+	_list.chosen.connect(_choose)
+	_settings.mid_match = true
+	for c in [_box, _moves, _settings]:
+		add_child(c)
 
 
 func _refresh() -> void:
-	for i in _rows.size():
-		var text: String = ITEMS[i]
-		if text == "PLAYERS":  # the player art, switched on the spot
-			text = "PLAYERS: %s" % Match.PLAYER_ART[Match.player_art()].to_upper()
-		elif text == "QUIT TO TITLE" and Match.competition:  # the cup is saved as it was before this tie
-			text = "QUIT TO TITLE (THIS %s IS LOST)" % ("TIE" if Match.competition is Cup else "MATCH")
-		_rows[i].text = ("▶  %s  ◀" if i == _pick else "%s") % text
-		_rows[i].modulate.a = 1.0 if i == _pick else 0.7
+	var m := get_parent() as Match
+	_frame.say("Paused", "%s %d – %d %s, %d minutes" % [m.home.name, m.home.score, m.away.score, m.away.name, int(m.minute())],
+		[["↑/↓", "choose"], ["Space", "go"], ["Esc", "resume"]])
+	var left: Array = m.humans.map(func(h): return str(maxi(h.team.subs_left - h.team.pending.size(), 0)))
+	var rows := [
+		MenuList.go("resume", "Resume"),
+		MenuList.link("subs", "Substitutions", " / ".join(left) + " left" if not left.is_empty() else ""),
+		MenuList.link("moves", "Moves"),
+		MenuList.link("replay", "Replay", "Last %d seconds" % int(Replay.SECONDS)),
+		MenuList.link("settings", "Settings"),
+		MenuList.link("restart", "Restart match"),
+		MenuList.link("quit", "Quit to title"),
+	]
+	rows[5].gap = 24.0
+	if Match.competition:  # it's saved as it was before this one
+		rows[6].value = "This %s is lost" % ("tie" if Match.competition is Cup else "match")
+	_list.fill(Vector2(MenuFrame.LEFT, 100), 560.0, rows)
 
 
-## Paused straight into SUBSTITUTIONS (a man badly hurt: Match._injury_subs).
+## Paused straight into the substitutions (a man badly hurt: Match._injury_subs).
 func open_subs() -> void:
 	set_paused(true)
-	_pick = ITEMS.find("SUBSTITUTIONS")
-	_choose()
+	_choose("subs")
 
 
 func set_paused(on: bool) -> void:
 	get_tree().paused = on
 	_box.visible = on
 	_moves.visible = false
-	_pick = 0
-	_refresh()
+	_settings.close()
+	_list.pick = 0
+	_list.rows = []
+	if on:
+		_refresh()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	var key: bool = event is InputEventKey and event.pressed and not event.echo
-	var button: bool = event is InputEventJoypadButton and event.pressed
-	if not key and not button or get_parent().replay.playing:  # a replay takes the keys
+	var press: bool = (event is InputEventKey or event is InputEventJoypadButton) and event.pressed
+	if not press and not event is InputEventMouse or get_parent().replay.playing:  # a replay takes the keys
 		return
-	var toggle: bool = (key and event.physical_keycode == KEY_ESCAPE) or (button and event.button_index == JOY_BUTTON_START)
+	var once: bool = press and not event.is_echo()
+	var toggle: bool = once and ((event is InputEventKey and event.physical_keycode == KEY_ESCAPE) \
+		or (event is InputEventJoypadButton and event.button_index == JOY_BUTTON_START))
 	if not get_tree().paused:
 		if toggle:
 			set_paused(true)
@@ -90,52 +83,53 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _subs_open:  # the substitutions screen takes the keys
 		return
 	get_viewport().set_input_as_handled()
-	_pad = button
-	var back: bool = toggle or (button and event.button_index == JOY_BUTTON_B)
-	if _moves.visible:
+	if press:
+		_pad = event is InputEventJoypadButton
+	var back := toggle or MenuFrame.is_back(event)
+	if _settings.visible:
+		_settings.handle(event)
+		if not _settings.visible:
+			Human.bind_inputs(Match.players)  # the keys may be others now
+			_box.visible = true
+			_refresh()
+	elif _moves.visible:
 		if back:
 			_moves.visible = false
 			_box.visible = true
 		else:
 			_moves.handle(event)
-		return
-	if back:
+	elif back:
 		set_paused(false)
-	elif (key and event.physical_keycode in [KEY_UP, KEY_W]) or (button and event.button_index == JOY_BUTTON_DPAD_UP):
-		_pick = (_pick + ITEMS.size() - 1) % ITEMS.size()
-		_refresh()
-	elif (key and event.physical_keycode in [KEY_DOWN, KEY_S]) or (button and event.button_index == JOY_BUTTON_DPAD_DOWN):
-		_pick = (_pick + 1) % ITEMS.size()
-		_refresh()
-	elif (key and event.physical_keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]) or (button and event.button_index == JOY_BUTTON_A):
-		_choose()
+	elif _box.visible:
+		_list.handle(event)
 
 
-func _choose() -> void:
-	match ITEMS[_pick]:
-		"RESUME":
+func _choose(id: String) -> void:
+	match id:
+		"resume":
 			set_paused(false)
-		"MOVES":
+		"moves":
 			_box.visible = false
 			_open_moves()
-		"REPLAY":  # the last 10 s, stepped; Esc comes back here
+		"replay":  # stepped; Esc comes back here
 			_box.visible = false
 			get_parent().replay.play(Replay.SECONDS, 0.5, false, func(): _box.visible = true)
-		"SUBSTITUTIONS":
+		"subs":
 			var menu := SubsMenu.new(get_parent(), get_parent().humans.map(func(h): return h.team))
 			menu.on_close = func():
 				_subs_open = false
 				_box.visible = true
+				_refresh()
 			_subs_open = true
 			_box.visible = false
 			add_sibling(menu)
-		"PLAYERS":
-			Match.change_player_art(1)
-			_refresh()
-		"RESTART MATCH":
+		"settings":
+			_box.visible = false
+			_settings.open()
+		"restart":
 			get_tree().paused = false
 			get_tree().reload_current_scene()
-		"QUIT TO TITLE":
+		"quit":
 			get_tree().paused = false
 			get_tree().change_scene_to_file(TITLE)
 

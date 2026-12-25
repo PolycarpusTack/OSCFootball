@@ -11,12 +11,12 @@
     Instructions, league season, injuries, replays, Tactic Slots;
   - polish slice 1, menus, fonts, commentary (`docs/gpm/backlog-polish.md`);
   - polish slice 2, the match engine for Pixel and 3D (`docs/gpm/backlog-polish.md`, ADR-005).
-- **Tests:** 51 tests in `game/tests/*_test.gd`. On `main` with the real files the last full run
+- **Tests:** 52 tests in `game/tests/*_test.gd`. On `main` with the real files the last full run
   passed 44 of 45; the failure, `chaos_actions_test`, is a random check that passed 3 times alone
-  (TD-S3). On this branch, without FIFA 96's files, the last full run passed 47 of 51,
-  and those four passed again after it: `save_test` was adapted to the new menus, `frame_rate_test`
-  can't run under `--fixed-fps`, and `rules_test` and `chaos_actions_test` now and then fail by chance,
-  as before (the keeper's pass must be away in 0.5 s; TD-S3, the AI's dive). Run at most 2 Godot instances at a time (more has OOM-killed desktop apps).
+  (TD-S3). On this branch, without FIFA 96's files, the last full run passed 51 of 52;
+  `frame_rate_test` drew too few frames beside another test and passed twice alone (it can't run under
+  `--fixed-fps`). `rules_test` and `chaos_actions_test` (TD-S3) passed, but now and then fail by chance.
+  Run at most 2 Godot instances at a time (more has OOM-killed desktop apps).
 - **Builds**, both from `b53de87`:
   - `build/OSCF.x86_64` started cleanly;
   - `build/OSCF.exe` is untested (no Windows or Wine here).
@@ -41,7 +41,8 @@
 | Grass, nets, stands | The pitch per pixel (`ground.gdshader`), supporters in rows that jump at a goal (`terrace.gdshader`), a net on a frame that bulges, boards with the clubs' names. FIFA 96's grass, net and stand textures aren't used any more, its boards are. Costs about a third more than before on a software renderer (25 against 18 ms a frame); not measured on a graphics card. Guard: `stadium_test` |
 | UX round: match and menus | `Scoreboard`; prompts and specials together at the bottom; the referee's view fades out. Every menu on `MenuFrame`: same place for name and keys, options in rows. |
 | New menu structure, step 1 | Title as a list (Continue, Quick match, Cup and season, How to play, Settings); one quick match screen instead of clubs, team sheet and match options in a row; the rules a step behind it. Kick-off is two screens from the title and takes the saved team sheet. One list (`MenuList`) for keys, gamepad and mouse. The font is Antonio, for Tungsten Semibold (commercial: your own copy goes in `game/fonts/`, tried only with another font under that name). Guard: `menu_test` |
-| Still to do: menus steps 2 and 3 | 2: settings and controls as pages, a volume setting, the pause menu. 3: season, cup and line-up |
+| New menus, step 2 | Settings in pages (picture and sound, controls, names), over the title and the pause menu, kept in `user://settings.cfg`. A volume each for music, crowd and effects (`GameSettings`: audio buses). The pause menu as a list, with the match in view beside it. The moves' pages as tabs. Nobody has listened to the volumes yet: only measured. Guard: `settings_test` |
+| Still to do: menus step 3 | Season, cup, line-up and the substitutions screen |
 
 **Not checked:** a match with FIFA 96's real files. They weren't there; stand-in files under the
 same names gave the same match before and after. Run the tests once with the real files.

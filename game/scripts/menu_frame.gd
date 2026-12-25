@@ -19,6 +19,7 @@ var where := UiText.label("", 16, GREY, 0)
 var _keys: Array = []
 var _tabs: Array = []  # the screen's pages, top right
 var _tab := 0
+var clear := false  # the match shows through: the pause menu
 var bare := false  # only the keys: over the title card
 
 
@@ -89,12 +90,20 @@ func _notification(what: int) -> void:
 func _draw() -> void:
 	var top := Color("101a2e")
 	var bottom := Color("070b14")
-	if not bare:
+	if clear:
+		var dark := Color(0.02, 0.03, 0.06, 0.95)
+		var side := size.x * 0.4  # the rows' side; from there it clears up
+		draw_rect(Rect2(0, 0, side, size.y), Color(dark, 0.9))
+		draw_polygon(PackedVector2Array([Vector2(side, 0), Vector2(size.x, 0), size, Vector2(side, size.y)]),
+			PackedColorArray([Color(dark, 0.9), Color(dark, 0.25), Color(dark, 0.25), Color(dark, 0.9)]))
+		draw_rect(Rect2(0, 0, size.x, HEAD - 12.0), dark)
+		draw_rect(Rect2(0, HEAD - 12.0, size.x, 2), Color(GOLD, 0.55))
+	elif not bare:
 		draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)]),
 			PackedColorArray([top, top, bottom, bottom]))
 		draw_rect(Rect2(0, 0, size.x, HEAD - 12.0), Color(0, 0, 0, 0.28))
 		draw_rect(Rect2(0, HEAD - 12.0, size.x, 2), Color(GOLD, 0.55))
-	draw_rect(Rect2(0, FOOT, size.x, size.y - FOOT), Color(0, 0, 0, 0.7 if bare else 0.4))
+	draw_rect(Rect2(0, FOOT, size.x, size.y - FOOT), Color(0, 0, 0, 0.88 if clear else 0.7 if bare else 0.4))
 	var font := ThemeDB.fallback_font
 	var rects := _tab_rects()
 	for i in rects.size():

@@ -54,7 +54,7 @@ func _initialize() -> void:
 	menu.open()
 	menu.handle(key(KEY_DOWN))
 	menu.handle(key(KEY_ENTER))
-	check(menu.waiting and menu._labels[1][1].text.contains("PRESS A KEY"), "Waiting for player 1's down")
+	check(menu.waiting and menu._labels[1][1].text.contains("Press a key"), "Waiting for player 1's down")
 	menu.handle(key(KEY_G))
 	check(not menu.waiting and human.keys()[0].move_down == [KEY_G] and menu._labels[1][1].text.contains(" G "), "Down on G")
 	menu.handle(key(KEY_RIGHT))

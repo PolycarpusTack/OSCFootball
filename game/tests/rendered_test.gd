@@ -103,6 +103,7 @@ func _initialize() -> void:
 	viewer.queue_free()
 
 	# the settings switch it
+	load("res://scripts/game_settings.gd").path = "user://settings_rendered_test.cfg"
 	var settings = load("res://scripts/settings_menu.gd").new()
 	root.add_child(settings)
 	await process_frame
@@ -142,15 +143,18 @@ func _initialize() -> void:
 		and (menu_font == "Antonio.ttf" or menu_font.begins_with("Tungsten"))
 	settings.queue_free()
 
-	# and so does the pause menu, mid-match
+	# and so do the pause menu's settings, mid-match
 	var pause
 	for c in m.get_children():
 		if c.get_script() and c.get_script().resource_path.ends_with("pause_menu.gd"):
 			pause = c
-	pause._pick = pause.ITEMS.find("PLAYERS")
-	pause._choose()
-	print("pause menu PLAYERS: rendered %s, row '%s'" % [match_script.rendered, pause._rows[pause._pick].text])
-	ok = ok and match_script.rendered and "RENDERED" in pause._rows[pause._pick].text
+	pause.set_paused(true)
+	pause._choose("settings")
+	pause._settings._list._change(1)
+	print("pause menu, Settings: rendered %s, row '%s'" % [match_script.rendered, pause._settings._list.value_of("art")])
+	ok = ok and match_script.rendered and pause._settings._list.value_of("art") == "Rendered"
+	pause.set_paused(false)
+	DirAccess.remove_absolute("user://settings_rendered_test.cfg")
 
 	match_script.rendered = false
 	print("RENDERED TEST PASSED" if ok else "RENDERED TEST FAILED")

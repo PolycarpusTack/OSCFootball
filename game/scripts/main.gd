@@ -97,6 +97,7 @@ const SFX := {
 	"kick": "slot002", "pass": "slot012", "bounce": "slot001",
 	"whistle": "slot030", "long_whistle": "slot029", "roar": "slot021", "ooh": "slot005",
 }
+const CROWD_VOICES := ["roar", "ooh"]  # on the crowd's volume, the rest on the effects'
 const CROWD_SOUND := "res://assets/audio/crowd/slot055.wav"
 const OWN_SOUNDS := "res://brand/sounds/"  # ours (tools/make_sounds.py), <key of SFX>.wav and crowd.wav: without FIFA 96's
 const THUNDER_HOLD := 0.8  # seconds to hold shoot for a Thunder Strike (needs a full bar)
@@ -2468,6 +2469,7 @@ func play_sfx(key: String, volume_db := 0.0) -> void:
 	_sfx_next = (_sfx_next + 1) % _sfx_players.size()
 	p.stream = _sound("res://assets/audio/sfx/%s.wav" % SFX[key], key)
 	p.volume_db = volume_db
+	p.bus = GameSettings.bus("Crowd" if key in CROWD_VOICES else "Effects")
 	p.play()
 	if key.ends_with("whistle") and referee and not referee.busy():  # he's the one blowing it
 		referee.perform("ref_whistle")
@@ -2487,6 +2489,7 @@ func _start_crowd() -> void:
 	stream.loop_end = int(stream.get_length() * stream.mix_rate)
 	_crowd.stream = stream
 	_crowd.volume_db = -8.0
+	_crowd.bus = GameSettings.bus("Crowd")
 	_crowd.play()
 
 

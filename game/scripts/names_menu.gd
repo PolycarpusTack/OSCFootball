@@ -1,11 +1,11 @@
 class_name NamesMenu
 extends Control
-## The players' names, over the settings: they're made up; Space / A fetches real ones from
-## Wikidata over them (WikidataNames), after which R / Y puts the made-up ones back. Esc / B closes
-## (and breaks off a fetch). Nothing is fetched until it's asked for here.
+## The Player names page of the settings: they're made up; "Import real names" fetches real ones from
+## Wikidata over them (WikidataNames), after which "Back to made-up names" undoes it. Esc / B breaks
+## off a fetch, or closes. Nothing is fetched until it's asked for here.
 
-var _text := UiText.label("", 22, Color.WHITE)
-var _frame := MenuFrame.new()
+var _text := UiText.label("", 20, MenuFrame.GREY, 0)
+var _list := MenuList.new()
 var _http := HTTPRequest.new()
 var _busy := false
 var _news := ""  # how the last import went
@@ -14,9 +14,10 @@ var _news := ""  # how the last import went
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_frame)
-	_text.position = Vector2(60, 130)
-	_text.size = Vector2(1160, 0)
+	add_child(_list)
+	_list.chosen.connect(_choose)
+	_text.position = Vector2(MenuFrame.LEFT, 290)
+	_text.size = Vector2(1000, 0)
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_text)
 	_http.timeout = 60.0
@@ -33,25 +34,31 @@ func open() -> void:
 	_refresh()
 
 
-## A key or gamepad press while shown.
-func handle(event: InputEvent) -> void:
-	var code: Key = event.physical_keycode if event is InputEventKey else KEY_NONE
-	var pad: int = event.button_index if event is InputEventJoypadButton else -1
-	if code == KEY_ESCAPE or pad == JOY_BUTTON_B:
-		_http.cancel_request()
-		_busy = false
+## An event while shown. False when it closes the page.
+func handle(event: InputEvent) -> bool:
+	if MenuFrame.is_back(event):
+		if _busy:
+			_http.cancel_request()
+			_busy = false
+			_news = "Stopped. The names are as they were."
+			_refresh()
+			return true
 		visible = false
-	elif _busy:
-		return
-	elif code in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER] or pad == JOY_BUTTON_A:
+		return false
+	if not _busy:
+		_list.handle(event)
+	return true
+
+
+func _choose(id: String) -> void:
+	if id == "import":
 		var query := WikidataNames.query(Time.get_date_dict_from_system().year)
 		_busy = _http.request(WikidataNames.URL + query.uri_encode(), WikidataNames.HEADERS) == OK
 		_news = "" if _busy else "Couldn't start the import."
-		_refresh()
-	elif (code == KEY_R or pad == JOY_BUTTON_Y) and WikidataNames.status()[0] > 0:
+	else:
 		WikidataNames.forget()
 		_news = "The made-up names are back."
-		_refresh()
+	_refresh()
 
 
 func _fetched(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
@@ -73,11 +80,10 @@ func _refresh() -> void:
 		"The game comes with made-up players. You can put the names of real ones over them, from Wikidata, a free "
 			+ "encyclopedia's database (wikidata.org, CC0). This needs the internet, and stays on this computer.",
 		"Only the names change: the ratings and looks stay made up. Wikidata isn't complete or always up to date, "
-			+ "so some clubs get only a few names. Saved cups and seasons get the new names too.",
-		"Fetching the names..." if _busy else _news])
-	var keys := [["ESC / B", "stop" if _busy else "back"]]
-	if not _busy:
-		if now[0] > 0:
-			keys.push_front(["R / Y", "made-up names"])
-		keys.push_front(["SPACE / A", "import again" if now[0] > 0 else "import real names"])
-	_frame.say("PLAYER NAMES", "Made up, or real ones from Wikidata", keys)
+			+ "so some clubs get only a few names. Saved cups and seasons get the new names too."])
+	if _news != "":  # how it went comes first
+		_text.text = _news + "\n\n" + _text.text
+	var rows := [MenuList.go("import", "Fetching the names..." if _busy else "Import again" if now[0] > 0 else "Import real names")]
+	if now[0] > 0 and not _busy:
+		rows.append(MenuList.link("forget", "Back to made-up names"))
+	_list.fill(Vector2(MenuFrame.LEFT, 112), 560.0, rows)

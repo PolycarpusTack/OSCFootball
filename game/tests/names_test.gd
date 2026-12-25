@@ -1,8 +1,8 @@
 extends SceneTree
 ## Real names over the made-up players, only on request (WikidataNames, NamesMenu): an answer as
 ## Wikidata gives it (the names in it invented) goes on the right clubs and lines, the ratings and
-## ids stay; a saved season keeps its bans and scorers under the new names; R puts the made-up ones
-## back; a bad answer changes nothing. No network.
+## ids stay; a saved season keeps its bans and scorers under the new names; a row of the screen puts the made-up
+## ones back; a bad answer changes nothing. No network.
 ## godot --headless --path game -s res://tests/names_test.gd
 
 const CLUB := "Club Brugge"
@@ -74,19 +74,22 @@ func _initialize() -> void:
 	print("saved season: banned %s, scorer %s" % [later.unavailable(CLUB), later.scorers().map(func(r): return r.name)])
 	ok = ok and later.unavailable(CLUB) == ["Vangbal"] and later.scorers()[0].name == scorer_now
 
-	# with the screen: R puts the made-up names back, in the season too
+	# with the screen: its last row puts the made-up names back, in the season too
 	var menu: Control = load("res://scripts/names_menu.gd").new()
 	root.add_child(menu)
+	await process_frame
 	menu.open()
 	ok = ok and "5 names from Wikidata" in menu._text.text
-	var r := InputEventKey.new()
-	r.physical_keycode = KEY_R
-	r.pressed = true
-	menu.handle(r)
+	for code in [KEY_DOWN, KEY_SPACE]:
+		var press := InputEventKey.new()
+		press.physical_keycode = code
+		press.pressed = true
+		menu.handle(press)
 	later = save.load_slot(1)
-	print("after R: made up again %s, banned %s" % [made_up.all() == before, later.unavailable(CLUB)])
+	print("after Back to made-up names: made up again %s, banned %s" % [made_up.all() == before, later.unavailable(CLUB)])
 	ok = ok and made_up.all() == before and names.status()[0] == 0 and later.unavailable(CLUB) == [keeper.name] \
 		and later.scorers()[0].name == striker.name
+	ok = ok and menu._list.rows.size() == 1  # nothing to put back any more
 	# no network: told so, nothing changed
 	menu._fetched(HTTPRequest.RESULT_CANT_RESOLVE, 0, PackedStringArray(), PackedByteArray())
 	ok = ok and "No answer" in menu._text.text and made_up.all() == before

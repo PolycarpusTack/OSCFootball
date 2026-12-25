@@ -61,8 +61,10 @@ func _initialize() -> void:
 	var strip: String = actions.labels[0].text
 	check(strip.contains("LASER PASS") and not strip.contains("GRAPPLE"), "The HUD shows what the midfielder's buttons do: %s" % strip)
 
-	# the move list: Esc, down to MOVES, Enter
+	# the move list: Esc, down twice to Moves, Enter
 	press(KEY_ESCAPE)
+	await process_frame
+	press(KEY_DOWN)
 	await process_frame
 	press(KEY_DOWN)
 	await process_frame
@@ -80,7 +82,7 @@ func _initialize() -> void:
 	check(list._shown[0].name == "LASER PASS" and list.usable(list._shown[0]), "The midfielder's own line move first: %s" % list._shown[0].name)
 	check(not list.usable(list._shown[-1]), "Other lines' moves last, dimmed")
 	check(list._shown[0].cost == 50 and list._preview.visible, "Cost from LineMoves; its animation previews")
-	press(KEY_RIGHT)
+	press(KEY_TAB)
 	await process_frame
 	var names: Array = list._shown.map(func(r): return r.name)
 	check(names.size() == 15 and names.find("WHIRLWIND TURN") < names.find("GRAPPLE TACKLE"), "Chaos specials, midfielder's first: %s" % [names])

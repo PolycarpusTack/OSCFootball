@@ -29,6 +29,7 @@ var _pad := false  # the last press was a gamepad's: the moves show its buttons
 
 
 func _ready() -> void:
+	GameSettings.load_saved()
 	UiText.apply_font(Match.rendered)
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	var back := ColorRect.new()
@@ -62,6 +63,8 @@ func _ready() -> void:
 	music.loop = true
 	music.loop_offset = MUSIC_LOOP_FROM
 	_music.stream = music
+	_music.bus = GameSettings.bus("Music")
+	_video.bus = GameSettings.bus("Music")
 	add_child(_music)
 	add_child(_moves)  # last: over everything
 	add_child(_settings)
@@ -162,7 +165,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif _moves.visible:
 		if MenuFrame.is_back(event):
 			_moves.visible = false
-		elif pressed:
+		else:
 			_moves.handle(event)
 	elif not _menu.visible:
 		if pressed or (event is InputEventMouseButton and event.pressed):

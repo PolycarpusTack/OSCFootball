@@ -3,7 +3,7 @@ extends Control
 ## The pause menu's command list: every move, its input in the buttons of the device in use,
 ## its cost and what it does, a page per kind. The moves the controlled player's line can do
 ## come first; the rest are dimmed. The selected move loops its animation on the right.
-## Left / Right: page, Up / Down: move (PauseMenu passes the input on; Esc / B goes back).
+## Tab, a click or Left / Right: page, Up / Down: move (the screen under it passes the input on; Esc / B goes back).
 
 ## Rows: "name", "input" (directions, or "@action" for a button), "text", and "anim" and
 ## "lines" (who can: G, D, M, F). A row with "super", "line" or "special" takes its name,
@@ -57,6 +57,7 @@ const PAGES := [
 const LINE_NAMES := {"G": "keepers", "D": "defenders", "M": "midfielders", "F": "strikers"}
 const FACING_RIGHT := 2
 const ROW_HEIGHT := 30
+const TOP := 112.0
 
 var page := 0
 var pick := 0
@@ -66,7 +67,7 @@ var outfield_kit: Material  # what the preview wears: an outfielder's kit ...
 var keeper_kit: Material  # ... or a keeper's
 var outfield_rendered: Material  # the same kits for the Rendered player art (Team.rendered_material)
 var keeper_rendered: Material
-var _tabs := RichTextLabel.new()
+var _frame := MenuFrame.new("Moves", "Directions: → is toward the goal you attack", [["↑/↓", "choose"], ["Tab", "other page"], ["Esc", "back"]])
 var _rows := VBoxContainer.new()
 var _text := Label.new()
 var _who := Label.new()
@@ -78,19 +79,14 @@ var _shown: Array = []  # this page's rows, in the order shown
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(MenuFrame.new("MOVES", "Directions: → is toward the goal you attack", [["←/→", "page"], ["↑/↓", "move"], ["ESC / B", "back"]]))
-	_tabs.bbcode_enabled = true
-	_tabs.fit_content = true
-	_tabs.position = Vector2(60, 84)
-	_tabs.size = Vector2(1160, 0)
-	_tabs.add_theme_font_size_override("normal_font_size", 18)
-	add_child(_tabs)
-	_rows.position = Vector2(60, 130)
+	add_child(_frame)
+	_rows.position = Vector2(MenuFrame.LEFT, TOP)
 	_rows.add_theme_constant_override("separation", 2)
 	add_child(_rows)
 	var panel := ColorRect.new()
 	panel.color = Color(1, 1, 1, 0.06)
-	panel.position = Vector2(880, 130)
+	panel.position = Vector2(880, TOP)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.size = Vector2(340, 500)
 	add_child(panel)
 	_preview.centered = false
@@ -98,14 +94,14 @@ func _ready() -> void:
 	_preview.position = Vector2(1050, 420)
 	_preview.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_preview)
-	_text.position = Vector2(900, 450)
+	_text.position = Vector2(900, 440)
 	_text.size = Vector2(300, 0)
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_text.add_theme_font_size_override("font_size", 16)
+	_text.add_theme_font_size_override("font_size", 18)
 	add_child(_text)
-	_who.position = Vector2(900, 590)
+	_who.position = Vector2(900, 576)
 	_who.size = Vector2(300, 0)
-	_who.add_theme_font_size_override("font_size", 14)
+	_who.add_theme_font_size_override("font_size", 16)
 	_who.add_theme_color_override("font_color", Color(0.75, 0.75, 0.75))
 	add_child(_who)
 	visible = false
@@ -126,24 +122,33 @@ func open(player_role: String, kit_team: Team, use_pad: bool) -> void:
 	_refresh()
 
 
-## Up / Down / Left / Right; anything else is the pause menu's.
+## An event while shown, but for Esc / B.
 func handle(event: InputEvent) -> void:
-	var key: bool = event is InputEventKey
-	if event is InputEventJoypadButton:
+	var key: bool = event is InputEventKey and event.pressed
+	var button: int = event.button_index if event is InputEventJoypadButton and event.pressed else -1
+	var code: Key = event.physical_keycode if key else KEY_NONE
+	if button >= 0:
 		pad = true
 	elif key:
 		pad = false
-	var pages := pages_shown()
-	if (key and event.physical_keycode in [KEY_LEFT, KEY_A]) or (not key and event.button_index == JOY_BUTTON_DPAD_LEFT):
-		page = (page + pages.size() - 1) % pages.size()
+	var pages := pages_shown().size()
+	var turn := 1 if MenuFrame.is_tab(event) or code in [KEY_RIGHT, KEY_D] or button == JOY_BUTTON_DPAD_RIGHT else \
+		-1 if code in [KEY_LEFT, KEY_A] or button == JOY_BUTTON_DPAD_LEFT else 0
+	var tab := _frame.tab_clicked(event)
+	if turn != 0 or tab >= 0:
+		page = tab if tab >= 0 else posmod(page + turn, pages)
 		pick = 0
-	elif (key and event.physical_keycode in [KEY_RIGHT, KEY_D]) or (not key and event.button_index == JOY_BUTTON_DPAD_RIGHT):
-		page = (page + 1) % pages.size()
-		pick = 0
-	elif (key and event.physical_keycode in [KEY_UP, KEY_W]) or (not key and event.button_index == JOY_BUTTON_DPAD_UP):
+	elif code in [KEY_UP, KEY_W] or button == JOY_BUTTON_DPAD_UP:
 		pick = (pick + _shown.size() - 1) % _shown.size()
-	elif (key and event.physical_keycode in [KEY_DOWN, KEY_S]) or (not key and event.button_index == JOY_BUTTON_DPAD_DOWN):
+	elif code in [KEY_DOWN, KEY_S] or button == JOY_BUTTON_DPAD_DOWN:
 		pick = (pick + 1) % _shown.size()
+	elif event is InputEventMouse:
+		var over := floori((event.position.y - TOP) / (ROW_HEIGHT + 2.0))
+		if event.position.x > 860.0 or over < 0 or over >= _shown.size() or over == pick:
+			return
+		pick = over
+	elif not key and button < 0:
+		return
 	_refresh()
 
 
@@ -196,10 +201,7 @@ static func input_bbcode(input: Array, i: int, use_pad: bool) -> String:
 func _refresh() -> void:
 	var pages := pages_shown()
 	page = clampi(page, 0, pages.size() - 1)
-	var tabs := []
-	for i in pages.size():
-		tabs.append("[color=%s]%s[/color]" % ["#ffe34d" if i == page else "#8a8a8a", pages[i].title])
-	_tabs.text = "◀  " + "    ".join(tabs) + "  ▶"
+	_frame.tabs(pages.map(func(p): return p.title[0] + p.title.substr(1).to_lower()), page)
 	var rows: Array = pages[page].rows.map(resolve)
 	_shown = rows.filter(usable) + rows.filter(func(r): return not usable(r))
 	pick = clampi(pick, 0, _shown.size() - 1)
@@ -237,7 +239,7 @@ static func who_can(r: Dictionary) -> String:
 func _row(r: Dictionary, selected: bool) -> Control:
 	var line := HBoxContainer.new()
 	line.custom_minimum_size = Vector2(800, ROW_HEIGHT)
-	var name_label := _label(("▶ " if selected else "   ") + r.name.to_upper(), 18, Color(1, 0.89, 0.3) if selected else Color.WHITE)
+	var name_label := _label(("▶ " if selected else "   ") + r.name[0] + r.name.substr(1).to_lower(), 20, MenuFrame.GOLD if selected else Color.WHITE)
 	name_label.custom_minimum_size = Vector2(300, 0)
 	line.add_child(name_label)
 	var input := RichTextLabel.new()

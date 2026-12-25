@@ -1,46 +1,53 @@
 class_name ControlsMenu
 extends Control
-## The Controls screen, over the settings: both players' keys, one per action.
-## ↑ / ↓ picks an action, ← / → the player, Enter / Space waits for the new key (Esc: keep
-## the old one). A key another action has is swapped over (Human.rebind). The last row puts
-## every key back. Esc / B closes. The gamepad's buttons are fixed and listed below.
+## The Controls page of the settings: both players' keys, one per action.
+## ↑ / ↓ picks an action, ← / → the player, Enter / Space (or a click on a key) waits for the new
+## key (Esc: keep the old one). A key another action has is swapped over (Human.rebind). The last
+## row puts every key back. Esc / B closes. The gamepad's buttons are fixed and listed below.
 
 const NAMES := {"move_up": "Up", "move_down": "Down", "move_left": "Left", "move_right": "Right",
 	"shoot": "Shoot / tackle", "pass": "Pass", "switch": "Switch / dodge / skill", "special": "Special (hold, + a button)",
 	"tactic_1": "Tactic 1: balanced", "tactic_2": "Tactic 2: attack", "tactic_3": "Tactic 3: defend", "tactic_4": "Tactic 4: all out"}
-const RESET := "RESET TO DEFAULTS"
-const TOP := 150.0
-const ROW := 30.0
+const RESET := "Reset to defaults"
+const TOP := 126.0
+const ROW := 36.0
+const COLUMNS := [60.0, 440.0, 760.0]  # the action, player 1's key, player 2's
+const WIDTH := 1040.0
 
 var row := 0  # an index of Human.ACTIONS, or ACTIONS.size() for the reset row
 var player := 0
 var waiting := false  # for the key to bind
 var _labels: Array = []  # per row: [name, player 1's key, player 2's]
+var _back := ColorRect.new()  # behind the picked row
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(MenuFrame.new("CONTROLS", "Both players' keys", [["↑/↓", "action"], ["←/→", "player"], ["ENTER", "change"], ["ESC / B", "back"]]))
-	_add_label(Vector2(420, 105), 20).text = "[color=#bbbbbb]PLAYER 1[/color]"
-	_add_label(Vector2(760, 105), 20).text = "[color=#bbbbbb]PLAYER 2[/color]"
+	_back.size = Vector2(WIDTH, ROW)
+	_back.color = MenuFrame.PICKED
+	_back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_back)
+	for i in 2:
+		_add_label(Vector2(COLUMNS[i + 1], TOP - 34.0), 18, MenuFrame.GREY).text = "Player %d" % (i + 1)
 	for i in Human.ACTIONS.size() + 1:
-		_labels.append([60.0, 420.0, 760.0].map(func(x): return _add_label(Vector2(x, TOP + i * ROW), 22)))
-	_add_label(Vector2(60, 560), 16).text = ("[color=#bbbbbb]Gamepad (fixed): d-pad or stick move, B shoot, A pass, X / LB switch, Y special; tactics on the keyboard only.\n"
-		+ "Playing alone, player 1 moves with player 2's keys too.[/color]")
+		_labels.append(COLUMNS.map(func(x): return _add_label(Vector2(x, TOP + i * ROW + 2.0), 22, Color.WHITE)))
+	_add_label(Vector2(COLUMNS[0], TOP + (Human.ACTIONS.size() + 1) * ROW + 10.0), 16, MenuFrame.GREY).text = \
+		("Gamepad (fixed): d-pad or stick move, B shoot, A pass, X / LB switch, Y special; tactics on the keyboard only.\n"
+		+ "Playing alone, player 1 moves with player 2's keys too.")
 	visible = false
 
 
-func _add_label(at: Vector2, font_size: int) -> RichTextLabel:
+func _add_label(at: Vector2, font_size: int, colour: Color) -> RichTextLabel:
 	var l := RichTextLabel.new()
 	l.bbcode_enabled = true
 	l.fit_content = true
 	l.scroll_active = false
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.position = at
 	l.size = Vector2(1160, 0)
 	l.add_theme_font_size_override("normal_font_size", font_size)
-	l.add_theme_color_override("font_outline_color", Color.BLACK)
-	l.add_theme_constant_override("outline_size", 6)
+	l.add_theme_color_override("default_color", colour)
 	add_child(l)
 	return l
 
@@ -53,46 +60,71 @@ func open() -> void:
 	_refresh()
 
 
-## A key or gamepad press while shown. False when it closes the screen.
+## An event while shown. False when it closes the screen.
 func handle(event: InputEvent) -> bool:
-	var key: bool = event is InputEventKey
+	if event is InputEventMouse:
+		_mouse(event)
+		return true
+	var key: bool = event is InputEventKey and event.pressed
 	var code: Key = event.physical_keycode if key else KEY_NONE
+	var pad: int = event.button_index if event is InputEventJoypadButton and event.pressed else -1
 	if waiting:
-		if key:
+		if key and not event.echo:
 			waiting = false
 			if code != KEY_ESCAPE:
 				Human.rebind(player, Human.ACTIONS[row], code)
 			_refresh()
+		elif pad == JOY_BUTTON_B:
+			waiting = false
+			_refresh()
 		return true
-	if (key and code == KEY_ESCAPE) or (not key and event.button_index == JOY_BUTTON_B):
+	if MenuFrame.is_back(event):
 		visible = false
 		return false
 	var rows := Human.ACTIONS.size() + 1
-	if (key and code in [KEY_UP, KEY_W]) or (not key and event.button_index == JOY_BUTTON_DPAD_UP):
+	if code in [KEY_UP, KEY_W] or pad == JOY_BUTTON_DPAD_UP:
 		row = (row + rows - 1) % rows
-	elif (key and code in [KEY_DOWN, KEY_S]) or (not key and event.button_index == JOY_BUTTON_DPAD_DOWN):
+	elif code in [KEY_DOWN, KEY_S] or pad == JOY_BUTTON_DPAD_DOWN:
 		row = (row + 1) % rows
-	elif (key and code in [KEY_LEFT, KEY_RIGHT, KEY_A, KEY_D]) \
-			or (not key and event.button_index in [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]):
+	elif code in [KEY_LEFT, KEY_RIGHT, KEY_A, KEY_D] or pad in [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]:
 		player = 1 - player
-	elif (key and code in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]) or (not key and event.button_index == JOY_BUTTON_A):
-		if row == Human.ACTIONS.size():
-			Human.reset_keys()
-		elif key:  # a key to bind needs the keyboard
-			waiting = true
+	elif (code in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE] and not event.echo) or pad == JOY_BUTTON_A:
+		_choose(key)
 	_refresh()
 	return true
 
 
+## The picked key waits for another, or the last row resets them; `keyboard`: one is at hand to press.
+func _choose(keyboard: bool) -> void:
+	if row == Human.ACTIONS.size():
+		Human.reset_keys()
+	elif keyboard:
+		waiting = true
+
+
+func _mouse(event: InputEventMouse) -> void:
+	var over := floori((event.position.y - TOP) / ROW)
+	if waiting or over < 0 or over > Human.ACTIONS.size() or event.position.x < MenuFrame.LEFT or event.position.x > MenuFrame.LEFT + WIDTH:
+		return
+	row = over
+	if event.position.x >= COLUMNS[1]:
+		player = 0 if event.position.x < COLUMNS[2] else 1
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		_choose(true)
+	_refresh()
+
+
 func _refresh() -> void:
+	_back.position = Vector2(MenuFrame.LEFT, TOP + row * ROW)
 	for i in _labels.size():
 		var selected := i == row
-		var name: String = RESET if i == Human.ACTIONS.size() else NAMES[Human.ACTIONS[i]].to_upper()
-		_labels[i][0].text = "[color=%s]%s%s[/color]" % ["#ffe34d" if selected else "#ffffff", "▶ " if selected else "   ", name]
+		var text: String = RESET if i == Human.ACTIONS.size() else NAMES[Human.ACTIONS[i]]
+		_labels[i][0].text = "[color=%s]%s[/color]" % ["#ffffff" if selected else "#aab3c5", text]
 		for p in 2:
 			var cell: RichTextLabel = _labels[i][p + 1]
 			if i == Human.ACTIONS.size():
 				cell.text = ""
 				continue
-			var k := "PRESS A KEY" if selected and p == player and waiting else Human.button_name(p, Human.ACTIONS[i], false)
-			cell.text = "[bgcolor=%s] %s [/bgcolor]" % ["#ffe34d70" if selected and p == player else "#ffffff38", k]
+			var k := "Press a key" if selected and p == player and waiting else Human.button_name(p, Human.ACTIONS[i], false)
+			var on := selected and p == player
+			cell.text = "[bgcolor=%s][color=%s] %s [/color][/bgcolor]" % ["#ffd933" if on else "#ffffff2a", "#14140a" if on else "#ffffff", k]

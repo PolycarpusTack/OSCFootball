@@ -6,6 +6,7 @@ extends SceneTree
 ## godot --headless --path game -s res://tests/menu_test.gd
 
 const DIR := "user://saves_menu_test"
+const SETTINGS := "user://settings_menu_test.cfg"
 const SHEETS := "user://lineups_menu_test.json"
 
 var ok := true
@@ -47,6 +48,8 @@ func _initialize() -> void:
 	var lineup: GDScript = load("res://scripts/lineup.gd")
 	save.dir = DIR
 	lineup.path = SHEETS
+	load("res://scripts/game_settings.gd").path = SETTINGS
+	load("res://scripts/wikidata_names.gd").path = "user://names_menu_test.json"
 	_clean(save)
 	M.set_player_art(1)
 	M.home_club = "Club Brugge"
@@ -76,11 +79,17 @@ func _initialize() -> void:
 	await key(KEY_RIGHT)
 	check(M.replays_on != replays and current_scene._settings._list.value_of("replays") == ("Off" if replays else "On"), "replays changed")
 	await key(KEY_LEFT)
-	await key(KEY_DOWN)
-	await key(KEY_SPACE)
-	check(current_scene._settings._controls.visible, "Controls over the settings")
-	await key(KEY_ESCAPE)
-	check(current_scene._settings.visible and not current_scene._settings._controls.visible, "Esc: back to the settings")
+	await key(KEY_TAB)
+	check(current_scene._settings._controls.visible and not current_scene._settings._list.visible, "Tab: the controls")
+	if lineup.made_up():  # with data/squads.json there are no names to import, and no page for it
+		await key(KEY_TAB)
+		check(current_scene._settings._names.visible and not current_scene._settings._controls.visible, "Tab: the players' names")
+	else:
+		check(current_scene._settings._pages.size() == 2, "no page for the names: they're EA's")
+	await key(KEY_TAB)
+	check(current_scene._settings._list.visible and not current_scene._settings._names.visible, "Tab: round to the first page")
+	await click(current_scene._settings._frame._tab_rects()[1].get_center())
+	check(current_scene._settings._controls.visible, "a click on a tab")
 	await key(KEY_ESCAPE)
 	check(not current_scene._settings.visible and at() == "title", "Esc: back to the title")
 	await pick("competitions")
@@ -188,6 +197,6 @@ func click(point: Vector2) -> void:
 func _clean(save: GDScript) -> void:
 	for i in range(1, save.SLOTS + 1):
 		save.delete(i)
-	for path in [DIR, SHEETS]:
+	for path in [DIR, SHEETS, SETTINGS]:
 		if DirAccess.dir_exists_absolute(path) or FileAccess.file_exists(path):
 			DirAccess.remove_absolute(path)

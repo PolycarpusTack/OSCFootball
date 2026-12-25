@@ -8,18 +8,18 @@ audio and data belong to EA, so don't distribute it with them.
 
 | Missing | Instead |
 |---|---|
-| FIFA 96's player sprites | our RENDERED and 3D players; the PLAYERS option leaves PIXEL out |
+| FIFA 96's player sprites | our RENDERED and 3D players; the Player art setting leaves Pixel out |
 | advertising boards | our own (`tools/make_boards.py`). Grass, nets and stands are our own either way (`stadium.gd`, `stadium_art.gd`) |
 | sound effects, the crowd | our own, made by `tools/make_sounds.py` (`brand/sounds/`); the crowd from CC0 recordings (`tools/sounds/`) |
 | `data/squads.json` (EA's names and ratings) | made-up players, the same ones every time (`placeholder_squads.gd`) |
 | crests, portraits | nothing in their place |
 
 **Real names, if you want them.** The made-up players can get real names: Settings, Player names on
-the title screen, then Space. The game asks Wikidata (wikidata.org, CC0) who plays for the 18 clubs and keeps
+the title screen, then Import real names. The game asks Wikidata (wikidata.org, CC0) who plays for the 18 clubs and keeps
 the answer on your computer (`user://names.json`); nothing is fetched before you ask, and no real name
 is in the repository. Only names change, not ratings or looks. Wikidata isn't complete: in December
-2026 it gave 224 of the 414 players a name, from 2 (Beveren, La Louvière) to 22 (Union). R puts the
-made-up names back. Saved cups and seasons follow. With `data/squads.json` there the option is gone.
+2026 it gave 224 of the 414 players a name, from 2 (Beveren, La Louvière) to 22 (Union). "Back to made-up
+names" undoes it. Saved cups and seasons follow. With `data/squads.json` there the option is gone.
 
 Each file is looked for on its own: with the originals built ("Rebuilding the assets") the game
 uses them as before.
@@ -71,7 +71,7 @@ yellow. A season saves to the same 3 slots as a cup, and Continue and Load pick 
 **Replays** (after a goal: Settings, on by default):
 - After a goal, an instant replay of the last 6 seconds plays at half speed, with an "R" in the
   corner. Any key skips it.
-- REPLAY in the pause menu shows the last 10 seconds, stepped: Space plays or pauses, ←/→ moves a
+- Replay in the pause menu shows the last 10 seconds, stepped: Space plays or pauses, ←/→ moves a
   frame, S changes the speed (¼, ½, 1×), Esc goes back to the menu.
 - Every goal and save is kept as a highlight. H on the full-time screen plays them in order.
 **Quick match** is one screen: the two clubs (←/→ goes through the league), Kick off, and the mode, the
@@ -93,6 +93,12 @@ shows 45 match minutes a half), pitch (outdoor 11 a side, or indoor 5 a side: se
 offside, fouls, cards, injuries, and what a draw does (stay a draw, or extra time and penalties). In
 Chaos Football a second page has the Chaos extras (see Chaos modifiers). The choices are kept for the
 next match until the game is closed.
+
+**Settings**, on the title screen and in the pause menu, has the player art, the replay after a goal and
+the volume of the music, the crowd and the effects (100% is the mix as it was made); then the controls,
+and the players' names (not in the middle of a match). A click on a volume's bar sets it, and you hear
+a little of it. Everything there is kept on disk (`user://settings.cfg`, the keys in
+`user://controls.cfg`).
 
 ## Chaos special actions
 
@@ -125,7 +131,7 @@ four for the Thunder Strike or the Bribe, two for the rest. Along the bottom, ea
 do right now (with the ball, without it, a ball in the air, a keeper holding it) in the
 buttons of the keyboard or gamepad he's using, Chaos costs grey when the bar is short; in
 front, the directions he's just entered (F2 hides them), or what a combo he couldn't afford
-needs ("LASER PASS: NEED 50"). **Esc → MOVES**, or **How to play** on the title screen, lists every move: its input in the keyboard's or
+needs ("LASER PASS: NEED 50"). **Esc → Moves**, or **How to play** on the title screen, lists every move: its input in the keyboard's or
 the gamepad's buttons, its cost and what it does, your line's moves first, with the
 animation looping beside it. Keeper moves command your keeper
 while you control an outfielder. Classic mode has none of these powers.
@@ -173,6 +179,7 @@ godot --headless --path game -s res://tests/sound_test.gd                       
 godot --headless --path game -s res://tests/names_test.gd                        # importing names: right club and line, ratings kept, saves renamed, back again, bad answers
 godot --headless --path game -s res://tests/stadium_test.gd                      # the net bulges, the scorers' fans jump, nothing over the last row in view
 godot --headless --path game -s res://tests/menu_test.gd                         # the menus by the keys: title to kick-off in two screens, every way back, rules, Continue, the mouse
+godot --headless --path game -s res://tests/settings_test.gd                     # volumes, what is kept on disk, the pause menu and its settings
 godot --headless --path game -s res://tests/injury_test.gd                       # injuries: odds by foul, slower and worse, forced subs, missed fixtures
 godot --headless --path game -s res://tests/replay_test.gd                       # replays: 10 s buffer, instant replay after a goal, pause-menu replay, highlights
 godot --headless --path game -s res://tests/tactics_test.gd                      # Tactic Slots: defaults, editing, saving, switching in play, cooldown, HUD
@@ -209,7 +216,7 @@ godot --path game -s res://tests/two_player_demo.gd --write-movie 2p.avi --fixed
 | Space / X at a free kick | Space: shoot (aim with the stick, freeKickAccuracy), X: pass |
 | Space at full time | back to the title screen, or in a cup to the bracket (the full-time screen shows possession, goals, shots, saves, fouls, cards, offsides and corners for each side, and the Man of the Match) |
 | 1–4 (player 2: keypad 1–4) | switch Tactic Slot: balanced, attack, defend, all out (keyboard only) |
-| Esc (gamepad Start) | pause: the clock, the AI and the ball stop. ↑/↓ and Space/Enter pick Resume, Moves (every move, see Chaos special actions), Replay (see Replays), Restart match or Quit to title; Esc again resumes |
+| Esc (gamepad Start) | pause: the clock, the AI and the ball stop. ↑/↓ and Space/Enter pick Resume, Substitutions, Moves (every move, see Chaos special actions), Replay (see Replays), Settings, and apart below them Restart match and Quit to title; Esc again resumes |
 | F1 | animation viewer |
 | F2 | hide / show the input trail in front of the prompts |
 | **2 players** | P1 (Brugge, yellow ring): WASD, Space shoot, X pass. P2 (Anderlecht, cyan ring): arrows, Enter shoot, Right Shift pass, Right Ctrl switch. P1 switches with Q |
@@ -226,7 +233,8 @@ scripts/stadium_art.gd    the grass, net, wall and seat textures, drawn at the s
 scripts/scoreboard.gd     score, clock, energy and tactics, top left
 scripts/menu_list.gd      a menu's rows and the keys, gamepad and mouse that work them
 scripts/rules_menu.gd     the rules of a quick match, and the Chaos extras
-scripts/settings_menu.gd  player art, replays, controls, names: over the title screen
+scripts/settings_menu.gd  picture and sound, controls, names: over the title screen and the pause menu
+scripts/game_settings.gd  what the settings keep on disk, and the audio buses (Music, Crowd, Effects)
 scripts/menu_frame.gd     what every menu shares: quiet ground, name top left, keys along the bottom, option rows, tabs
 scripts/title.gd          boot sequence: PTE intro video and end card (once), title screen with the main menu, title music
 scripts/quick_match.gd    the quick match screen: clubs, kick off, mode, players, line-up, rules
@@ -495,7 +503,7 @@ and `.gitignore` keeps it out of git. In a match the text follows the player art
 (`UiText.apply_font`, `fonts/README.md`): Rendered and 3D use the menus' font, Pixel uses Jersey 10
 (scaled up to match) with Pixelify Sans for headings.
 
-Settings (Player art) or the pause menu, mid-match: **Pixel** draws the players with FIFA
+Settings (Player art), on the title screen or mid-match in the pause menu: **Pixel** draws the players with FIFA
 96's sprites; **Rendered** with ours, rendered in Blender from a scripted low-poly footballer
 (`tools/blender/`, see the scripts' notes). They're palette-indexed like FIFA 96's, with their
 own palette (`assets/sprites/oscf_rendered/palette.png`), so the kit shader colours them the

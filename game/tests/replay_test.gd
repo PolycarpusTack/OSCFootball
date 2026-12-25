@@ -77,8 +77,8 @@ func _initialize() -> void:
 
 	# F-3-AC1: the pause menu's REPLAY: stepped, slowed, back to the menu
 	m._pause.set_paused(true)
-	m._pause._pick = m._pause.ITEMS.find("REPLAY")
-	m._pause._choose()
+	m._pause._list.choose_row("replay")
+	m._pause._list._choose()
 	var stepped_from: float = r.at
 	var right := InputEventKey.new()
 	right.physical_keycode = KEY_RIGHT
