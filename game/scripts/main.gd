@@ -98,6 +98,7 @@ const SFX := {
 	"whistle": "slot030", "long_whistle": "slot029", "roar": "slot021", "ooh": "slot005",
 }
 const CROWD_SOUND := "res://assets/audio/crowd/slot055.wav"
+const OWN_SOUNDS := "res://brand/sounds/"  # ours (tools/make_sounds.py), <key of SFX>.wav and crowd.wav: without FIFA 96's
 const THUNDER_HOLD := 0.8  # seconds to hold shoot for a Thunder Strike (needs a full bar)
 const SLOW_MO_SECONDS := 0.7  # real seconds of slow motion as a Thunder Strike leaves the foot
 ## The referee's own art (assets/sprites/oscf_roles) in place of the players' animations
@@ -2460,22 +2461,23 @@ func _portrait(entry: Dictionary) -> Texture2D:
 func play_sfx(key: String, volume_db := 0.0) -> void:
 	var p := _sfx_players[_sfx_next]
 	_sfx_next = (_sfx_next + 1) % _sfx_players.size()
-	var sound := "res://assets/audio/sfx/%s.wav" % SFX[key]
-	if ResourceLoader.exists(sound):  # FIFA 96's: without them, silence
-		p.stream = load(sound)
-		p.volume_db = volume_db
-		p.play()
+	p.stream = _sound("res://assets/audio/sfx/%s.wav" % SFX[key], key)
+	p.volume_db = volume_db
+	p.play()
 	if key.ends_with("whistle") and referee and not referee.busy():  # he's the one blowing it
 		referee.perform("ref_whistle")
 		if effects:
 			effects.play("whistle_ring", referee.position, Pitch.m(1.7), 0.6)
 
 
+## FIFA 96's sound at `original` when it's there, else our own `key`.
+static func _sound(original: String, key: String) -> AudioStreamWAV:
+	return load(original if ResourceLoader.exists(original) else OWN_SOUNDS + key + ".wav")
+
+
 func _start_crowd() -> void:
 	add_child(_crowd)
-	if not ResourceLoader.exists(CROWD_SOUND):
-		return
-	var stream: AudioStreamWAV = load(CROWD_SOUND)
+	var stream := _sound(CROWD_SOUND, "crowd")
 	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	stream.loop_end = int(stream.get_length() * stream.mix_rate)
 	_crowd.stream = stream

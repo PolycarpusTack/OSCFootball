@@ -11,7 +11,7 @@
     Instructions, league season, injuries, replays, Tactic Slots;
   - polish slice 1, menus, fonts, commentary (`docs/gpm/backlog-polish.md`);
   - polish slice 2, the match engine for Pixel and 3D (`docs/gpm/backlog-polish.md`, ADR-005).
-- **Tests:** 47 tests in `game/tests/*_test.gd`. On `main` with the real files the last full run
+- **Tests:** 48 tests in `game/tests/*_test.gd`. On `main` with the real files the last full run
   passed 44 of 45; the failure, `chaos_actions_test`, is a random check that passed 3 times alone
   (TD-S3). On the fixes' branch, without FIFA 96's files, the last full run passed 46
   of 47; `instructions_test` failed once, on a man sent off in its unseeded play; it now
@@ -35,6 +35,7 @@
 | Your line-up stays yours | `play_fixture` takes the saved formation too; `Lineup.checked` replaces only the players who are missing. The default eleven does the same, so a banned keeper no longer puts the right back in goal. Guard: `lineup_test` |
 | Two men on one spot no longer break the match | `AI.defend_spot` divided by zero there and the defender's position became NaN. Guard: `ratings_test` |
 | A goal kick goes past the man in its way | The keeper drove it low, straight at a striker waiting outside the box, who shot it back. Now he turns it up to 40° to get it past an opponent within 20 m (`_past_the_nearest`); aimed with the stick, it goes where you aim. Guard: `smoke_test` |
+| Our own sound without FIFA 96's files | Kick, pass, bounce, whistles, roar, "ooh" and a 16 s crowd loop, worked out by `tools/make_sounds.py` (numpy, no recordings) into `game/brand/sounds/`. FIFA 96's still play when they're there. Guard: `sound_test`. Not judged by ear yet: listen and say what to change |
 
 **Not checked:** a match with FIFA 96's real files. They weren't there; stand-in files under the
 same names gave the same match before and after. Run the tests once with the real files.

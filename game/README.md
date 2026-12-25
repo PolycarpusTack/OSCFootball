@@ -10,7 +10,7 @@ audio and data belong to EA, so don't distribute it with them.
 |---|---|
 | FIFA 96's player sprites | our RENDERED and 3D players; the PLAYERS option leaves PIXEL out |
 | grass, goal nets, stands, boards | plain pictures drawn at the start (`stand_in.gd`), our own boards and club crowds |
-| sound effects, the crowd | silence (the title music is ours and plays) |
+| sound effects, the crowd | our own, made by `tools/make_sounds.py` (`brand/sounds/`) |
 | `data/squads.json` (EA's names and ratings) | made-up players, the same ones every time (`placeholder_squads.gd`) |
 | crests, portraits | nothing in their place |
 
@@ -156,6 +156,7 @@ godot --headless --path game -s res://tests/season_test.gd                      
 godot --headless --path game -s res://tests/season_smoke_test.gd                 # a 4-club season: 2 matches on the pitch, the rest simulated, to a champion
 godot --headless --path game -s res://tests/away_test.gd                         # an away fixture: player 1 on the away side, change kit, result and table
 godot --headless --path game -s res://tests/frame_rate_test.gd                   # the same seeded match at 30, 60 and 120 fps
+godot --headless --path game -s res://tests/sound_test.gd                        # every sound there: FIFA 96's or our own; the crowd loops
 godot --headless --path game -s res://tests/injury_test.gd                       # injuries: odds by foul, slower and worse, forced subs, missed fixtures
 godot --headless --path game -s res://tests/replay_test.gd                       # replays: 10 s buffer, instant replay after a goal, pause-menu replay, highlights
 godot --headless --path game -s res://tests/tactics_test.gd                      # Tactic Slots: defaults, editing, saving, switching in play, cooldown, HUD
