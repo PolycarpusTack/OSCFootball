@@ -75,7 +75,7 @@ godot --path game -s res://tests/two_player_demo.gd --write-movie 2p.avi --fixed
 
 ```
 scripts/main.gd           Match: teams, possession, tackles, fouls, penalties, restarts, halves, control switching, goals, kick-offs, sound, HUD
-scripts/stadium.gd        3D pitch, boards, stands and goals from the original textures; TV camera; pitch-to-screen projection
+scripts/stadium.gd        3D pitch, boards, stands and goals, our own art; TV camera; pitch-to-screen projection
 scripts/title.gd          boot sequence: intro FMV, title screen, title music
 scripts/team_select.gd    pick both clubs from the league table
 scripts/ai.gd             AI decisions: hold formation (shifts with the ball), chase, dribble, pass, shoot, goalkeeping

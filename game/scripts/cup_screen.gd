@@ -13,7 +13,6 @@ extends Control
 const SCENE := "res://scenes/cup.tscn"
 const TITLE := "res://scenes/title.tscn"
 const MATCH := "res://scenes/main.tscn"
-const BACKGROUND := "res://brand/title.png"
 const YELLOW := Color("ffe34d")
 const GREY := Color(0.62, 0.62, 0.62)
 const TOP := 130.0
@@ -26,26 +25,16 @@ var _size_index := 1  # into Cup.SIZES
 var _club := 0  # into _clubs
 var _row := 0  # setup: 0 clubs, 1 your club, 2 slot, 3 start; continuing: the slot
 var _clubs: Array = []
-var _setup: Array[Label] = []
-var _prompt: Label
-var _heading: Label
+var _setup := Control.new()  # the choices before there is a cup, rebuilt on each refresh
 var _bracket := Control.new()
-var _back: TextureRect
+var _frame := MenuFrame.new()
 
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	_clubs = Team.league().map(func(d): return d.name)
-	_back = TextureRect.new()
-	_back.texture = load(BACKGROUND)
-	_back.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_back.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_back.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	add_child(_back)
-	_heading = _label("OSCF CUP", 30, YELLOW, Vector2(0, 40), 1280)
-	_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_prompt = _label("", 18, Color(0.85, 0.85, 0.85), Vector2(0, 670), 1280)
-	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(_frame)
+	add_child(_setup)
 	add_child(_bracket)
 	_club = maxi(0, _clubs.find(Match.home_club))
 	_row = slot - 1 if continuing else 0
@@ -54,10 +43,6 @@ func _ready() -> void:
 		var empty := range(SaveGame.SLOTS).filter(func(i): return saves[i].is_empty())
 		if not empty.is_empty():
 			slot = empty[0] + 1
-	for i in 4:
-		var l := _label("", 26, Color.WHITE, Vector2(0, 230 + i * 60), 1280)
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_setup.append(l)
 	_refresh()
 
 
@@ -81,38 +66,31 @@ static func leave_cup() -> void:
 
 func _refresh() -> void:
 	var cup := Match.competition as Cup
-	for l in _setup:
-		l.visible = cup == null
+	for c in _setup.get_children():
+		c.free()
 	_bracket.visible = cup != null
-	_back.modulate = Color(0.15, 0.15, 0.18) if cup == null else Color(0.07, 0.07, 0.09)  # the bracket needs it darker
 	if cup == null:
 		var saves := SaveGame.list()
 		var rows: Array
 		if continuing:
-			rows = range(SaveGame.SLOTS).map(func(i): return "SLOT %d   %s" % [i + 1, describe(saves[i])])
-			_heading.text = "CONTINUE"
-			_prompt.text = UiText.hint([["↑/↓", "choose"], ["SPACE", "load"], ["ESC", "back"]])
+			rows = range(SaveGame.SLOTS).map(func(i): return ["SLOT %d   %s" % [i + 1, describe(saves[i])], ""])
+			_frame.say("CONTINUE", "Your saved cups and seasons", [["↑/↓", "choose"], ["SPACE", "load"], ["ESC", "back"]])
 		else:
-			rows = ["CLUBS   ◀  %d  ▶" % Cup.SIZES[_size_index], "YOUR CLUB   ◀  %s  ▶" % _clubs[_club],
-				"SAVE IN   ◀  SLOT %d: %s  ▶" % [slot, describe(saves[slot - 1])], "START"]
-			_heading.text = "OSCF CUP"
-			_prompt.text = UiText.hint([["↑/↓", "choose"], ["←/→", "change"], ["SPACE", "start"], ["ESC", "back"]])
-		for i in _setup.size():
-			_setup[i].text = ("▶  " if i == _row else "") + (rows[i] if i < rows.size() else "")
-			_setup[i].add_theme_color_override("font_color", YELLOW if i == _row else Color.WHITE)
+			rows = [["CLUBS", str(Cup.SIZES[_size_index])], ["YOUR CLUB", _clubs[_club]],
+				["SAVE IN", "SLOT %d: %s" % [slot, describe(saves[slot - 1])]], ["START THE CUP", ""]]
+			_frame.say("OSCF CUP", "A new cup", [["↑/↓", "choose"], ["←/→", "change"], ["SPACE", "start"], ["ESC", "back"]])
+		for i in rows.size():
+			MenuFrame.option(_setup, Vector2(MenuFrame.LEFT, 120.0 + i * 52.0), 900.0, rows[i][0], rows[i][1], i == _row)
 		return
 	SaveGame.save(slot, cup)
 	_draw_bracket(cup)
 	if cup.done:
-		_heading.text = "%s WIN THE %s!" % [cup.winner.to_upper(), cup.name]
-		_prompt.text = UiText.hint([["SPACE", "back to the title"]])
+		_frame.say("%s WIN THE %s!" % [cup.winner.to_upper(), cup.name], "The final has been played", [["SPACE", "back to the title"]])
 	elif cup.knocked_out():
-		_heading.text = "%s · KNOCKED OUT" % cup.round_name()
-		_prompt.text = UiText.hint([["SPACE", "simulate to the end"], ["ESC", "title (saved)"]])
+		_frame.say(cup.name, "%s  ·  knocked out" % cup.round_name(), [["SPACE", "simulate to the end"], ["ESC", "title (saved)"]])
 	else:
 		var f := cup.next_fixture()
-		_heading.text = "%s · %s" % [cup.name, cup.round_name()]  # the bracket's first column says the round too
-		_prompt.text = UiText.hint([["SPACE", "play %s v %s" % [f.home, f.away]], ["ESC", "title (saved)"]])
+		_frame.say(cup.name, cup.round_name(), [["SPACE", "play %s v %s" % [f.home, f.away]], ["ESC", "title (saved)"]])
 
 
 ## One column per round, each tie as two lines (the winner in white, the loser grey, the
@@ -128,10 +106,10 @@ func _draw_bracket(cup: Cup) -> void:
 		var step := (BOTTOM - TOP) / ties
 		var round_ties: Array = cup.rounds[col] if col < cup.rounds.size() else []
 		_label(Cup.ROUND_NAMES.get(ties, ""), 14, GREY if col != cup.rounds.size() - 1 or cup.done else YELLOW,
-			Vector2(col * width + 24.0, TOP - 34.0), 0.0, _bracket)
+			Vector2(col * width + MenuFrame.LEFT, TOP - 34.0), 0.0, _bracket)
 		for i in ties:
 			var y := TOP + step * (i + 0.5) - font
-			var x := col * width + 24.0
+			var x := col * width + MenuFrame.LEFT
 			if i >= round_ties.size():
 				for line in 2:
 					_label("· · ·", font, GREY, Vector2(x, y + (font + 6) * line), 0.0, _bracket)

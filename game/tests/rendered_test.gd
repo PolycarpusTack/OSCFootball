@@ -122,13 +122,13 @@ func _initialize() -> void:
 	print("match options, PLAYERS row: %s, then %s" % [three_d, options._rows()[8]])
 	ok = ok and three_d == ["PLAYERS", "3D"] and solid and options._rows()[8] == ["PLAYERS", "PIXEL"] and not after_options
 	# P-1-AC2: the font follows it, on a Label already on screen: Pixelify Sans for Pixel, Exo 2 for Rendered
-	var shown: Label = options._labels[0]
+	var shown: Label = options.get_child(0).where
 	var font = shown.get_theme_font("font")
 	var pixel_font: String = font.resource_path if font is FontFile else font.base_font.resource_path
 	options._change(1)
 	var rendered_font: String = shown.get_theme_font("font").base_font.resource_path
 	match_script.set_player_art(0)  # back to Pixel
-	var heading = options.get_child(1).get_theme_font("font")  # MATCH OPTIONS
+	var heading = options.get_child(0).title.get_theme_font("font")  # MATCH OPTIONS
 	print("font: Pixel %s (heading %s), Rendered %s" % [pixel_font.get_file(), heading.base_font.resource_path.get_file(), rendered_font.get_file()])
 	ok = ok and pixel_font.ends_with("OSCFJersey.ttf") and rendered_font.ends_with("Exo2-Italic.ttf") \
 		and heading.base_font.resource_path.ends_with("PixelifySans.ttf")

@@ -17,6 +17,7 @@ var _teams: Array = []  # the human sides
 var _team_index := 0
 var _row := 0
 var _picked := -1  # slot picked to go off
+var _frame := MenuFrame.new()
 var _dyn := Control.new()
 
 
@@ -28,11 +29,7 @@ func _init(match_game, teams: Array) -> void:
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 11
-	var shade := ColorRect.new()
-	shade.color = Color(0.05, 0.05, 0.07, 0.93)
-	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(shade)
+	add_child(_frame)
 	_dyn.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_dyn.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_dyn)
@@ -148,10 +145,7 @@ func _refresh() -> void:
 	for c in _dyn.get_children():
 		c.free()
 	var t := _team()
-	_label("SUBSTITUTIONS  ·  %s" % t.name.to_upper(), 30, YELLOW, Vector2(0, 40), 1280, HORIZONTAL_ALIGNMENT_CENTER)
 	var left := t.subs_left - t.pending.size()
-	_label("%d LEFT   ·   THEY COME ON AT THE NEXT STOPPAGE" % left, 16, GREY, Vector2(0, 84), 1280,
-		HORIZONTAL_ALIGNMENT_CENTER)
 	var x := 210.0
 	var head := TOP - 26
 	for c in [["NO", 0, 30], ["NAME", 40, 0], ["POS", 280, 0], ["OVR", 330, 40], ["STA", 380, 40],
@@ -169,10 +163,8 @@ func _refresh() -> void:
 			_pitch_row(t.players[r], r, x, y)
 		else:
 			_bench_row(t.bench[r - _xi()], x, y)
-	var hint := UiText.hint([["↑/↓", "choose"], ["SPACE", "player off, then a sub on"], ["DEL", "call it off"], ["ESC", "back"]])
-	if _teams.size() > 1:
-		hint += "   TAB other side"
-	_label(hint, 15, GREY, Vector2(0, 690), 1280, HORIZONTAL_ALIGNMENT_CENTER)
+	_frame.say("SUBSTITUTIONS", "%s  ·  %d left  ·  they come on at the next stoppage" % [t.name, left], [["↑/↓", "choose"],
+		["SPACE", "player off, then a sub on"], ["DEL", "call it off"]] + ([["TAB", "other side"]] if _teams.size() > 1 else []) + [["ESC", "back"]])
 
 
 func _pitch_row(p: Footballer, slot: int, x: float, y: float) -> void:

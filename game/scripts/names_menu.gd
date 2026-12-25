@@ -5,7 +5,7 @@ extends Control
 ## (and breaks off a fetch). Nothing is fetched until it's asked for here.
 
 var _text := UiText.label("", 22, Color.WHITE)
-var _hint := UiText.label("", 16, Color(0.75, 0.75, 0.75))
+var _frame := MenuFrame.new()
 var _http := HTTPRequest.new()
 var _busy := false
 var _news := ""  # how the last import went
@@ -14,19 +14,11 @@ var _news := ""  # how the last import went
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var back := ColorRect.new()
-	back.color = Color(0.02, 0.06, 0.05, 0.94)
-	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(back)
-	var heading := UiText.label("PLAYER NAMES", 40, Color(1, 0.85, 0.2))
-	heading.position = Vector2(60, 24)
-	add_child(heading)
+	add_child(_frame)
 	_text.position = Vector2(60, 130)
 	_text.size = Vector2(1160, 0)
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_text)
-	_hint.position = Vector2(60, 670)
-	add_child(_hint)
 	_http.timeout = 60.0
 	_http.body_size_limit = 8 * 1024 * 1024
 	_http.use_threads = true
@@ -88,4 +80,4 @@ func _refresh() -> void:
 		if now[0] > 0:
 			keys.push_front(["R / Y", "made-up names"])
 		keys.push_front(["SPACE / A", "import again" if now[0] > 0 else "import real names"])
-	_hint.text = UiText.hint(keys)
+	_frame.say("PLAYER NAMES", "Made up, or real ones from Wikidata", keys)

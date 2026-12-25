@@ -21,18 +21,13 @@ var _labels: Array = []  # per row: [name, player 1's key, player 2's]
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var back := ColorRect.new()
-	back.color = Color(0.02, 0.06, 0.05, 0.94)
-	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(back)
-	_add_label(Vector2(60, 24), 40).text = "[color=#ffd933]CONTROLS[/color]"
+	add_child(MenuFrame.new("CONTROLS", "Both players' keys", [["↑/↓", "action"], ["←/→", "player"], ["ENTER", "change"], ["ESC / B", "back"]]))
 	_add_label(Vector2(420, 105), 20).text = "[color=#bbbbbb]PLAYER 1[/color]"
 	_add_label(Vector2(760, 105), 20).text = "[color=#bbbbbb]PLAYER 2[/color]"
 	for i in Human.ACTIONS.size() + 1:
 		_labels.append([60.0, 420.0, 760.0].map(func(x): return _add_label(Vector2(x, TOP + i * ROW), 22)))
 	_add_label(Vector2(60, 560), 16).text = ("[color=#bbbbbb]Gamepad (fixed): d-pad or stick move, B shoot, A pass, X / LB switch, Y special; tactics on the keyboard only.\n"
 		+ "Playing alone, player 1 moves with player 2's keys too.[/color]")
-	_add_label(Vector2(60, 680), 14).text = "[color=#bbbbbb]%s[/color]" % UiText.hint([["↑/↓", "action"], ["←/→", "player"], ["ENTER", "change"], ["ESC / B", "back"]])
 	visible = false
 
 

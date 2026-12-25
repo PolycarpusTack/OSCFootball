@@ -5,44 +5,21 @@ extends Control
 
 const MATCH := "res://scenes/main.tscn"
 const TEAM_MANAGER := "res://scenes/team_manager.tscn"
-const BACKGROUND := "res://brand/title.png"
 const HALF_LENGTHS := [2, 3, 5, 10, 20, 45]  # real minutes per half
-const TOP := 172.0
-const ROW := 31.0
+const TOP := 130.0
+const ROW := 47.0
 const ROWS := 11  # the rows before the Chaos modifiers, shown in Chaos Football only
 
 var _row := 0
-var _labels: Array[Label] = []
+var _page := Control.new()  # the rows, rebuilt on each refresh
 
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	var back := TextureRect.new()
-	back.texture = load(BACKGROUND)
-	back.set_anchors_preset(Control.PRESET_FULL_RECT)
-	back.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	back.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	back.modulate = Color(0.15, 0.15, 0.18)
-	add_child(back)
-	var heading := _label("MATCH OPTIONS", 30, Color(1, 0.85, 0.2))
-	heading.position.y = 40
-	var fixture := _label("%s  v  %s" % [Match.home_club, Match.away_club], 22, Color.WHITE)
-	fixture.position.y = 96
-	var hint := _label(UiText.hint([["↑/↓", "choose"], ["←/→", "change"], ["SPACE", "kick off"], ["ESC", "back"]]), 16, Color(0.85, 0.85, 0.85))
-	hint.position.y = 140
-	for i in ROWS + Match.MODIFIERS.size():
-		var l := _label("", 24, Color.WHITE)
-		l.position.y = TOP + i * ROW
-		_labels.append(l)
+	add_child(MenuFrame.new("MATCH OPTIONS", "%s v %s" % [Match.home_club, Match.away_club],
+		[["↑/↓", "choose"], ["←/→", "change"], ["SPACE", "kick off"], ["ESC", "back"]]))
+	add_child(_page)
 	_refresh()
-
-
-func _label(text: String, font_size: int, colour: Color) -> Label:
-	var l := UiText.label(text, font_size, colour)
-	l.size.x = 1280
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	add_child(l)
-	return l
 
 
 ## [name, current value as shown] per row.
@@ -63,15 +40,19 @@ func _rows() -> Array:
 
 
 func _refresh() -> void:
+	for c in _page.get_children():
+		c.free()
 	var rows := _rows()
 	_row = mini(_row, rows.size() - 1)
-	for i in _labels.size():
-		_labels[i].visible = i < rows.size()
-		if i >= rows.size():
-			continue
-		var picked := i == _row
-		_labels[i].text = ("%s:   ◀  %s  ▶" if picked else "%s:   %s") % rows[i]
-		_labels[i].add_theme_color_override("font_color", Color(1, 0.85, 0.2) if picked else Color(0.8, 0.8, 0.8))
+	for i in rows.size():  # the match left, the Chaos modifiers in a column of their own
+		var extra := i >= ROWS
+		MenuFrame.option(_page, Vector2(720.0 if extra else MenuFrame.LEFT, TOP + (i - ROWS if extra else i) * ROW), 520.0 if extra else 640.0,
+			rows[i][0], rows[i][1], i == _row)
+	if Match.chaos:
+		for heading in [["THE MATCH", MenuFrame.LEFT], ["CHAOS EXTRAS", 720.0]]:
+			var l := UiText.label(heading[0], 16, MenuFrame.GOLD, 0)
+			l.position = Vector2(heading[1], TOP - 30.0)
+			_page.add_child(l)
 
 
 ## Change the picked row's value one step.

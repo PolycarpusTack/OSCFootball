@@ -11,7 +11,6 @@ extends Control
 const SCENE := "res://scenes/season.tscn"
 const TITLE := "res://scenes/title.tscn"
 const MATCH := "res://scenes/main.tscn"
-const BACKGROUND := "res://brand/title.png"
 const YELLOW := Color("ffe34d")
 const GREY := Color(0.62, 0.62, 0.62)
 const COLUMNS := [["", 40], ["CLUB", 76], ["P", 330], ["W", 370], ["D", 410], ["L", 450], ["GF", 490], ["GA", 535],
@@ -25,25 +24,14 @@ var _row := 0  # setup: 0 your club, 1 slot, 2 start
 var _stats := false  # TAB: the stats tables instead of the table and fixtures
 var _clubs: Array = []
 var _page := Control.new()  # everything that changes, rebuilt on each refresh
-var _heading: Label
-var _prompt: Label
-var _back: TextureRect
+var _frame := MenuFrame.new()
 
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	_clubs = Team.league().map(func(d): return d.name)
-	_back = TextureRect.new()
-	_back.texture = load(BACKGROUND)
-	_back.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_back.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_back.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	add_child(_back)
+	add_child(_frame)
 	add_child(_page)
-	_heading = _label("", 30, YELLOW, Vector2(0, 30), 1280, self)
-	_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_prompt = _label("", 18, Color(0.85, 0.85, 0.85), Vector2(0, 670), 1280, self)
-	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_club = maxi(0, _clubs.find(Match.home_club))
 	if Match.competition == null:  # a new season goes in the first empty slot, if any
 		var saves := SaveGame.list()
@@ -66,7 +54,6 @@ func _refresh() -> void:
 	for c in _page.get_children():
 		c.free()
 	var season := Match.competition as Season
-	_back.modulate = Color(0.15, 0.15, 0.18) if season == null else Color(0.07, 0.07, 0.09)
 	if season == null:
 		_setup()
 		return
@@ -76,24 +63,20 @@ func _refresh() -> void:
 	else:
 		_table(season)
 		_fixtures(season)
+	var other := "table" if _stats else "stats"
 	if season.done:
-		_heading.text = "%s ARE CHAMPIONS!" % season.winner.to_upper()
-		_prompt.text = UiText.hint([["TAB", "table" if _stats else "stats"], ["SPACE", "back to the title"]])
+		_frame.say("%s ARE CHAMPIONS!" % season.winner.to_upper(), season.name, [["TAB", other], ["SPACE", "back to the title"]])
 	else:
-		_heading.text = "%s · ROUND %d OF %d" % [season.name, season.round + 1, season.rounds.size()]
-		_prompt.text = UiText.hint([["SPACE", "play"], ["S", "simulate my match"], ["TAB", "table" if _stats else "stats"],
-			["ESC", "title (saved)"]])
+		_frame.say(season.name, "Round %d of %d" % [season.round + 1, season.rounds.size()],
+			[["SPACE", "play"], ["S", "simulate my match"], ["TAB", other], ["ESC", "title (saved)"]])
 
 
 func _setup() -> void:
 	var saves := SaveGame.list()
-	var rows := ["YOUR CLUB   ◀  %s  ▶" % _clubs[_club],
-		"SAVE IN   ◀  SLOT %d: %s  ▶" % [slot, CupScreen.describe(saves[slot - 1])], "START"]
+	var rows := [["YOUR CLUB", _clubs[_club]], ["SAVE IN", "SLOT %d: %s" % [slot, CupScreen.describe(saves[slot - 1])]], ["START THE SEASON", ""]]
 	for i in rows.size():
-		_label(("▶  " if i == _row else "") + rows[i], 26, YELLOW if i == _row else Color.WHITE,
-			Vector2(0, 250 + i * 60), 1280).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_heading.text = "LEAGUE SEASON"
-	_prompt.text = UiText.hint([["↑/↓", "choose"], ["←/→", "change"], ["SPACE", "start"], ["ESC", "back"]])
+		MenuFrame.option(_page, Vector2(MenuFrame.LEFT, 120.0 + i * 52.0), 900.0, rows[i][0], rows[i][1], i == _row)
+	_frame.say("LEAGUE SEASON", "A new season", [["↑/↓", "choose"], ["←/→", "change"], ["SPACE", "start"], ["ESC", "back"]])
 
 
 ## The table, top first; the humans' clubs in yellow.
@@ -103,7 +86,7 @@ func _table(season: Season) -> void:
 	var rows := season.table()
 	for i in rows.size():
 		var r: Dictionary = rows[i]
-		var y := 114.0 + i * 29
+		var y := 114.0 + i * 30
 		var colour := YELLOW if r.club in season.humans else Color.WHITE
 		var cells := [str(i + 1), r.club, r.played, r.won, r.drawn, r.lost, r.gf, r.ga, ("+%d" % r.gd) if r.gd > 0 else str(r.gd), r.points]
 		for c in COLUMNS.size():

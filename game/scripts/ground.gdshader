@@ -15,7 +15,7 @@ uniform vec3 dark_grass : source_color = vec3(0.25, 0.50, 0.18);
 uniform vec3 dry_grass : source_color = vec3(0.56, 0.55, 0.29);
 uniform vec3 carpet : source_color = vec3(0.18, 0.56, 0.36);
 uniform vec3 floor_colour : source_color = vec3(0.42, 0.43, 0.45);
-uniform sampler2D blades : repeat_enable, filter_linear_mipmap_anisotropic;  // StadiumArt.grass: r blades, g patches
+uniform sampler2D blades : repeat_enable, filter_linear_mipmap;  // StadiumArt.grass: r blades, g patches
 
 const float LINE = 0.06;  // half a line's width, metres
 const float BAND = 5.25;  // mown bands: 20 along the pitch
@@ -64,8 +64,9 @@ void fragment() {
 	vec2 out_by = abs(at - half_pitch) - half_pitch;
 	float outside = max(out_by.x, out_by.y);  // metres outside the lines
 	// two sizes of blades, so the tiling doesn't show; the patches are far bigger
-	float grain = texture(blades, at / 3.0).r * 0.6 + texture(blades, at.yx / 7.3).r * 0.4;
-	float patches = texture(blades, at / 37.0).g * 0.6 + texture(blades, at.yx / 13.0).g * 0.4;
+	vec2 wide = texture(blades, at.yx / 11.0).rg;
+	float grain = texture(blades, at / 3.0).r * 0.65 + wide.r * 0.35;
+	float patches = texture(blades, at / 37.0).g * 0.6 + wide.g * 0.4;
 	vec3 colour;
 	if (indoor) {
 		colour = outside < 0.0 ? carpet * (0.94 + 0.12 * grain) : floor_colour * (0.9 + 0.2 * patches);

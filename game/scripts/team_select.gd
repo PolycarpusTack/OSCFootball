@@ -6,9 +6,8 @@ extends Control
 
 const TEAM_MANAGER := "res://scenes/team_manager.tscn"
 const TITLE := "res://scenes/title.tscn"
-const BACKGROUND := "res://brand/title.png"
 const ROW := 30.0
-const TOP := 118.0
+const TOP := 106.0
 
 var _clubs: Array = []
 var _pick := [0, 0]  # row of player 1's club, of the opponent's
@@ -19,22 +18,8 @@ var _cursors: Array[Label] = []
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	_clubs = Team.league()
-	var back := TextureRect.new()
-	back.texture = load(BACKGROUND)
-	back.set_anchors_preset(Control.PRESET_FULL_RECT)
-	back.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	back.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	back.modulate = Color(0.15, 0.15, 0.18)  # the bright title card mustn't compete with the table
-	add_child(back)
-	var heading := _label("JUPILER PRO LEAGUE", 30, Color(1, 0.85, 0.2))
-	heading.position = Vector2(0, 40)
-	heading.size.x = 1280
-	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var opponent := "PLAYER 2" if Match.players == 2 else "CPU"
-	var hint := _label(UiText.hint([["P1", "W / S"], [opponent, "↑/↓"], ["SPACE", "next"], ["ESC", "back"]]), 16, Color(0.85, 0.85, 0.85))
-	hint.position = Vector2(0, 84)
-	hint.size.x = 1280
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(MenuFrame.new("CHOOSE THE CLUBS", "Jupiler Pro League",
+		[["W / S", "your club"], ["↑/↓", "player 2's club" if Match.players == 2 else "the CPU's club"], ["SPACE", "team sheet"], ["ESC", "back"]]))
 	for i in _clubs.size():
 		var d: Dictionary = _clubs[i]
 		var y := TOP + i * ROW

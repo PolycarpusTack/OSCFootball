@@ -9,7 +9,7 @@ audio and data belong to EA, so don't distribute it with them.
 | Missing | Instead |
 |---|---|
 | FIFA 96's player sprites | our RENDERED and 3D players; the PLAYERS option leaves PIXEL out |
-| grass, goal nets, stands, boards | plain pictures drawn at the start (`stand_in.gd`), our own boards and club crowds |
+| advertising boards | our own (`tools/make_boards.py`). Grass, nets and stands are our own either way (`stadium.gd`, `stadium_art.gd`) |
 | sound effects, the crowd | our own, made by `tools/make_sounds.py` (`brand/sounds/`); the crowd from CC0 recordings (`tools/sounds/`) |
 | `data/squads.json` (EA's names and ratings) | made-up players, the same ones every time (`placeholder_squads.gd`) |
 | crests, portraits | nothing in their place |
@@ -165,6 +165,7 @@ godot --headless --path game -s res://tests/away_test.gd                        
 godot --headless --path game -s res://tests/frame_rate_test.gd                   # the same seeded match at 30, 60 and 120 fps
 godot --headless --path game -s res://tests/sound_test.gd                        # every sound there: FIFA 96's or our own; the crowd loops
 godot --headless --path game -s res://tests/names_test.gd                        # importing names: right club and line, ratings kept, saves renamed, back again, bad answers
+godot --headless --path game -s res://tests/stadium_test.gd                      # the net bulges, the scorers' fans jump, nothing over the last row in view
 godot --headless --path game -s res://tests/injury_test.gd                       # injuries: odds by foul, slower and worse, forced subs, missed fixtures
 godot --headless --path game -s res://tests/replay_test.gd                       # replays: 10 s buffer, instant replay after a goal, pause-menu replay, highlights
 godot --headless --path game -s res://tests/tactics_test.gd                      # Tactic Slots: defaults, editing, saving, switching in play, cooldown, HUD
@@ -214,7 +215,10 @@ godot --path game -s res://tests/two_player_demo.gd --write-movie 2p.avi --fixed
 
 ```
 scripts/main.gd           Match: teams, possession, tackles, fouls, penalties, restarts, halves, control switching, goals, kick-offs, sound, HUD
-scripts/stadium.gd        3D pitch, boards, stands and goals from the original textures; TV camera; pitch-to-screen projection
+scripts/stadium.gd        3D pitch, boards, stands in rows and goals; cheering, the net's bulge; TV camera; pitch-to-screen projection
+scripts/stadium_art.gd    the grass, net, wall and seat textures, drawn at the start; the shaders: ground, terrace, net, post (.gdshader)
+scripts/scoreboard.gd     score, clock, energy and tactics, top left
+scripts/menu_frame.gd     what every menu shares: quiet ground, name top left, keys along the bottom, option rows
 scripts/title.gd          boot sequence: PTE intro video and end card, title screen, title music
 scripts/team_select.gd    pick both clubs from the league table
 scripts/ai.gd             AI decisions: hold formation (shifts with the ball), chase, dribble, pass, shoot, goalkeeping
@@ -228,7 +232,7 @@ scripts/combo_input.gd    fighting-game input buffer; directions relative to the
 scripts/human.gd          one person at the controls: team, controlled player, shot/combo state; keyboard and gamepad bindings
 scripts/kit.gdshader      recolours kit parts of the original palette-indexed sprites
 scripts/anim_library.gd   autoload "Anims": all player animations, frame lookup by facing (8 dirs)
-scripts/pitch.gd          grass from the original texture, markings to real dimensions (18 px/m), baked into the 3D pitch's texture
+scripts/pitch.gd          the pitch's measures, outdoors and in (18 px/m)
 scripts/anim_viewer.gd    browse the 81 animations
 scripts/debug_overlay.gd  F3 overlay: AI decisions (Footballer.ai_state), ball ownership, match state, frame rate
 brand/                    our own art, in git: intro.ogv + intro_end.png (PTE intro), title.png (title and team select), title_music.ogg (title loop), ball/ (the ball's 8 roll frames), board_*.png (pitch-side boards), crowds/ (each club's supporters, <SHORT>.png; manifest.json)
@@ -355,12 +359,13 @@ are still there: `rm -r game/assets/audio/music game/data/*.csv* game/data/*.tra
 ```
 ffmpeg -i pte-intro-three-mascots.mp4 -c:v libtheora -q:v 7 -c:a libvorbis -q:a 5 brand/intro.ogv
 ffmpeg -i pte-end-card-three-mascots.png -vf scale=1280:720:flags=lanczos brand/intro_end.png
-ffmpeg -i OSCF_full.jpeg -vf scale=512:64:flags=lanczos brand/board_oscf_full.png
 ffmpeg -i OSCF_shor.jpeg -vf scale=512:64:flags=lanczos brand/board_oscf.png
-ffmpeg -i OSCF_newpanel.jpeg -vf scale=512:64:flags=lanczos brand/board_oscf_long.png
 ffmpeg -i OSCF_PTE_banner.jpeg -vf scale=512:64:flags=lanczos brand/board_pte.png
 ffmpeg -i OSCF_FullScreen.jpeg -vf scale=1280:-2:flags=lanczos brand/title.png
 ```
+
+`brand/board_name.png` and `brand/boards/` (each club's name in its colours) are drawn by
+`python3 tools/make_boards.py`.
 
 `brand/crowds/` comes from the 18 generated 2048×512 club crowds (six rows of fans, seamless
 left/right), each scaled to 1024×256 and named by the club's short code:

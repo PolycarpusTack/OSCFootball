@@ -11,11 +11,12 @@
     Instructions, league season, injuries, replays, Tactic Slots;
   - polish slice 1, menus, fonts, commentary (`docs/gpm/backlog-polish.md`);
   - polish slice 2, the match engine for Pixel and 3D (`docs/gpm/backlog-polish.md`, ADR-005).
-- **Tests:** 49 tests in `game/tests/*_test.gd`. On `main` with the real files the last full run
+- **Tests:** 50 tests in `game/tests/*_test.gd`. On `main` with the real files the last full run
   passed 44 of 45; the failure, `chaos_actions_test`, is a random check that passed 3 times alone
-  (TD-S3). On this branch, without FIFA 96's files, the last full run passed 48 of 49:
-  `rules_test` now and then fails by chance (the keeper's pass must be away in 0.5 s and took 0.63;
-  2 of 6 runs before the names import, 1 of 7 with it). Run at most 2 Godot instances at a time (more has OOM-killed desktop apps).
+  (TD-S3). On this branch, without FIFA 96's files, the last full run passed 47 of 49;
+  `rendered_test` was adapted to the new menus and passes since, and `rules_test` now and then fails
+  by chance (the keeper's pass must be away in 0.5 s and took 0.73; it did so before too) and passed
+  again. `stadium_test` came after that run and passes. Run at most 2 Godot instances at a time (more has OOM-killed desktop apps).
 - **Builds**, both from `b53de87`:
   - `build/OSCF.x86_64` started cleanly;
   - `build/OSCF.exe` is untested (no Windows or Wine here).
@@ -29,7 +30,7 @@
 
 | What | How |
 |---|---|
-| The game starts without FIFA 96's files | Our own Rendered / 3D players and plain stand-ins (`StandIn`) for the pitch, stadium and net; no PIXEL art to choose then; without `squads.json` made-up players (`PlaceholderSquads`). See `game/README.md` |
+| The game starts without FIFA 96's files | Our own Rendered / 3D players and our own pitch, stadium and net (now also with the files there); no PIXEL art to choose then; without `squads.json` made-up players (`PlaceholderSquads`). See `game/README.md` |
 | The frame rate no longer changes the match | The wind-up of a kick, the keeper's dive at a penalty and the Thunder Strike's slow motion count physics steps. Guard: `frame_rate_test` (30, 60 and 120 fps) |
 | Away fixtures are played away | `Match.human_away`; the pitch has the clubs as in the fixture. Guard: `away_test` |
 | Your line-up stays yours | `play_fixture` takes the saved formation too; `Lineup.checked` replaces only the players who are missing. The default eleven does the same, so a banned keeper no longer puts the right back in goal. Guard: `lineup_test` |
@@ -37,6 +38,8 @@
 | A goal kick goes past the man in its way | The keeper drove it low, straight at a striker waiting outside the box, who shot it back. Now he turns it up to 40° to get it past an opponent within 20 m (`_past_the_nearest`); aimed with the stick, it goes where you aim. Guard: `smoke_test` |
 | Our own sound without FIFA 96's files | Kick, pass, bounce, whistles, roar, "ooh" and a 24 s crowd loop, made by `tools/make_sounds.py` into `game/brand/sounds/`: the ball and whistle worked out, the crowd mixed from three CC0 recordings (`tools/sounds/README.md`), after the worked-out one sounded like the sea. FIFA 96's still play when they're there. Guard: `sound_test`. The second crowd is not judged by ear yet: listen and say what to change |
 | Names from Wikidata, on request | N on the title screen (`NamesMenu`, `WikidataNames`): made-up names stay the default, the import is kept in `user://names.json`. Tried for real on 2026-12-25: 224 of 414 names in a second. Guard: `names_test` (no network) |
+| Grass, nets, stands | The pitch per pixel (`ground.gdshader`), supporters in rows that jump at a goal (`terrace.gdshader`), a net on a frame that bulges, boards with the clubs' names. FIFA 96's grass, net and stand textures aren't used any more, its boards are. Costs about a third more than before on a software renderer (25 against 18 ms a frame); not measured on a graphics card. Guard: `stadium_test` |
+| UX round: match and menus | `Scoreboard`; prompts and specials together at the bottom; the referee's view fades out. Every menu on `MenuFrame`: same place for name and keys, options in rows. The menus' structure is the same as before: a new one is proposed, not built |
 
 **Not checked:** a match with FIFA 96's real files. They weren't there; stand-in files under the
 same names gave the same match before and after. Run the tests once with the real files.

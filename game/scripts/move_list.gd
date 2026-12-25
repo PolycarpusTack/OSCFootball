@@ -78,13 +78,7 @@ var _shown: Array = []  # this page's rows, in the order shown
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var back := ColorRect.new()
-	back.color = Color(0.02, 0.06, 0.05, 0.92)
-	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(back)
-	var title := _label("MOVES", 40, Color(1, 0.85, 0.2))
-	title.position = Vector2(60, 24)
-	add_child(title)
+	add_child(MenuFrame.new("MOVES", "Directions: → is toward the goal you attack", [["←/→", "page"], ["↑/↓", "move"], ["ESC / B", "back"]]))
 	_tabs.bbcode_enabled = true
 	_tabs.fit_content = true
 	_tabs.position = Vector2(60, 84)
@@ -114,9 +108,6 @@ func _ready() -> void:
 	_who.add_theme_font_size_override("font_size", 14)
 	_who.add_theme_color_override("font_color", Color(0.75, 0.75, 0.75))
 	add_child(_who)
-	var help := _label(UiText.hint([["←/→", "page"], ["↑/↓", "move"], ["ESC / B", "back"]]) + "     Directions: → is toward the goal you attack", 14, Color(0.75, 0.75, 0.75))
-	help.position = Vector2(60, 680)
-	add_child(help)
 	visible = false
 
 

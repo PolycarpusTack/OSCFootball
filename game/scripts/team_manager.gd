@@ -14,7 +14,6 @@ extends Control
 
 const OPTIONS := "res://scenes/match_options.tscn"
 const TEAM_SELECT := "res://scenes/team_select.tscn"
-const BACKGROUND := "res://brand/title.png"
 const PORTRAITS := "res://assets/portraits/"
 const CRESTS := "res://assets/clubs/"
 const YELLOW := Color(1, 0.85, 0.2)
@@ -58,18 +57,13 @@ var _with_ball := false
 var _tactics: Array = []  # the 4 Tactic Slots (Lineup.tactics); the first is the sheet's own
 var _slot := 0  # the slot the TACTICS page edits (keys 1-4)
 var _instructions := {}  # the edited slot's instructions: Team.INSTRUCTIONS key -> level
+var _frame := MenuFrame.new()
 var _dyn: Control  # everything that changes, rebuilt on each refresh
 
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	var back := TextureRect.new()
-	back.texture = load(BACKGROUND)
-	back.set_anchors_preset(Control.PRESET_FULL_RECT)
-	back.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	back.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	back.modulate = Color(0.15, 0.15, 0.18)
-	add_child(back)
+	add_child(_frame)
 	_dyn = Control.new()
 	_dyn.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_dyn)
@@ -295,23 +289,19 @@ func _header() -> void:
 		t.texture = load(crest)
 		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		t.position = Vector2(40, 22)
+		t.position = Vector2(640, 14)
 		t.size = Vector2(44, 44)
 		_dyn.add_child(t)
-	_label(_club.to_upper(), 30, YELLOW, Vector2(96, 18))
-	var who := "PLAYER %d" % (_side + 1)
-	_label("%s  ·  TEAM SHEET  ·  %s" % [who, _formation], 16, GREY, Vector2(98, 56))
 	var x := 820.0
 	for i in PAGES.size():
 		var on := i == _page
 		if on:
-			_rect(Vector2(x - 8, 28), Vector2(132, 34), Color(YELLOW, 0.22))
-		_label(PAGES[i], 22, YELLOW if on else GREY, Vector2(x, 30), 116, HORIZONTAL_ALIGNMENT_CENTER)
+			_rect(Vector2(x - 8, 20), Vector2(132, 34), Color(YELLOW, 0.22))
+		_label(PAGES[i], 22, YELLOW if on else GREY, Vector2(x, 22), 116, HORIZONTAL_ALIGNMENT_CENTER)
 		x += 150
-	var hint := UiText.hint([["↑/↓", "choose"], ["SPACE", "pick / swap"], ["←/→", "stats"], ["TAB", "tactics"], ["ENTER", "done"],
-		["ESC", "back"]]) if _page == 0 else UiText.hint([["1-4", "tactic slot"], ["↑/↓", "choose"], ["SPACE", "play the formation"],
+	_frame.say(_club.to_upper(), "Player %d  ·  team sheet  ·  %s" % [_side + 1, _formation], [["↑/↓", "choose"], ["SPACE", "pick / swap"], ["←/→", "stats"], ["TAB", "tactics"], ["ENTER", "done"],
+		["ESC", "back"]] if _page == 0 else [["1-4", "tactic slot"], ["↑/↓", "choose"], ["SPACE", "play the formation"],
 		["←/→", "instruction"], ["B", "with / without the ball"], ["TAB", "squad"], ["ENTER", "done"], ["ESC", "back"]])
-	_label(hint, 15, GREY, Vector2(0, 690), 1280, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 func _squad_page() -> void:
@@ -427,8 +417,8 @@ func _tactics_page() -> void:
 	for i in Team.TACTICS.size():  # the Tactic Slots, the edited one lit
 		var x := 450.0 + i * 200
 		if i == _slot:
-			_rect(Vector2(x, 68), Vector2(190, 24), Color(YELLOW, 0.25))
-		_label("%d  %s" % [i + 1, Team.TACTICS[i]], 15, YELLOW if i == _slot else GREY, Vector2(x, 70), 190,
+			_rect(Vector2(x, 80), Vector2(190, 24), Color(YELLOW, 0.25))
+		_label("%d  %s" % [i + 1, Team.TACTICS[i]], 15, YELLOW if i == _slot else GREY, Vector2(x, 82), 190,
 			HORIZONTAL_ALIGNMENT_CENTER)
 	var formation: String = _tactics[_slot].formation
 	_label("FORMATION", 16, YELLOW, Vector2(60, 96))
@@ -459,8 +449,8 @@ func _tactics_page() -> void:
 	_label("WITH THE BALL" if _with_ball else "WITHOUT THE BALL", 18, Color.WHITE, Vector2(60, y1 + 24))
 	_label("B: show the other", 13, GREY, Vector2(60, y1 + 50))
 	var view := PitchView.new()
-	view.position = Vector2(370, 96)
-	view.size = Vector2(880, 572)
+	view.position = Vector2(370, 110)
+	view.size = Vector2(880, 554)
 	view.shirt = _shirt
 	var slots: Array = Team.FORMATIONS[formation]
 	var xi: Array = _order.slice(0, 11) if formation == _formation else Lineup.refit(_squad, _order.slice(0, 11), formation)
