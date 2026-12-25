@@ -19,7 +19,9 @@
   Two more failed now and then because of their own set-up, not the game: `controls_test` (15 of 70; the
   other players got into the duels it checks) and `classic_test` (5 of 63; the shooter was still kicking).
   Mended, with the same checks: 176 of 176 and 131 of 131.
-  With the player jobs all 56 passed (`pause_test` after its keys followed the new row in the pause menu).
+  With the player jobs 55 of 56 passed in one go (`pause_test` and `move_list_test` after their keys followed
+  the new row in the pause menu). The other, `air_test`, fails about 1 time in 25: its winger may pass
+  instead of cross. Not new: with the same random seed it fails the same way before the manager match. Not mended yet.
   `frame_rate_test` can't run under `--fixed-fps`, and wants the machine to itself.
   Run at most 2 Godot instances at a time (more has OOM-killed desktop apps).
 - **Builds**, both from `b53de87`:

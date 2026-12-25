@@ -61,13 +61,12 @@ func _initialize() -> void:
 	var strip: String = actions.labels[0].text
 	check(strip.contains("LASER PASS") and not strip.contains("GRAPPLE"), "The HUD shows what the midfielder's buttons do: %s" % strip)
 
-	# the move list: Esc, down twice to Moves, Enter
+	# the move list: Esc, down three times to Moves, Enter
 	press(KEY_ESCAPE)
 	await process_frame
-	press(KEY_DOWN)
-	await process_frame
-	press(KEY_DOWN)
-	await process_frame
+	for i in 3:
+		press(KEY_DOWN)
+		await process_frame
 	press(KEY_ENTER)
 	await process_frame
 	var menu = m.get_children().filter(func(c): return c is CanvasLayer and c.get("_moves") != null)[0]
