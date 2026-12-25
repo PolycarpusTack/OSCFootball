@@ -10,7 +10,7 @@ audio and data belong to EA, so don't distribute it with them.
 |---|---|
 | FIFA 96's player sprites | our RENDERED and 3D players; the PLAYERS option leaves PIXEL out |
 | grass, goal nets, stands, boards | plain pictures drawn at the start (`stand_in.gd`), our own boards and club crowds |
-| sound effects, the crowd | our own, made by `tools/make_sounds.py` (`brand/sounds/`) |
+| sound effects, the crowd | our own, made by `tools/make_sounds.py` (`brand/sounds/`); the crowd from CC0 recordings (`tools/sounds/`) |
 | `data/squads.json` (EA's names and ratings) | made-up players, the same ones every time (`placeholder_squads.gd`) |
 | crests, portraits | nothing in their place |
 

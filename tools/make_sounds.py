@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""The game's own sound effects, worked out from scratch with numpy: no recordings, no samples,
-nothing of FIFA 96's. Always the same files (seeded).
+"""The game's own sound effects: nothing of FIFA 96's. Always the same files (seeded).
 
-  python3 tools/make_sounds.py [out_dir]     # default game/brand/sounds
+  python3 tools/make_sounds.py [out_dir]     # default game/brand/sounds; needs numpy and ffmpeg
 
 kick, pass, bounce: a thud whose pitch drops, plus the slap of the leather.
 whistle, long_whistle: a pea whistle, two close tones chopped by the pea.
-roar, ooh, crowd: many made-up voices (a buzz shaped by the mouth: its formants) over the hiss
-of a full stand. crowd is a loop without a seam.
+roar, ooh, crowd: real people, three CC0 recordings (tools/sounds/README.md) laid over each
+other at other pitches and distances. Few layers: with many, voices melt into the sound of the
+sea. crowd is a loop without a seam, with a supporters' drum and clapping in it.
 """
+import subprocess
 import sys
 import wave
 from pathlib import Path
@@ -17,8 +18,7 @@ import numpy as np
 
 RATE = 22050
 AH = [(730, 130, 1.0), (1150, 160, 0.6), (2500, 250, 0.22)]  # formants: Hz, width, strength
-OH = [(480, 110, 1.0), (850, 130, 0.5), (2400, 250, 0.08)]
-OO = [(330, 90, 1.0), (800, 120, 0.35), (2300, 250, 0.04)]
+SOURCES = Path(__file__).parent / "sounds"
 rng = np.random.default_rng(1996)
 
 
@@ -81,35 +81,103 @@ def whistle(length):
     return (tone * (0.35 + 0.65 * pea) + breath) * blow
 
 
-def shout(length, voices, formants, contour, envelope, hiss):
-    """`voices` people on one vowel, each a little early or late; contour(t): pitch, 1 = his own."""
-    t = seconds(length)
-    out = np.zeros(len(t))
-    for _ in range(voices):
-        late = rng.exponential(0.09)
-        own = rng.uniform(120, 210) if rng.random() < 0.8 else rng.uniform(220, 330)
-        pitch = own * contour(np.maximum(t - late, 0)) * (1 + 0.015 * wobble(len(t), 7))
-        lips = [(c * rng.uniform(0.9, 1.12), w, a) for c, w, a in formants]
-        out += voice(pitch, lips) * envelope(np.maximum(t - late, 0)) * rng.uniform(0.3, 1)
-    out /= np.sqrt(voices)
-    stand = shaped_noise(len(t), lambda f: mouth(f, [(c, w * 3, a) for c, w, a in formants]) * band(200, 3500)(f))
-    out += hiss * stand * envelope(t)
-    return out * np.clip((length - t) / 0.3, 0, 1)
+def recording(name):
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", SOURCES / name, "-ac", "1", "-ar", str(RATE), "-f", "f32le", "-"],
+                         check=True, capture_output=True).stdout
+    x = np.frombuffer(raw, "<f4").astype(float)
+    return x / np.sqrt(np.mean(x ** 2))
 
 
-def crowd(length, voices):
-    """A full stand between the big moments: the murmur, and people calling out in it."""
-    n = int(length * RATE)
-    stand = shaped_noise(n, lambda f: mouth(f, [(450, 350, 1.0), (1100, 600, 0.45), (2600, 900, 0.12)]) * band(150, 3500)(f))
-    out = stand * (1 + 0.16 * wobble(n, 0.6))
-    for _ in range(voices):
-        t = seconds(rng.uniform(0.25, 1.1))
-        own = rng.uniform(110, 280)
-        up = rng.uniform(-0.12, 0.18)
-        call = voice(own * (1 + up * t / t[-1]) * (1 + 0.01 * wobble(len(t), 8)), [AH, OH, OO][rng.integers(3)])
-        call *= np.abs(np.sin(np.pi * t / t[-1])) ** 0.7 * rng.exponential(0.11)
-        np.add.at(out, (rng.integers(n) + np.arange(len(t))) % n, call)  # round the seam
+def at_pitch(x, pitch):
+    """x played `pitch` times as fast."""
+    return np.interp(np.arange(0, len(x) - 1, pitch), np.arange(len(x)), x)
+
+
+def loop(x, n, start):
+    """n samples of x from `start` on, its end run into its beginning over half a second."""
+    f = RATE // 2
+    ramp = np.sqrt(np.linspace(0, 1, f))
+    round_ = x[:-f].copy()  # x itself without a seam, to read past its end
+    round_[:f] = x[:f] * ramp + x[-f:] * ramp[::-1]
+    piece = np.take(round_, start + np.arange(n + f), mode="wrap")
+    out = piece[:n].copy()
+    out[:f] = piece[:f] * ramp + piece[n:] * ramp[::-1]
     return out
+
+
+def filtered(x, gain):
+    return np.fft.irfft(np.fft.rfft(x) * gain(np.fft.rfftfreq(len(x), 1 / RATE)), len(x))
+
+
+def stadium(x, wet):
+    """The echo of the stands, running round."""
+    t = np.arange(len(x)) / RATE
+    echo = rng.standard_normal(len(x)) * np.exp(-t / 0.22) * (t > 0.03) * (t < 1.5)
+    echo /= np.sqrt(np.sum(echo ** 2))
+    return x + wet * np.fft.irfft(np.fft.rfft(filtered(x, band(200, 2200))) * np.fft.rfft(echo), len(x))
+
+
+def people(n, layers):
+    """The shouting recording once per (pitch, loudness, how muffled in Hz)."""
+    shouting = recording("crowd_shouting.ogg")
+    out = np.zeros(n)
+    for pitch, loud, muffled in layers:
+        x = at_pitch(shouting, pitch)
+        out += loud * filtered(loop(x, n, rng.integers(len(x))), band(180, muffled))
+    return out
+
+
+def clap(men):
+    """`men` clapping together, nearly."""
+    t = seconds(0.25)
+    out = np.zeros(len(t))
+    for _ in range(men):
+        late = abs(rng.normal(0, 0.012))
+        hz = rng.uniform(900, 1700)
+        out += shaped_noise(len(t), band(hz * 0.7, hz * 1.5)) * np.exp(-np.maximum(t - late, 0) / 0.012) * (t > late) * rng.uniform(0.4, 1)
+    return out / np.sqrt(men)
+
+
+def crowd(length):
+    n = int(length * RATE)
+    out = people(n, [(1.0, 1.0, 5000), (0.88, 0.4, 3000), (1.12, 0.25, 2500)])
+    out *= 1 + 0.18 * wobble(n, 0.4)
+    drum = thud(0.45, 130, 72, 0.03, 0.12, 0.08, (300, 1200), 0.02)
+    beat = 60 / 118
+    for start in (4.0, 4.0 + 8 * beat):  # clap, clap, clap-clap-clap, clap-clap-clap-clap
+        for b in (0, 1, 2, 2.5, 3, 4, 4.5, 5, 5.5):
+            for sound, loud in ((drum, 2.2), (clap(40), 1.0)):
+                i = int((start + b * beat) * RATE)
+                out[i:i + len(sound)] += loud * sound
+    return stadium(out, 0.2)
+
+
+def roar(length):
+    t = seconds(length)
+    n = len(t)
+    up = fade(t, 0.18, 1.5, 0.75)
+    out = people(n, [(1.15, 1.0, 6000), (1.0, 0.6, 5000), (1.3, 0.35, 4000)]) * up
+    for _ in range(14):  # a few long "yeah"s on top
+        late = rng.exponential(0.12)
+        pitch = rng.uniform(170, 330) * (1 + 0.3 * np.clip((t - late) / 0.3, 0, 1) - 0.15 * np.clip((t - 1) / 2, 0, 1))
+        out += 0.22 * voice(pitch * (1 + 0.02 * wobble(n, 6)), AH) * fade(np.maximum(t - late, 0), 0.12, rng.uniform(0.6, 1.6), 0.4)
+    clapping = recording("applause.ogg")
+    out += 0.4 * clapping[5 * RATE:5 * RATE + n] * fade(t, 1.0, 1.4, 0.9)
+    return stadium(out, 0.25) * np.clip((length - t) / 0.4, 0, 1)
+
+
+def ooh(length, men):
+    t = seconds(length)
+    one = recording("ooh.ogg")
+    out = np.zeros(len(t))
+    for _ in range(men):
+        late = rng.exponential(0.07)
+        own = rng.uniform(0.8, 1.7)
+        falls = 1.08 - 0.25 * np.clip((t - late) / 1.1, 0, 1)
+        where = np.cumsum(own * falls) * (t > late)
+        out += np.interp(where, np.arange(len(one)), one, right=0) * fade(np.maximum(t - late, 0), 0.12, 0.5, 0.3) * rng.uniform(0.4, 1)
+    out = out / np.sqrt(men) + 0.35 * people(len(t), [(0.95, 1.0, 3000)]) * fade(t, 0.15, 0.4, 0.4)
+    return stadium(out, 0.4) * np.clip((length - t) / 0.3, 0, 1)
 
 
 def save(path, sound, peak=None, rms=None):
@@ -134,11 +202,9 @@ def main():
     save(out / "bounce.wav", thud(0.22, 190, 118, 0.02, 0.040, 0.10, (350, 1500), 0.010), peak=0.7)
     save(out / "whistle.wav", whistle(0.38), peak=0.5)
     save(out / "long_whistle.wav", whistle(1.25), peak=0.5)
-    save(out / "roar.wav", shout(4.2, 90, AH, lambda t: 1 + 0.35 * np.clip(t / 0.35, 0, 1) - 0.12 * np.clip((t - 1.2) / 2, 0, 1),
-                                 lambda t: fade(t, 0.22, 1.5, 0.75), 0.8), rms=0.20)
-    save(out / "ooh.wav", shout(1.9, 60, OO, lambda t: 1.12 - 0.30 * np.clip((t - 0.25) / 1.1, 0, 1),
-                                lambda t: fade(t, 0.16, 0.45, 0.33), 0.35), rms=0.17)
-    save(out / "crowd.wav", crowd(16, 260), rms=0.16)
+    save(out / "roar.wav", roar(4.2), rms=0.20)
+    save(out / "ooh.wav", ooh(1.9, 22), rms=0.17)
+    save(out / "crowd.wav", crowd(24), rms=0.10)
 
 
 if __name__ == "__main__":
