@@ -539,7 +539,11 @@ would show (`Footballer.look()`), so replays work too:
 - he turns to where he's really going, not to one of 8 directions, leans into turns, starts and
   stops (`LEAN`), and watches the ball (`LOOK`);
 - standing he breathes; a keeper with the ball about is on his toes (`gready`); the referee points,
-  whistles and shows the card, held on for a moment (`HOLD`).
+  whistles and shows the card, held on for a moment (`HOLD`);
+- a keeper with the ball in his box, and a thrower, have it in their hands (`Match._see_who_holds()`,
+  `Ball.hold_puppet()`); he drops it and volleys it away. In the match it's still at his feet;
+- felled or after a dive he gets up, off his front, back or side (`UP`), from just before the match
+  has him free until just after; a kick's foot meets the ball as it leaves (`CONTACT`).
 
 FIFA 96's animations without a pose show the nearest one (`Puppet.NEAREST`).
 A light from the sprites' light direction casts the bodies' shadows on the grass

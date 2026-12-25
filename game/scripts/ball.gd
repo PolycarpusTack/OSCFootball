@@ -14,6 +14,7 @@ const ZIG_ZAG := 9.5  # px either side: what the old 6 px a tick at 60 ticks/s s
 signal kicked(speed: float)
 signal bounced(speed: float)
 
+const GRIP := 0.12  # seconds the 3D ball takes into a pair of hands, or out
 const RADIUS_3D := 0.2  # metres: the 3D edition's ball, about twice real like the sprite, to be seen
 const BALL_SHADER := preload("res://scripts/ball3d.gdshader")
 const DRAW_SCALE := 0.5  # drawing only: the 16 px frames at full scale were a ball 0.9 m across (4x real)
@@ -45,6 +46,10 @@ var _fx := Node2D.new()  # shadow, glow and trail
 var _to_screen: Callable
 var puppet: MeshInstance3D = null  # the 3D edition's ball (Match.solid), made by the match
 var _spin := Basis.IDENTITY  # its roll
+var _in_grip := false  # shown in someone's hands
+var _apart := Vector3.ZERO  # from where it's meant to be shown, since that changed: fades out
+var _apart_for := 0.0
+var _shown := Vector3.INF
 var _was := Vector2.INF  # where it was drawn last, for the roll
 
 
@@ -92,6 +97,33 @@ func _roll_puppet(at_pitch: Vector2, height: float) -> void:
 		_spin = _spin.orthonormalized()
 	puppet.transform = Transform3D(_spin, Vector3(at_pitch.x, height, at_pitch.y) / Pitch.PX_PER_M + Vector3.UP * r)
 	Puppet.ball = puppet.position
+
+
+## The 3D ball in the hands of the one of `puppets` who holds it, or back out of them, after they've
+## been posed. It goes between hands and pitch in GRIP seconds, not in a jump. Only for the eye:
+## the match has it on the ground at a keeper's feet.
+func hold_puppet(puppets: Array, delta: float) -> void:
+	if puppet == null or not Match.solid:
+		return
+	var by: Puppet = null
+	for p: Puppet in puppets:
+		if p and p.visible and p.holding:
+			by = p
+	var at := puppet.position
+	if by:
+		puppet.visible = true
+		at = at.lerp(by.hands(), by.grip())
+		at.y = maxf(at.y, RADIUS_3D)
+	if (by != null) != _in_grip:
+		_in_grip = by != null
+		_apart = _shown - at if _shown != Vector3.INF else Vector3.ZERO
+		_apart_for = 0.0 if _apart.length() < 3.0 else GRIP  # further: play was stopped or cut
+	_apart_for += delta
+	if _apart_for < GRIP:
+		at += _apart * (1.0 - smoothstep(0.0, GRIP, _apart_for))
+	puppet.position = at
+	_shown = at
+	Puppet.ball = at
 
 
 func make_puppet() -> MeshInstance3D:

@@ -173,6 +173,7 @@ var _restart_taker: Footballer
 var _wall: Array[Footballer] = []  # a free kick in range: the defenders in the wall
 var _wall_spots: Array[Vector2] = []
 var _restart_taken := false  # the taker has started the throw / kick; play on once it's left them
+var _placed: Footballer = null  # who has had the ball since before play went on: it was put down for him
 var _keeper_held := 0.0  # seconds a keeper has held the ball in his box
 var _offside: Array[Footballer] = []  # in an offside position when the last kick was played
 var _banner_left := 0.0
@@ -590,6 +591,7 @@ func _exit_tree() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_see_who_holds()
 	replay.record()
 	if _slow_mo_left > 0.0:  # real seconds, in physics steps: a timer would let the frame rate change the match
 		_slow_mo_left -= 1.0 / Engine.physics_ticks_per_second
@@ -700,8 +702,26 @@ func _process(delta: float) -> void:
 	_make_puppets()
 	for p in home.players + away.players + [referee]:
 		p.pose_puppet()
+	hand_ball(delta)
 	_aim_arrows.queue_redraw()
 	_mood_meter.queue_redraw()
+
+
+## The 3D ball into the hands of whoever holds it, once the bodies are posed (live or a replay's).
+func hand_ball(delta: float) -> void:
+	ball.hold_puppet((home.players + away.players).map(func(p): return p.puppet), delta)
+
+
+## Who has the ball in his hands, for the 3D edition to show: the thrower, or a keeper in his box
+## who got it in play (one taking a goal kick has it on the ground).
+func _see_who_holds() -> void:
+	var h := ball.holder
+	if state != State.PLAY:
+		_placed = h
+	elif h != _placed:
+		_placed = null
+	for p in home.players + away.players:
+		p.holding = p == h and (ball.in_hands or (_placed != h and keeper_holds(p)))
 
 
 ## Where the camera looks: the ball, a little toward the one human's man (two players: the ball).

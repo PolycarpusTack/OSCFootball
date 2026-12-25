@@ -98,6 +98,7 @@ var _sprite := Sprite2D.new()
 var _kit: Material  # the kit shader, for the palette-indexed FIFA 96 frames
 var _own_kit: Material  # the same kit for our own RGBA art (Team.own_art_material)
 var _rendered_kit: Material  # and for the Rendered player art (Team.rendered_material)
+var holding := false  # the ball is in his hands, not at his feet: only how the 3D edition shows it (Match._see_who_holds)
 var puppet: Puppet = null  # his body in the 3D edition (Match.solid), made by the match
 var _marks := Node2D.new()  # shadow, control ring and charge meter, drawn under the sprite
 
@@ -127,7 +128,7 @@ func _ready() -> void:
 ## For a replay, what he looks like now: [where, animation, how far into it, looping, facing,
 ## Chaos rotation and lift, shown].
 func look() -> Array:
-	return [position, _anim, _anim_time, not busy(), facing, chaos_rotation, chaos_lift, visible]
+	return [position, _anim, _anim_time, not busy(), facing, chaos_rotation, chaos_lift, visible, holding]
 
 
 ## Drawn as he looked (`l` from look()) at `screen`; nothing of his own state changes.

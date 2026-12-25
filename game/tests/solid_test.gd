@@ -27,6 +27,8 @@ func _initialize() -> void:
 	await create_timer(1.0).timeout
 
 	# S-4-AC2: everyone has a body in the stadium, where he is, and no sprite
+	for t in [m.home, m.away]:
+		t.subs_left = 0  # the same 22 all along
 	var actors: Array = m.home.players + m.away.players + [m.referee]
 	var placed := 0
 	for p in actors:
@@ -57,7 +59,7 @@ func _initialize() -> void:
 	var names: Array = root.get_node("Anims").names() + m.referee.anim_names.values()
 	var missing := names.filter(func(n): return puppet_script.pose_for(n, library) not in library)
 	print("%d poses for %d animations; without one: %s" % [library.size(), names.size(), missing])
-	ok = ok and missing.is_empty() and library.size() == 53
+	ok = ok and missing.is_empty() and library.size() == 57
 
 	# S-4-AC3: a turn about is smooth, at Puppet.TURN
 	var q = p0.puppet
@@ -99,11 +101,11 @@ func _initialize() -> void:
 	var hip: Node3D = q.find_child("hipR", true, false)
 	var track := anim.find_track(q._player.get_node(q._player.root_node).get_path_to(hip), Animation.TYPE_ROTATION_3D)
 	q.show_look(kick, 1.0)
-	var off_at_once := hip.quaternion.angle_to(anim.rotation_track_interpolate(track, 0.0))
+	var off_at_once := hip.quaternion.angle_to(anim.rotation_track_interpolate(track, q._at))
 	for i in 6:
 		kick[2] += 0.05
 		q.show_look(kick, 1.0)
-	var off_later := hip.quaternion.angle_to(anim.rotation_track_interpolate(track, kick[2]))
+	var off_later := hip.quaternion.angle_to(anim.rotation_track_interpolate(track, q._at))
 	print("kick's hip: %.2f rad off it at once, %.3f after 0.3 s" % [off_at_once, off_later])
 	ok = ok and off_at_once > 0.05 and off_later < 0.01
 
@@ -127,9 +129,9 @@ func _initialize() -> void:
 		print("%s at %.1f m/s: a flat foot slides %.2f m/s" % [gait[0], gait[1], usual])
 		ok = ok and usual < 0.12 * gait[1]
 
-	# every animation ends in its last pose, held (not round to its first: "bicycle" ends in "cycle")
+	# every animation ends in its last pose, held (not round to its first)
 	var held := true
-	for n in ["bicycle", "fall", "kick"]:
+	for n in ["tackle", "slide", "kick"]:
 		var over: Array = p0.look()
 		over[1] = n
 		over[3] = false
@@ -143,6 +145,28 @@ func _initialize() -> void:
 	print("actions held to the end: %s" % held)
 	ok = ok and held
 
+	# felled, he gets up: lying halfway, standing soon after the match has him free, in no jump
+	for n in ["fall", "bicycle", "divehed", "ghdsa", "gldsb"]:
+		var down: Array = [Vector2.ZERO, "xstandd", 0.0, true, 2, 0.0, 0.0, true]
+		var long: float = root.get_node("Anims").length_seconds(n)
+		var low := INF
+		var jumpy := 0.0
+		var prior := []
+		for i in int((long + 0.8) * 60.0):
+			await process_frame
+			down[1] = n if i / 60.0 < long else "xstandd"
+			down[2] = i / 60.0
+			down[3] = i / 60.0 >= long
+			own.show_look(down, 1.0)
+			low = minf(low, own._head.global_position.y)
+			var js: Array = own._joints.map(func(x): return x.quaternion)
+			for k in js.size():
+				jumpy = maxf(jumpy, js[k].angle_to(prior[k]) if prior else 0.0)
+			prior = js
+		var up: float = own._head.global_position.y
+		print("%s: head down to %.2f m, then up to %.2f; the most a joint turns in a picture %.2f" % [n, low, up, jumpy])
+		ok = ok and low < 0.7 and up > 1.7 and jumpy < 0.8
+
 	# he looks at the ball
 	puppet_script.ball = own.position + Vector3(0.0, 0.2, 20.0)
 	var idle: Array = p0.look()
@@ -150,6 +174,7 @@ func _initialize() -> void:
 	for i in 120:
 		await process_frame
 		puppet_script.ball = own.position + Vector3(0.0, 0.2, 20.0)
+		idle[2] = i / 60.0
 		own.show_look(idle, 1.0)
 	print("head turned %.2f rad to the ball" % own._look.x)
 	ok = ok and own._look.x < -0.8
@@ -171,6 +196,51 @@ func _initialize() -> void:
 			stood[p] = now
 	print("joints jumping: %d in %d pictures" % [jumps, pictures])
 	ok = ok and jumps < pictures / 2000.0
+
+	# a keeper who has the ball in his box in play has it in his hands, and it's on his foot when
+	# he plays it; the match still has it on the ground. One given a goal kick doesn't hold it.
+	var k = m.home.keeper()
+	while m.state != 1 or k.busy():  # (a kick he has begun would go on, and take the ball away)
+		await process_frame
+	k.position = m.home.goal_defended() + Vector2(m.home.side * 4.0 * px, 0.0)
+	m.ball.stop_at(k.position)
+	m.ball.take(k)  # at once: left loose he'd take it himself, and could play it straight away
+	k.think_timer = 5.0
+	for i in 30:
+		await process_frame
+	var grip: float = m.ball.puppet.position.distance_to(k.puppet.hands())
+	print("keeper holds %s: the ball %.2f m from his hands, %.1f m up; in the match at %.0f px" % [k.holding, grip, m.ball.puppet.position.y, m.ball.z])
+	ok = ok and k.holding and grip < 0.05 and m.ball.puppet.position.y > 0.9 and m.ball.z == 0.0
+	k.touch_cooldown = 0.0
+	k.pass_to(m.home.players[5])
+	# the picture never moves much more in a frame than the ball itself does: no jump as it leaves
+	# (awaiting process_frame, the picture is still that of the last step: so one frame of leeway)
+	var place := func(): return Vector3(m.ball.position.x, m.ball.z, m.ball.position.y) / px
+	var jump := 0.0
+	var at_foot := INF
+	var shown: Vector3 = m.ball.puppet.position
+	var places: Array[Vector3] = [place.call(), place.call(), place.call()]
+	for i in 20:
+		await process_frame
+		at_foot = minf(at_foot, m.ball.puppet.position.distance_to(k.puppet.find_child("ankleR", true, false).global_position))
+		var flown := maxf(places[2].distance_to(places[1]), places[1].distance_to(places[0]))
+		jump = maxf(jump, m.ball.puppet.position.distance_to(shown) - flown)
+		shown = m.ball.puppet.position
+		places = [places[1], places[2], place.call()]
+	print("punted: the ball comes within %.2f m of his ankle; the picture moves at most %.2f m more than the ball in a frame" % [at_foot, jump])
+	ok = ok and at_foot < 0.55 and jump < 0.35 and not k.holding and shown.distance_to(places[1]) < 0.3
+	m._award_restart("goal kick", m.home, m.home.goal_defended() + Vector2(m.home.side * 5.0 * px, 0.0))
+	await physics_frame
+	await physics_frame
+	print("goal kick: taker holds it %s" % m.ball.holder.holding)
+	ok = ok and not m.ball.holder.holding
+	m._award_restart("throw-in", m.home, Vector2(900.0, 40.0))
+	await physics_frame
+	await physics_frame
+	await process_frame
+	await process_frame
+	print("throw-in: holds it %s, the ball shown %s" % [m.ball.holder.holding, m.ball.puppet.visible])
+	ok = ok and m.ball.holder.holding and m.ball.puppet.visible
 
 	# S-4-AC5: a replay poses the bodies as they were, not as they are
 	await create_timer(3.0).timeout

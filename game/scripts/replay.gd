@@ -133,6 +133,7 @@ func _show(frame: Array, delta: float) -> void:
 	_m.ball.show_look(frame[1], _m.stadium.to_screen)
 	for a in frame[2]:
 		a[0].show_look(a[1], _m.stadium.to_screen(a[1][0]))
+	_m.hand_ball(delta)
 
 
 func _unhandled_input(event: InputEvent) -> void:

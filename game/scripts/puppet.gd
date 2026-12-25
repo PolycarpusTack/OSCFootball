@@ -13,7 +13,8 @@ const GAITS := {"run": "sprint", "ref_run": "sprint", "jog": "jog", "walk": "wal
 ## Metres a second the ground goes by under the drawn gait (SPRINT, JOG and WALK there): its cycle
 ## goes on by the ground he covers at this, so the feet don't slide.
 const STRIDE := {"sprint": 4.4 * SIZE, "jog": 2.8 * SIZE, "walk": 1.45 * SIZE}
-const UP := {"walk": ["jog", 2.8], "jog": ["sprint", 6.8]}  # the next gait, for going faster than this (m/s): the game's holds on a moment
+const STILL := 0.35  # m/s: slower and he puts his feet down, though the game's gait holds on
+const FASTER := {"walk": ["jog", 2.8], "jog": ["sprint", 6.8]}  # the next gait, for going faster than this (m/s): the game's holds on a moment
 const REF_GAITS := [["sprint", 5.0], ["jog", 2.2], ["walk", 0.0]]  # the referee has one run: by his speed, m/s
 ## Seconds one animation flows into the next: into an action quickly, back into a gait at ease,
 ## up off the ground slower.
@@ -21,7 +22,24 @@ const BLEND := 0.12
 const BLEND_GAIT := 0.26
 const BLEND_UP := 0.5
 const ROUND := ["sprint", "jog", "walk", "xstandd", "gready", "mark"]  # go round and round; anything else ends in its last pose
-const DOWN := ["fall", "slide", "divehed", "bicycle", "bulldozer_clear", "ghdsa", "ghdsb", "gldsa", "gldsb"]  # end on the ground
+const DOWN := ["slide", "bulldozer_clear"]  # end half down
+## How he gets up from what leaves him lying: from UP_LEAD seconds before the match has him free
+## again, and on while he sets off.
+const UP := {"fall": "up_front", "divehed": "up_front", "bicycle": "up_back",
+	"ghdsa": "up_left", "gldsa": "up_left", "ghdsb": "up_right", "gldsb": "up_right"}
+const UP_LEAD := 0.55
+const LAID := {"fall": 0.55, "divehed": 0.8, "bicycle": 1.25, "ghdsa": 0.72, "ghdsb": 0.72, "gldsa": 0.72, "gldsb": 0.72}  # seconds until he's down: not before then
+const UP_TIME := 0.8  # until he stands
+const UP_HURRY := 1.6  # quicker once he's free
+## Seconds into the model's kick the foot meets the ball; the match has it leave at
+## Footballer.KICK_CONTACT, so the kick starts that much further on.
+const CONTACT := {"kick": 0.33, "shoot": 0.42, "gdkick": 0.665}
+const PUNTED := ["kick", "shoot", "gdkick"]  # a keeper with the ball in his hands drops it and volleys it instead
+## The arms round a ball held at the chest: shoulders and elbows (rad: forward, in).
+const CARRY := [["shoulderL", 0.5, 0.06], ["elbowL", 1.25, 0.0], ["shoulderR", 0.5, -0.06], ["elbowR", 1.25, 0.0]]
+const CARRY_RATE := 6.0  # how quickly they close round it, 1/s
+const JOINTS := ["pelvis", "torso", "head", "hipL", "kneeL", "ankleL", "shoulderL", "elbowL", "hipR", "kneeR", "ankleR", "shoulderR", "elbowR"]
+const HAND := Vector3(0.0, -0.27, 0.0)  # from the elbow
 const HOLD := {"ref_card": 1.5, "ref_point": 1.3, "ref_whistle": 0.9}  # seconds the referee's gestures are held at least
 const TURN := 11.0  # how quickly he turns to where he's going, 1/s
 const TURN_MAX := 14.0  # rad/s, at most
@@ -36,7 +54,7 @@ const CHEST := 24.0  # pitch pixels up: the Chaos spin turns him about here, as 
 ## has. Everything else the game plays has its own (tools/blender/footballer.py, ANIMS).
 const NEAREST := {
 	"angryh": "xstandd", "belly": "fall", "bullref": "xstandd", "celfall": "fall", "collair": "fall",
-	"dummyrf": "run", "fwdstnd": "xstandd", "getup": "xstandd", "gguball": "gmdctch", "ggus": "xstandd",
+	"dummyrf": "run", "fwdstnd": "xstandd", "getup": "up_front", "gguball": "gmdctch", "ggus": "xstandd",
 	"gguthit": "xstandd", "ghdball": "gmdctch", "ghithw": "glwthrw", "gldball": "gldsa", "gmoveon": "walk",
 	"gpunchsa": "gpunchu", "gpunchsb": "gpunchu", "groin": "fall", "gsidest": "walk", "gstand": "xstandd",
 	"gstball": "gmdctch", "gwkball": "walk", "injankl": "fall", "injured": "fall", "kneesld": "slide",
@@ -77,6 +95,13 @@ var _time := 0.0  # ... and how far it was
 var _at := 0.0  # where the model's animation is
 var _held := ""  # a gesture held on after its animation (HOLD) ...
 var _hold := 0.0  # ... and how long it has been going
+var _last := []  # the look last shown ...
+var _waited := 0.0  # ... and for how long
+var _up := ""  # getting up (UP) ...
+var _up_for := 0.0  # ... for so long
+var holding := false  # the ball is in his hands
+var _punt := false  # ... and he's kicking it out of them
+var _carrying := 0.0  # how far his arms are round it, 0..1
 
 
 ## `kit` the player's 2D kit material (Footballer, the kit shader's uniforms): its colours.
@@ -89,7 +114,7 @@ func _init(kit: ShaderMaterial) -> void:
 	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	_fill_rest(_player)
 	_dress(kit)
-	for n in ["pelvis", "torso", "head", "hipL", "kneeL", "ankleL", "shoulderL", "elbowL", "hipR", "kneeR", "ankleR", "shoulderR", "elbowR"]:
+	for n in JOINTS:
 		_joints.append(_body.find_child(n, true, false))
 	_pelvis = _joints[0]
 	_torso = _joints[1]
@@ -114,7 +139,14 @@ func animations() -> Array:
 ## Posed as `l` (Footballer.look()) shows him; `giant` scales him up as the sprite.
 func show_look(l: Array, giant: float) -> void:
 	visible = l[7]
-	var delta := get_process_delta_time()
+	_waited += get_process_delta_time()
+	if l == _last:  # paused, or between two steps of the match or frames of a replay: as he was
+		scale = Vector3.ONE * giant
+		return
+	_last = l.duplicate()
+	# (a screen quicker than the match skips some; after a pause he goes on from where he was)
+	var delta := minf(_waited, maxf(get_process_delta_time(), 1.0 / Engine.physics_ticks_per_second))
+	_waited = 0.0
 	var at := Vector3(l[0].x, 0.0, l[0].y) / Pitch.PX_PER_M
 	var moved := at - _was if _was != Vector3.INF else Vector3.ZERO
 	var jumped := _was == Vector3.INF or moved.length() > 2.0  # a reset, a replay's cut
@@ -123,13 +155,19 @@ func show_look(l: Array, giant: float) -> void:
 	_was = at
 	_move(moved, delta, jumped)
 	# frame by frame in slow motion an action goes on by its own time, and so does the blend into it
-	var name := _pose_now(l, delta)
 	var step := delta
 	if l[1] == _anim and not l[3]:
 		step = clampf(l[2] - _time, 0.0, 0.1)
+	var held: bool = l.size() > 8 and l[8]
+	if l[1] != _anim or l[2] < _time - 0.05:
+		_punt = l[1] in PUNTED and (held or holding)
+	holding = held
+	var name := _pose_now(l, moved.length() < STILL * delta, delta, step)
 	_anim = l[1]
 	_time = l[2]
-	var t: float = _hold if _held != "" else l[2]
+	var t: float = _hold if _held != "" else _up_for if _up != "" else l[2]
+	if CONTACT.has(name):
+		t += CONTACT[name] - Footballer.KICK_CONTACT
 	if STRIDE.has(name):
 		_stride += moved.length() / (STRIDE[name] * giant)
 		t = _stride
@@ -138,6 +176,7 @@ func show_look(l: Array, giant: float) -> void:
 	_pose(name, t, name in ROUND, step, jumped)
 	_turn(l, moved, delta, jumped)
 	_carry(name, l, delta)
+	_close_arms(l, delta)
 	position = at
 	scale = Vector3.ONE * giant
 	# the Chaos spin is in the screen's plane, the camera's side-on: about the world's z
@@ -162,8 +201,14 @@ func _move(moved: Vector3, delta: float, jumped: bool) -> void:
 
 ## The model's animation for the look `l`: the referee's gestures held on, his run by his speed,
 ## a keeper ready for the ball.
-func _pose_now(l: Array, delta: float) -> String:
+func _pose_now(l: Array, stopped: bool, delta: float, step: float) -> String:
 	var name := pose_for(l[1], _library)
+	if _punt:
+		name = "gdkick"
+	elif name == "gdkick" and not l[3]:
+		name = "shoot"  # a goal kick, off the ground
+	if _getting_up(l, name, step):
+		return _up
 	if HOLD.has(name):
 		_hold = l[2]
 		_held = name if l[2] < HOLD[name] else ""
@@ -177,11 +222,29 @@ func _pose_now(l: Array, delta: float) -> String:
 		for g in REF_GAITS:
 			if _speed.length() >= g[1] * (0.85 if g[0] == _player.assigned_animation else 1.0):
 				return g[0]
-	while UP.has(name) and _speed.length() > UP[name][1]:
-		name = UP[name][0]
-	if name == "xstandd" and keeper and ball != Vector3.INF and ball.distance_to(_was) < KEEPER_READY:
+	while FASTER.has(name) and _speed.length() > FASTER[name][1]:
+		name = FASTER[name][0]
+	if name in ["walk", "jog", "sprint"] and stopped and _speed.length() < 4.0:
+		name = "xstandd"
+	if name == "xstandd" and keeper and not holding and ball != Vector3.INF and ball.distance_to(_was) < KEEPER_READY:
 		return "gready"
 	return name
+
+
+## Whether he's getting up: from near the end of what laid him down, until he's up and free, or
+## does something else.
+func _getting_up(l: Array, name: String, step: float) -> bool:
+	var anew: bool = l[1] != _anim or l[2] < _time - 0.05
+	if _up != "":
+		_up_for += step * (UP_HURRY if l[3] else 1.0)
+		if (anew and not l[3]) or (l[3] and _up_for >= UP_TIME):
+			_up = ""
+		return _up != ""
+	var lying: String = name if UP.has(name) else _player.assigned_animation  # or it was cut short
+	if UP.has(lying) and (l[3] or (lying == name and l[2] >= maxf(LAID[name], Anims.length_seconds(l[1]) - UP_LEAD))):
+		_up = UP[lying]
+		_up_for = 0.0
+	return _up != ""
 
 
 ## The joints as animation `name` has them `t` seconds in (round and round with `loops`). A new
@@ -237,7 +300,7 @@ func _turn(l: Array, moved: Vector3, delta: float, jumped: bool) -> void:
 ## shoulders a little after them.
 func _carry(name: String, l: Array, delta: float) -> void:
 	var want := Vector2.ZERO
-	if l[3] and _held == "" and ball != Vector3.INF:
+	if l[3] and _held == "" and not holding and ball != Vector3.INF:
 		var to := ball - _was
 		var far := Vector2(to.x, to.z).length()
 		if far > 0.3:
@@ -248,6 +311,31 @@ func _carry(name: String, l: Array, delta: float) -> void:
 	_look = _look.lerp(want, 1.0 - exp(-LOOK_RATE * delta))
 	_torso.quaternion = Quaternion(Vector3.UP, _look.x * 0.25) * _torso.quaternion
 	_head.quaternion = Quaternion(Vector3.UP, _look.x * 0.75) * _head.quaternion * Quaternion(Vector3.RIGHT, _look.y * 0.7)
+
+
+## His arms round the ball he holds, but for a throw, a catch or a dive, which have their own.
+func _close_arms(l: Array, delta: float) -> void:
+	var want := 1.0 if holding and (l[3] or _up != "") and not _punt else 0.0
+	_carrying = move_toward(_carrying, want, delta * CARRY_RATE)
+	if _carrying <= 0.0:
+		return
+	var w := smoothstep(0.0, 1.0, _carrying)
+	for c in CARRY:
+		var joint: Node3D = _joints[JOINTS.find(c[0])]
+		joint.quaternion = joint.quaternion.slerp(Quaternion(Vector3.BACK, c[2]) * Quaternion(Vector3.RIGHT, c[1]), w)
+
+
+## Where the ball is when it's in his hands (metres, in the stadium): between them, or in the
+## right one as he bowls it out.
+func hands() -> Vector3:
+	var left: Vector3 = _joints[JOINTS.find("elbowL")].global_transform * HAND
+	var right: Vector3 = _joints[JOINTS.find("elbowR")].global_transform * HAND
+	return left.lerp(right, 0.5 if _anim != "glwthrw" else lerpf(0.5, 1.0, smoothstep(0.1, 0.3, _time)))
+
+
+## How much the ball is in his hands: 1, but less as he punts it: dropped onto his foot, at the knee.
+func grip() -> float:
+	return 1.0 - 0.75 * smoothstep(0.0, 1.0, _time / Footballer.KICK_CONTACT) if _punt else 1.0
 
 
 ## Each part's material is named after its kit slot (footballer_gltf.py); coloured from `kit`.

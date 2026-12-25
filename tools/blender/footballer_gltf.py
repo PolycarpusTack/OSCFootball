@@ -102,10 +102,10 @@ def figure():
     """The body on footballer.py's joints. Faces +Y; its left is -X. Returns the joints."""
     root = fb.joint("root", None, (0.0, 0.0, 0.0))
     pelvis = fb.joint("pelvis", root, (0.0, 0.0, PELVIS))
-    Part().tube("shorts", [(0.09, 0.15, 0.105, 0.0), (0.02, 0.17, 0.12, -0.005), (-0.05, 0.178, 0.125, -0.01),
+    Part().tube("shorts", [(0.03, 0.13, 0.09, 0.0), (-0.01, 0.165, 0.115, -0.005), (-0.05, 0.178, 0.125, -0.01),
                            (-0.11, 0.15, 0.105, -0.005)], 14).hang("hips", pelvis)
     torso = fb.joint("torso", pelvis, (0.0, 0.0, 0.0))
-    Part().tube("striped", [(0.0, 0.165, 0.118, 0.0), (0.1, 0.158, 0.112, 0.0), (0.22, 0.172, 0.12, 0.004),
+    Part().tube("striped", [(-0.06, 0.206, 0.15, -0.006), (0.02, 0.19, 0.136, -0.003), (0.1, 0.158, 0.112, 0.0), (0.22, 0.172, 0.12, 0.004),
                             (0.33, 0.196, 0.13, 0.008), (0.42, 0.21, 0.126, 0.002), (0.475, 0.19, 0.108, -0.006),
                             (0.51, 0.13, 0.085, -0.01), (0.535, 0.068, 0.064, -0.008)], 16) \
         .tube("skin", [(0.5, 0.054, 0.056, -0.004), (0.62, 0.05, 0.053, 0.006)], 10).hang("body", torso)
@@ -124,7 +124,7 @@ def figure():
     j = {"root": root, "pelvis": pelvis, "torso": torso, "head": head}
     for side, x in SIDES:
         hip = fb.joint("hip" + side, pelvis, (0.095 * x, 0.0, -0.05))
-        Part().tube("shorts", [(0.05, 0.075, 0.1, 0.0), (0.0, 0.092, 0.112, 0.0), (-0.12, 0.096, 0.11, 0.0),
+        Part().tube("shorts", [(0.035, 0.06, 0.08, 0.0), (-0.01, 0.09, 0.11, 0.0), (-0.12, 0.096, 0.11, 0.0),
                                (-0.25, 0.1, 0.112, 0.0)]) \
             .tube("skin", [(-0.2, 0.082, 0.09, 0.0), (-0.3, 0.07, 0.076, 0.0), (-0.4, 0.056, 0.06, 0.002),
                            (-0.45, 0.05, 0.054, 0.004), (-0.48, 0.03, 0.034, 0.004)]).hang("thigh" + side, hip)
@@ -324,8 +324,63 @@ REF_CARD = fb.keyed([
     {**_REF, "shoulderR": 2.98, "elbowR": 0.08, "outR": 0.1, "torso": 0.05},
 ])
 
+# Up off the ground, each from how the falls and dives leave him: pushed up with the hands, a foot
+# drawn in under him, and away. The first pose is the one he lies in.
+_AWAY = {"hipL": 0.5, "kneeL": -0.75, "hipR": -0.25, "kneeR": -0.55, "torso": -0.28, "shoulderL": -0.4, "shoulderR": 0.4,
+         "elbowL": 1.0, "elbowR": 1.0}
+UP_FRONT = fb.keyed([
+    {"pelvis": -1.55, "hipL": 0.0, "kneeL": -0.8, "hipR": 0.0, "kneeR": -0.3, "head": 0.7, "shoulderL": 2.5, "shoulderR": 2.7,
+     "elbowL": 1.5, "elbowR": 1.2, "outL": 0.5, "outR": 0.5},
+    {"pelvis": -1.35, "hipL": 0.2, "kneeL": -0.5, "hipR": 0.05, "kneeR": -0.3, "torso": 0.15, "head": 0.6, "shoulderL": 1.0,
+     "shoulderR": 1.0, "elbowL": 1.3, "elbowR": 1.3, "outL": 0.3, "outR": 0.3},
+    {"pelvis": -1.1, "hipL": 1.2, "kneeL": -1.8, "hipR": 0.1, "kneeR": -0.7, "torso": 0.05, "head": 0.6, "shoulderL": 1.35,
+     "shoulderR": 1.35, "elbowL": 0.15, "elbowR": 0.15},
+    {"pelvis": -0.75, "hipL": 1.75, "kneeL": -2.0, "hipR": 0.25, "kneeR": -1.25, "torso": -0.35, "head": 0.6, "shoulderL": 1.2,
+     "shoulderR": 1.3, "elbowL": 0.2, "elbowR": 0.1},
+    {"pelvis": -0.3, "hipL": 1.35, "kneeL": -1.55, "hipR": -0.05, "kneeR": -1.0, "torso": -0.5, "head": 0.4, "shoulderL": 0.3,
+     "shoulderR": 0.7, "elbowL": 0.7, "elbowR": 0.6},
+    _AWAY,
+])
+UP_BACK = fb.keyed([
+    {"pelvis": 1.5, "hipL": 0.6, "kneeL": -0.9, "hipR": 0.3, "kneeR": -0.5, "shoulderL": -0.4, "shoulderR": -0.4, "elbowL": 1.0,
+     "elbowR": 1.0, "outL": 0.7, "outR": 0.7},
+    {"pelvis": 1.25, "hipL": 1.2, "kneeL": -1.5, "hipR": 0.9, "kneeR": -1.2, "torso": -0.7, "head": -0.3, "shoulderL": -0.7,
+     "shoulderR": -0.7, "elbowL": 0.3, "elbowR": 0.3, "outL": 0.4, "outR": 0.4},
+    {"pelvis": 0.75, "hipL": 1.9, "kneeL": -2.2, "hipR": 1.6, "kneeR": -2.2, "torso": -0.8, "head": 0.1, "shoulderL": -0.6,
+     "shoulderR": -0.8, "elbowL": 0.1, "elbowR": 0.1, "outL": 0.3, "outR": 0.3},
+    {"pelvis": -0.05, "hipL": 1.75, "kneeL": -2.2, "hipR": 1.5, "kneeR": -2.2, "torso": -0.65, "head": 0.4, "shoulderL": 0.9,
+     "shoulderR": 0.7, "elbowL": 0.4, "elbowR": 0.4, "outL": 0.3, "outR": 0.3},
+    {"pelvis": -0.15, "hipL": 1.1, "kneeL": -1.35, "hipR": 0.6, "kneeR": -1.2, "torso": -0.45, "head": 0.4, "shoulderL": 0.4,
+     "shoulderR": 0.4, "elbowL": 0.7, "elbowR": 0.7},
+    _AWAY,
+])
+
+
+def up_side(s):
+    """From a keeper's dive to his left (-1) or right (+1): over his knees onto his feet."""
+    under, over = ("L", "R") if s < 0 else ("R", "L")  # the leg he lies on, and the other
+    arms = {"shoulderL": 1.1, "shoulderR": 1.1, "elbowL": 1.5, "elbowR": 1.5, "outL": 0.05, "outR": 0.05}
+    turn = 0.6 * s
+    return fb.keyed([
+        {**arms, "pelvis": (None, 1.55 * s, turn), "kneeL": -1.2, "kneeR": -0.8, "hipL": 0.7, "hipR": 0.5, "shoulderL": 1.3,
+         "shoulderR": 1.3, "elbowL": 1.8, "elbowR": 1.8},
+        {**arms, "pelvis": (-0.25, 1.2 * s, turn * 0.9), "hipL": 1.1, "hipR": 1.1, "kneeL": -1.7, "kneeR": -1.7, "torso": (-0.2, -0.35 * s, None)},
+        {**arms, "pelvis": (-0.35, 0.45 * s, turn * 0.6), "hip" + under: 0.45, "knee" + under: -2.0, "hip" + over: 1.5, "knee" + over: -1.9,
+         "torso": (-0.3, -0.25 * s, None), "head": 0.3},
+        {**arms, "pelvis": (-0.2, 0.05 * s, turn * 0.3), "hip" + under: 0.1, "knee" + under: -1.45, "hip" + over: 1.45, "knee" + over: -1.6,
+         "torso": -0.4, "head": 0.35},
+        {**arms, "hip" + under: 0.1, "knee" + under: -0.8, "hip" + over: 0.75, "knee" + over: -1.0, "torso": -0.35, "head": 0.3},
+        {**arms, "hipL": 0.2, "kneeL": -0.35, "hipR": 0.2, "kneeR": -0.35, "torso": -0.12},
+    ])
+
+
+_UP = [0, 4, 9, 14, 19, 24]
 # name: pose, frames, start tick of each, as ANIMS
 EXTRA = {
+    "up_front": (UP_FRONT, 6, _UP),
+    "up_back": (UP_BACK, 6, _UP),
+    "up_left": (up_side(-1), 6, _UP),
+    "up_right": (up_side(1), 6, _UP),
     "ref_point": (REF_POINT, 4, [0, 5, 10, 16]),
     "ref_whistle": (REF_WHISTLE, 4, [0, 4, 9, 16]),
     "ref_card": (REF_CARD, 5, [0, 7, 13, 19, 26]),

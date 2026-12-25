@@ -45,6 +45,7 @@
 | Simulating your match uses your line-up | It played the club's default eleven, and a banned man shifted the others along. Now as on the pitch (`ResultSim.eleven`). Guard: `result_sim_test` |
 | Two tests that failed by chance | `rules_test` had the keeper pass while he was still in his previous kick, and minded a foul elsewhere on the pitch; `chaos_actions_test` (TD-S3) gave the AI too few chances to dive. What they demand hasn't changed |
 | 3D players: smoother and more natural | A new body and new motion (`tools/blender/footballer_gltf.py`, now also without Blender: `pip install bpy numpy`), 1.2× life size; run, jog and walk with feet that stay put; actions flow into one another; real heading, lean, eyes on the ball; breathing, a keeper on his toes, the referee's gestures (`Puppet`). Joints jumping over 0.7 rad in a picture: 131 → 0.2 a player-minute. Two old faults fixed: a joint held still in an animation lost its pose, and an action flashed its first pose at its end. Posing 23 bodies costs 0.8 ms (was 0.4). Guard: `solid_test` |
+| 3D: the ball in the hands, and getting up | A keeper holds the ball at his chest, also after a dive, and volleys it out of his hands; a thrower's ball shows (it didn't in 3D); players get up off their front, back or side. Only for the eye: same seed, same match (`Puppet`, `Ball.hold_puppet`). Guard: `solid_test` |
 
 **Not checked:** a match with FIFA 96's real files. They weren't there; stand-in files under the
 same names gave the same match before and after. Run the tests once with the real files.
@@ -72,8 +73,10 @@ same names gave the same match before and after. Run the tests once with the rea
    - injury rates.
 2. **Possible slice 3 (3D polish):**
    - an outline (not needed so far: the larger bodies stand out);
-   - the keeper holding the ball in his hands, a real get-up, and poses for the FIFA 96 animations
-     that show a stand-in (`Puppet.NEAREST`);
+   - poses for the FIFA 96 animations that show a stand-in (`Puppet.NEAREST`);
+   - the referee's card itself, in his hand;
+   - open question: with fouls off a dive can still be bought (a foul and a free kick), which now and
+     then fails `options_test` (seen twice, by chance). `pause_test` failed once too, cause not found;
    - frame times measured on a quiet machine. The last 3D median was 5.7–8.9 ms, but the
      machine was swapping.
 3. **Technical debt:**
