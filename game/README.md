@@ -39,7 +39,8 @@ Or **SEASON**: the Jupiler Pro League, the 18 clubs twice each, 34 rounds. The s
 shows:
 - the table (3 points for a win, then goal difference and goals scored);
 - the round's fixtures and results;
-- your next match, and who is suspended for it.
+- your next match, at home or away as the fixture has it, and who is suspended for it (the best
+  man on your bench takes his place; the others stay where you put them).
 
 Space plays your match, and the round's other scores come in on the banner as you play
 ("LATEST"). S simulates your match instead. TAB shows the top scorers, the cards and the best
@@ -153,6 +154,8 @@ godot --headless --path game -s res://tests/cup_flow_test.gd                    
 godot --headless --path game -s res://tests/cup_smoke_test.gd                    # a whole cup of 4 to a winner
 godot --headless --path game -s res://tests/season_test.gd                       # season: fixtures, table, scorers, cards, suspensions, save round trip
 godot --headless --path game -s res://tests/season_smoke_test.gd                 # a 4-club season: 2 matches on the pitch, the rest simulated, to a champion
+godot --headless --path game -s res://tests/away_test.gd                         # an away fixture: player 1 on the away side, change kit, result and table
+godot --headless --path game -s res://tests/frame_rate_test.gd                   # the same seeded match at 30, 60 and 120 fps
 godot --headless --path game -s res://tests/injury_test.gd                       # injuries: odds by foul, slower and worse, forced subs, missed fixtures
 godot --headless --path game -s res://tests/replay_test.gd                       # replays: 10 s buffer, instant replay after a goal, pause-menu replay, highlights
 godot --headless --path game -s res://tests/tactics_test.gd                      # Tactic Slots: defaults, editing, saving, switching in play, cooldown, HUD

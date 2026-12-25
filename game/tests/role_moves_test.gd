@@ -46,9 +46,10 @@ func on_line(t, role: String, at: Vector2, ball := false):
 	return p
 
 
-## Let a line move's wind-up run out: its contact is on a timer.
+## Let a line move's wind-up run out: its contact is on a timer, counted in physics steps, so
+## this one is too (a slow first frame would end a frame timer early).
 func past_contact() -> void:
-	await create_timer(m.line_moves.LIST.D.contact + 0.1).timeout
+	await create_timer(m.line_moves.LIST.D.contact + 0.1, true, true).timeout
 
 
 func contact(id: String) -> void:
