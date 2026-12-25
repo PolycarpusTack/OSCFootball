@@ -4,7 +4,7 @@ extends RefCounted
 ## the repository): the same shape as that file, with invented names and invented ratings. Always
 ## the same players for the same club, so team sheets and saved seasons keep working. The clubs
 ## get weaker down the league table (data/league.json), nothing more: no real player's name or
-## rating is in here.
+## rating is in here. Whoever plays can put real names on them (WikidataNames); the ratings stay.
 
 ## As tools/build_ea_assets.py orders a squad: the best 4-4-2, then the others.
 const XI := ["GK", "RB", "CB", "CB", "LB", "RW", "CM", "CM", "LW", "ST", "ST"]
@@ -35,8 +35,12 @@ const PROFILE := {
 }
 
 
-## {club name: [squad entries]} for every club of the league.
+## {club name: [squad entries]} for every club of the league, with the imported names if there are any.
 static func all() -> Dictionary:
+	return WikidataNames.put_on(made_up())
+
+
+static func made_up() -> Dictionary:
 	var out := {}
 	var clubs := Team.league()
 	for i in clubs.size():

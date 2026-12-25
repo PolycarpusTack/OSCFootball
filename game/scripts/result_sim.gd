@@ -33,6 +33,12 @@ const LINES := {
 static var _squads := {}  # data/squads.json, read once: a season simulates hundreds of fixtures
 
 
+## The squads have changed (WikidataNames): read them again for the next fixture.
+static func forget_squads() -> void:
+	_squads = {}
+
+
+
 ## `sheets`: optional team sheets ({"xi": [ids]}) per club, e.g. the human's; otherwise the
 ## default eleven (Lineup.auto_pick). `out`: per club, the names of players who can't play
 ## (suspended).

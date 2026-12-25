@@ -12,7 +12,6 @@ const MIN_CLUBS := 4
 const MAX_CLUBS := 18
 const YELLOW_BAN := 5  # yellows that cost a fixture (an assumed rule: there's no source for ours)
 
-var rounds: Array = []  # every round's fixtures, drawn at the start
 var round := 0  # the round being played (rounds.size() when it's over)
 var bans := {}  # club -> {player name: fixtures still to miss}
 var yellows := {}  # club -> {player name: yellows so far}
@@ -224,6 +223,12 @@ func status() -> String:
 static func ordinal(n: int) -> String:
 	var suffix: String = "TH" if n % 100 in [11, 12, 13] else {1: "ST", 2: "ND", 3: "RD"}.get(n % 10, "TH")
 	return "%d%s" % [n, suffix]
+
+
+func rename_players(renamed: Dictionary) -> void:
+	super(renamed)
+	_rename_counts(bans, renamed)
+	_rename_counts(yellows, renamed)
 
 
 func to_dict() -> Dictionary:

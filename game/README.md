@@ -14,6 +14,13 @@ audio and data belong to EA, so don't distribute it with them.
 | `data/squads.json` (EA's names and ratings) | made-up players, the same ones every time (`placeholder_squads.gd`) |
 | crests, portraits | nothing in their place |
 
+**Real names, if you want them.** The made-up players can get real names: N (gamepad X) on the title
+screen, then Space. The game asks Wikidata (wikidata.org, CC0) who plays for the 18 clubs and keeps
+the answer on your computer (`user://names.json`); nothing is fetched before you ask, and no real name
+is in the repository. Only names change, not ratings or looks. Wikidata isn't complete: in December
+2026 it gave 224 of the 414 players a name, from 2 (Beveren, La Louvière) to 22 (Union). R puts the
+made-up names back. Saved cups and seasons follow. With `data/squads.json` there the option is gone.
+
 Each file is looked for on its own: with the originals built ("Rebuilding the assets") the game
 uses them as before.
 
@@ -157,6 +164,7 @@ godot --headless --path game -s res://tests/season_smoke_test.gd                
 godot --headless --path game -s res://tests/away_test.gd                         # an away fixture: player 1 on the away side, change kit, result and table
 godot --headless --path game -s res://tests/frame_rate_test.gd                   # the same seeded match at 30, 60 and 120 fps
 godot --headless --path game -s res://tests/sound_test.gd                        # every sound there: FIFA 96's or our own; the crowd loops
+godot --headless --path game -s res://tests/names_test.gd                        # importing names: right club and line, ratings kept, saves renamed, back again, bad answers
 godot --headless --path game -s res://tests/injury_test.gd                       # injuries: odds by foul, slower and worse, forced subs, missed fixtures
 godot --headless --path game -s res://tests/replay_test.gd                       # replays: 10 s buffer, instant replay after a goal, pause-menu replay, highlights
 godot --headless --path game -s res://tests/tactics_test.gd                      # Tactic Slots: defaults, editing, saving, switching in play, cooldown, HUD
@@ -199,6 +207,7 @@ godot --path game -s res://tests/two_player_demo.gd --write-movie 2p.avi --fixed
 | F2 | hide / show the input trail in front of the prompts |
 | **2 players** | P1 (Brugge, yellow ring): WASD, Space shoot, X pass. P2 (Anderlecht, cyan ring): arrows, Enter shoot, Right Shift pass, Right Ctrl switch. P1 switches with Q |
 | **Gamepad** | left stick or d-pad: move, B: shoot (hold for power) / slide, A: pass, X or LB: switch. Alone: any pad is player 1's. Two players: one pad goes to player 2 (player 1 keeps the keyboard), two pads are player 1's and player 2's in connection order. Plugging in or out rebinds |
+| N (gamepad X) on the title screen | the players' names: import real ones from Wikidata, or back to made up |
 | F3 | debug overlay: each player's AI decision (chase, defend, support, dribble, pass, shoot, keeper states), BUSY while an animation locks them, touch cooldown; ball holder and last touch; frame rate, match state, clock, ball height/speed, energy |
 
 ## Layout

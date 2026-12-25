@@ -3,7 +3,7 @@ extends Control
 ## with the title music until Space / Enter (gamepad A, B or Start) goes to team select.
 ## Left / Right picks Chaos or Classic Football (Match.chaos), Up / Down one or two
 ## players (Match.players), a cup (CupScreen), a league season (SeasonScreen), or CONTINUE a saved one. M (gamepad Y) shows every move (MoveList), C the keys
-## (ControlsMenu); Esc / B goes back.
+## (ControlsMenu), N (gamepad X) the players' names (NamesMenu) when they're made up; Esc / B goes back.
 ## The menu sits in the dark band along the title card's bottom.
 
 const INTRO := "res://brand/intro.ogv"
@@ -24,6 +24,7 @@ var _mode := Label.new()
 var _music := AudioStreamPlayer.new()
 var _moves := MoveList.new()
 var _controls := ControlsMenu.new()
+var _names := NamesMenu.new()
 var _time := 0.0
 
 
@@ -48,7 +49,7 @@ func _ready() -> void:
 	_title.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_title.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_title.visible = false
-	_prompt.text = "PRESS SPACE TO KICK OFF      M / Y: MOVES      C: CONTROLS"
+	_prompt.text = "PRESS SPACE TO KICK OFF      M / Y: MOVES      C: CONTROLS" + ("      N / X: NAMES" if Lineup.made_up() else "")
 	_prompt.add_theme_font_size_override("font_size", 26)
 	_prompt.add_theme_color_override("font_outline_color", Color.BLACK)
 	_prompt.add_theme_constant_override("outline_size", 8)
@@ -75,6 +76,7 @@ func _ready() -> void:
 	add_child(_music)
 	add_child(_moves)  # last: over everything
 	add_child(_controls)
+	add_child(_names)
 	_video.play()
 
 
@@ -119,6 +121,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _controls.visible:
 		if key or button:
 			_controls.handle(event)
+	elif _names.visible:
+		if key or button:
+			_names.handle(event)
 	elif _moves.visible:
 		if (key and event.keycode in [KEY_ESCAPE, KEY_M]) or (button and event.button_index in [JOY_BUTTON_B, JOY_BUTTON_Y]):
 			_moves.visible = false
@@ -126,6 +131,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_moves.handle(event)
 	elif _video.visible or _end_card.visible:
 		_show_title()
+	elif Lineup.made_up() and ((key and event.keycode == KEY_N) or (button and event.button_index == JOY_BUTTON_X)):
+		_names.open()
 	elif key and event.keycode == KEY_C:
 		_controls.open()
 	elif (key and event.keycode == KEY_M) or (button and event.button_index == JOY_BUTTON_Y):

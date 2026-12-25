@@ -9,6 +9,7 @@ extends RefCounted
 var name := ""
 var clubs: Array = []
 var humans: Array = []  # the clubs people play: their fixtures are never simulated
+var rounds: Array = []  # of Arrays of fixtures: a cup's last is the one being played; a season's are all drawn at the start
 var winner := ""
 var done := false
 var rng := RandomNumberGenerator.new()
@@ -66,6 +67,24 @@ func _book_injuries(fixtures: Array) -> void:
 			if int(i.fixtures) > 0:
 				var out: Dictionary = injuries.get_or_add(f.result[i.side], {})
 				out[i.name] = maxi(out.get(i.name, 0), int(i.fixtures))
+
+
+## The players have other names now: `renamed` is {club: {old name: new name}}.
+func rename_players(renamed: Dictionary) -> void:
+	_rename_counts(injuries, renamed)
+	for r in rounds:
+		for f in r:
+			for list in ["scorers", "cards", "injuries", "ratings"]:
+				for entry in f.result.get(list, []):
+					entry.name = renamed.get(f[entry.side], {}).get(entry.name, entry.name)
+
+
+static func _rename_counts(counts: Dictionary, renamed: Dictionary) -> void:
+	for club in counts:
+		var now := {}
+		for player in counts[club]:
+			now[renamed.get(club, {}).get(player, player)] = counts[club][player]
+		counts[club] = now
 
 
 ## {club: {name: count}} from a save: JSON gives the counts back as floats.

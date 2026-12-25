@@ -9,7 +9,6 @@ extends Competition
 const SIZES := [4, 8, 16]
 const ROUND_NAMES := {1: "FINAL", 2: "SEMI-FINALS", 4: "QUARTER-FINALS", 8: "ROUND OF 16"}
 
-var rounds: Array = []  # of Arrays of fixtures; the last is the one being played
 
 
 ## A drawn cup, or null when `clubs` isn't 4, 8 or 16 different clubs.
