@@ -122,8 +122,8 @@ func _do(i: int) -> void:
 		return
 	if tab != "tactics":
 		_side.act(items[i].id)
-	elif items[i].id == "subs":
-		match_game._pause.open_subs()
+	elif items[i].id in ["subs", "jobs"]:
+		match_game._pause.open_subs(items[i].id)
 	else:
 		match_game.switch_tactic(_side.team, int(items[i].id))
 

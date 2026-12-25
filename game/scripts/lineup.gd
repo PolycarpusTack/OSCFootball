@@ -179,7 +179,7 @@ static func save(club: String, formation: String, sheet: Dictionary) -> void:
 		if old is Dictionary:
 			data = old
 	data[club] = {"formation": formation, "xi": sheet.xi, "bench": sheet.bench, "instructions": sheet.get("instructions", {}),
-		"tactics": sheet.get("tactics", [])}
+		"tactics": sheet.get("tactics", []), "jobs": sheet.get("jobs", {})}
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	f.store_string(JSON.stringify(data, "\t"))
 

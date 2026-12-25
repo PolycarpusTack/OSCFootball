@@ -2,7 +2,7 @@ class_name TeamManager
 extends Control
 ## The line-up of one club, a step behind the quick match and the cup's and season's next match, and
 ## back to them. Pages (Tab): the players (the eleven by formation slot, the bench, the reserves;
-## Space on two of them swaps them) with the picked one's six main figures; the tactics (the four
+## Space on two of them swaps them, ←/→ gives one a job: Team.JOBS) with the picked one's six main figures; the tactics (the four
 ## Tactic Slots, each a formation) on a pitch; the picked slot's Team Instructions; and every figure
 ## of the picked player. Every change is saved for the club at once (Lineup). EA's 1-99 ratings are
 ## shown out of 50.
@@ -62,6 +62,7 @@ var _picked := -1  # row picked for a swap
 var _with_ball := true
 var _tactics: Array = []  # the 4 Tactic Slots (Lineup.tactics); the first is the sheet's own
 var _slot := 0  # the one shown
+var _jobs := {}  # squad id as text -> Team.JOBS key
 var _frame := MenuFrame.new()
 var _dyn := Control.new()  # what's beside the list, rebuilt on each refresh
 var _list := MenuList.new()
@@ -117,6 +118,7 @@ func _read() -> void:
 	for e in rest:
 		_order.append(int(e.id))
 	_tactics = Lineup.tactics(saved, _formation)
+	_jobs = Team.checked_jobs(saved.get("jobs"))
 	_picked = -1
 
 
@@ -126,7 +128,8 @@ func _keep() -> void:
 
 func _sheet() -> Dictionary:
 	return {"xi": _order.slice(0, 11), "bench": _order.slice(11, 11 + Lineup.BENCH),
-		"instructions": _tactics[0].instructions.duplicate(), "tactics": _tactics.duplicate(true)}
+		"instructions": _tactics[0].instructions.duplicate(), "tactics": _tactics.duplicate(true),
+		"jobs": _jobs.duplicate()}
 
 
 func _entry(row: int) -> Dictionary:
@@ -162,7 +165,19 @@ func _choose(id: String) -> void:
 	_refresh()
 
 
+func _job(e: Dictionary) -> String:
+	return _jobs.get(str(int(e.id)), "normal")
+
+
 func _change(id: String, step: int) -> void:
+	if _page == PLAYERS:
+		var e := _entry(int(id))
+		var all: Array = Team.JOBS.keys()
+		_jobs[str(int(e.id))] = all[posmod(all.find(_job(e)) + step, all.size())]
+		_jobs = Team.checked_jobs(_jobs)
+		_keep()
+		_refresh()
+		return
 	match id:
 		"slot": _slot = posmod(_slot + step, _tactics.size())
 		"shape": _with_ball = not _with_ball
@@ -220,8 +235,8 @@ func _refresh() -> void:
 		_tactics_page()
 	else:
 		_instructions_page()
-	_frame.say("Line-up", _club, [["↑/↓", "choose"], ["Space", "swap with..." if _picked < 0 else "swap with this one"] if men else ["←/→", "change"],
-		["Tab", "other page"], ["Esc", "back" if _picked < 0 else "don't swap"]])
+	_frame.say("Line-up", _club, [["↑/↓", "choose"], ["Space", "swap with..." if _picked < 0 else "swap with this one"] if men else ["←/→", "change"]]
+		+ ([["←/→", "his job"]] if _page == PLAYERS else []) + [["Tab", "other page"], ["Esc", "back" if _picked < 0 else "don't swap"]])
 	_frame.tabs(PAGES, _page)
 
 
@@ -233,14 +248,17 @@ func _line(r: int) -> Dictionary:
 		tag = Team.FORMATIONS[_formation][r].pos
 		colour = _fit_colour(Lineup.fit(e.position, tag))
 	var out: bool = e.name in _out
+	var job := _job(e)
 	var name_colour: Color = CompetitionScreen.RED if out else Color.WHITE if r < 11 + Lineup.BENCH else MenuFrame.GREY
 	var row := MenuList.line(str(r), ROW, [{"x": 14.0, "text": tag, "colour": colour},
 		{"x": 66.0, "w": 30.0, "align": HORIZONTAL_ALIGNMENT_RIGHT, "text": int(e.number), "colour": MenuFrame.GREY},
 		{"x": 112.0, "w": 240.0, "text": e.name, "colour": name_colour},
 		{"x": 360.0, "text": e.position, "colour": MenuFrame.GREY},
-		{"x": 420.0, "text": "can't play" if out else "", "colour": CompetitionScreen.RED},
+		{"x": 420.0, "text": "can't play" if out else Team.JOBS[job].name if job != "normal" else "",
+			"colour": CompetitionScreen.RED if out else MenuFrame.GOLD},
 		{"x": 530.0, "w": 44.0, "align": HORIZONTAL_ALIGNMENT_RIGHT, "text": fifty(e.overall), "colour": band(fifty(e.overall))}],
 		SWAPPING if r == _picked else Color.TRANSPARENT)
+	row.turns = _page == PLAYERS and e.position != "GK"
 	if r == 11 or r == 11 + Lineup.BENCH:
 		row.gap = 12.0
 	return row
@@ -312,6 +330,10 @@ func _card(e: Dictionary, row: int) -> void:
 	var figures: Array = GROUPS[5][1] if e.position == "GK" else MAIN
 	for i in figures.size():
 		_figure(figures[i][1], e.stats.get(figures[i][0], 1), Vector2(x, y + 150.0 + i * 56.0), CARD.size.x - 56.0, 44.0)
+	if e.position != "GK":
+		var job: Dictionary = Team.JOBS[_job(e)]
+		_label("Job: %s" % job.name, 20, MenuFrame.GOLD, Vector2(x, y + 484.0))
+		_label(job.does, 18, MenuFrame.GREY, Vector2(x, y + 510.0))
 
 
 func _all_stats(e: Dictionary) -> void:

@@ -2,7 +2,7 @@ class_name PauseMenu
 extends CanvasLayer
 ## Esc (gamepad Start) pauses the match: the whole tree stops (clock, AI, ball, wind-ups)
 ## while this layer keeps running. Resume on top, in gold; what you'd look up or change under it (the
-## substitutions, SubsMenu; every move, MoveList; the last 10 s, Replay, stepped; SettingsMenu), each
+## substitutions, SubsMenu; the players' jobs, JobsMenu; every move, MoveList; the last 10 s, Replay, stepped; SettingsMenu), each
 ## over this menu and back to it; apart at the bottom what ends the match. Esc / Start (B) resumes.
 
 const TITLE := "res://scenes/title.tscn"
@@ -13,7 +13,7 @@ var _list := MenuList.new()
 var _moves := MoveList.new()  # these two over the menu while they're open
 var _settings := SettingsMenu.new()
 var _pad := false  # the last menu input came from a gamepad
-var _subs_open := false  # the substitutions screen (its own layer, its own input) is up
+var _subs_open := false  # the substitutions or the jobs (their own layer, their own input) are up
 
 
 func _ready() -> void:
@@ -39,22 +39,23 @@ func _refresh() -> void:
 	var rows := [
 		MenuList.go("resume", "Resume"),
 		MenuList.link("subs", "Substitutions", " / ".join(left) + " left" if not left.is_empty() else ""),
+		MenuList.link("jobs", "Player jobs"),
 		MenuList.link("moves", "Moves"),
 		MenuList.link("replay", "Replay", "Last %d seconds" % int(Replay.SECONDS)),
 		MenuList.link("settings", "Settings"),
 		MenuList.link("restart", "Restart match"),
 		MenuList.link("quit", "Quit to title"),
 	]
-	rows[5].gap = 24.0
+	rows[6].gap = 24.0
 	if Match.competition:  # it's saved as it was before this one
-		rows[6].value = "This %s is lost" % ("tie" if Match.competition is Cup else "match")
+		rows[7].value = "This %s is lost" % ("tie" if Match.competition is Cup else "match")
 	_list.fill(Vector2(MenuFrame.LEFT, 100), 560.0, rows)
 
 
-## Paused straight into the substitutions (a man badly hurt: Match._injury_subs).
-func open_subs() -> void:
+## Paused straight into the substitutions (a man badly hurt: Match._injury_subs) or the players' "jobs".
+func open_subs(which := "subs") -> void:
 	set_paused(true)
-	_choose("subs")
+	_choose(which)
 
 
 func set_paused(on: bool) -> void:
@@ -114,8 +115,8 @@ func _choose(id: String) -> void:
 		"replay":  # stepped; Esc comes back here
 			_box.visible = false
 			get_parent().replay.play(Replay.SECONDS, 0.5, false, func(): _box.visible = true)
-		"subs":
-			var menu := SubsMenu.new(get_parent(), get_parent().humans.map(func(h): return h.team))
+		"subs", "jobs":
+			var menu = (SubsMenu if id == "subs" else JobsMenu).new(get_parent(), get_parent().humans.map(func(h): return h.team))
 			menu.on_close = func():
 				_subs_open = false
 				_box.visible = true

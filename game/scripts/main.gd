@@ -276,6 +276,7 @@ func _ready() -> void:
 		t.formation = formation
 		t.instruct(sheet.get("instructions", {}))
 		t.tactics = Lineup.tactics(sheet, formation)
+		t.jobs = Team.checked_jobs(sheet.get("jobs"))
 		var slots: Array = Team.slots_of(formation)
 		for i in slots.size():
 			var p := _new_player(t, slots[i], names[i] if i < names.size() else {"number": i + 1})
@@ -415,6 +416,7 @@ func _new_player(t: Team, slot: Dictionary, entry: Dictionary) -> Footballer:
 	p.display_name = entry.get("name", p.name)
 	if entry.has("id"):
 		p.entry = entry
+		p.job = t.jobs.get(str(int(entry.id)), "normal")
 		p.stats = entry.get("stats", {})
 		if entry.has("skin"):
 			p.skin = Color(entry.skin)
@@ -575,6 +577,14 @@ func _make_subs() -> String:
 			var p := _new_player(t, {"role": off.role, "spot": off.home, "attack": off.attack_spot, "defend": off.defend_spot}, s[1])
 			p.position = off.position
 			p.facing = off.facing
+			if p.job == "normal":  # no job of his own on the sheet: he takes over the other man's
+				p.job = off.job
+			if human_for(t):
+				p.marking = off.marking
+			elif human_for(opponent(t)):  # who was on him goes with the new man
+				for marker in opponent(t).players:
+					if marker.marking == off:
+						marker.marking = p
 			t.players[s[0]] = p
 			off.add_sibling(p)
 			off.drop_puppet()

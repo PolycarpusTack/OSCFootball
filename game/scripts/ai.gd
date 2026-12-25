@@ -39,6 +39,14 @@ const PULL := {
 }
 
 
+## Team.JOBS: how far up a job moves a man's spot, [with the ball, without it], in pitch lengths.
+## Without it no defender drops behind the back line, which would play the others onside.
+const JOB_SHIFT := {"forward": [0.13, 0.05], "back": [-0.13, -0.05]}
+const JOB_ZONE := {"forward": "F", "back": "D"}  # the line whose _zone_cost he chases by
+const FREE_PULL := 0.4  # a free role: how much of the way to the ball he comes ...
+const FREE_GAP_M := 10.0  # ... and how near at most
+
+
 static var _pressers := {}  # Team -> [physics frame, presser]: worked out once a frame
 static var _receivers := {}  # Team -> [physics frame, receiver]
 
@@ -105,7 +113,7 @@ static func presser(t: Team, m: Match) -> Footballer:
 	for p in t.players:
 		if p.role == "G" or p.sent_off:
 			continue
-		var cost := p.time_to(at) * _zone_cost(p.role, up)
+		var cost := p.time_to(at) * _zone_cost(JOB_ZONE.get(p.job, p.role), up)
 		if cost < best_cost:
 			best = p
 			best_cost = cost
@@ -221,18 +229,26 @@ static func defend_spot(p: Footballer, m: Match) -> Vector2:
 	return spot + ((h.position + line * along - spot) * step).limit_length(Pitch.m(4.0))
 
 
+## Has `p` a man to mark who is still on?
+static func can_mark(p: Footballer) -> bool:
+	return p.marking != null and not p.marking.sent_off and p.marking in p.marking.team.players
+
+
 ## Man-marking someone who is in our half?
 static func _marking(p: Footballer, m: Match) -> bool:
 	var mark := p.marking
-	if mark == null or mark.sent_off or not mark in mark.team.players:
+	if not can_mark(p):
 		return false
 	return mark.position.distance_to(p.team.goal_defended()) < Pitch.field_rect().size.x / 2.0
 
 
 ## Where `p` runs to meet a cross from a teammate out wide in the opponents' half: the forwards to the near
-## and far post, the far-side winger to the penalty spot. INF when he doesn't.
+## and far post, the far-side winger to the penalty spot, and who is told to get forward to the edge of
+## the box. INF when he doesn't, or was told to stay back.
 static func _box_run(p: Footballer, m: Match) -> Vector2:
 	var crosser := m.ball.holder
+	if p.job == "back":
+		return Vector2.INF
 	if not m.wide_within(crosser, Pitch.length_m() / 2.0):  # a winger with it in their half: get into the box early
 		return Vector2.INF
 	var goal := p.team.goal_attacked()
@@ -244,6 +260,8 @@ static func _box_run(p: Footballer, m: Match) -> Vector2:
 		return goal + Vector2(-p.team.side * Pitch.m(9.0), -near * Pitch.m(3.0))
 	if _winger(p) and signf(p.position.y - goal.y) != near:
 		return goal + Vector2(-p.team.side * Pitch.m(11.0), -near * Pitch.m(1.0))
+	if p.job == "forward":
+		return goal + Vector2(-p.team.side * Pitch.m(15.0), clampf(p.position.y - goal.y, -Pitch.m(9.0), Pitch.m(9.0)))
 	return Vector2.INF
 
 
@@ -325,10 +343,15 @@ static func hold_spot(p: Footballer, m: Match, attacking: bool) -> Vector2:
 		if not attacking and t.instruction("line") == 2 and m.ball.holder == null and in_possession(m.opponent(t), m):
 			base.x += TRAP
 	var pull: Vector2 = PULL[p.role][1 if attacking else 0]
+	if p.role != "G" and JOB_SHIFT.has(p.job) and (attacking or p.role != "D" or p.job == "forward"):
+		base.x += JOB_SHIFT[p.job][0 if attacking else 1]
 	var spot := base + Vector2((fx - 0.5) * pull.x, (fy - 0.5) * pull.y)
 	spot.x = clampf(spot.x, 0.06, 0.94)
 	var target := t.to_pitch(spot)
 	if attacking:
+		if p.job == "free" and p.role != "G":
+			var to: Vector2 = m.ball.position - target
+			target += to.limit_length(minf(to.length() * FREE_PULL, maxf(0.0, to.length() - Pitch.m(FREE_GAP_M))))
 		target = _onside(p, m, target)
 	return target
 

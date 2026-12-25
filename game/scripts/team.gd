@@ -104,6 +104,15 @@ const INSTRUCTIONS := {
 	"shooting": ["patient", "normal", "on sight"],
 }
 
+## What one player is told to do (Footballer.job), over the Team Instructions: AI.hold_spot and the
+## AI's choice of who chases the ball read it. The keeper has none.
+const JOBS := {
+	"normal": {"name": "Normal", "does": "He plays his position."},
+	"forward": {"name": "Get forward", "does": "Joins every attack and the crosses. Comes back late."},
+	"back": {"name": "Stay back", "does": "Stays behind when you attack, and out of their box."},
+	"free": {"name": "Free role", "does": "Leaves his place to be near the ball when you have it."},
+}
+
 var name: String
 var short: String
 var side := 1  # +1 attacks toward the right-hand goal, -1 toward the left
@@ -120,6 +129,7 @@ var outfield_material: ShaderMaterial
 var keeper_material: ShaderMaterial
 var instructions := {}  # INSTRUCTIONS key -> its level
 var nudges := {}  # INSTRUCTIONS key -> steps the manager's shouts add to it
+var jobs := {}  # the sheet's: squad id (as text) -> JOBS key; who isn't in it is "normal"
 var tactics: Array = []  # the 4 Tactic Slots (TACTICS, Lineup.tactics): {"formation", "instructions"}
 var tactic := 0  # the slot being played
 var tactic_left := 0.0  # seconds before another slot can be switched to (Match.TACTIC_COOLDOWN)
@@ -177,6 +187,16 @@ static func checked_instructions(levels: Dictionary) -> Dictionary:
 	var out := {}
 	for key in INSTRUCTIONS:
 		out[key] = levels[key] if levels.get(key) in INSTRUCTIONS[key] else "normal"
+	return out
+
+
+## `given` (a saved sheet's) with only the real jobs in it.
+static func checked_jobs(given) -> Dictionary:
+	var out := {}
+	if given is Dictionary:
+		for id in given:
+			if given[id] in JOBS and given[id] != "normal":
+				out[str(id)] = given[id]
 	return out
 
 

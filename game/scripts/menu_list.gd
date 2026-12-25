@@ -51,7 +51,8 @@ static func own(id: String, rect: Rect2, draw: Callable) -> Dictionary:
 	return {"id": id, "kind": "choice", "rect": rect, "draw": draw}
 
 
-## A thin row of a table (MenuFrame.cells): a player, on the line-up. `back` marks it.
+## A thin row of a table (MenuFrame.cells): a player, on the line-up. `back` marks it. With "turns"
+## set on it, ←/→ change something about him, and choosing stays apart from that.
 static func line(id: String, height: float, cells: Array, back := Color.TRANSPARENT) -> Dictionary:
 	return {"id": id, "kind": "line", "height": height, "cells": cells, "back": back}
 
@@ -163,7 +164,7 @@ func _move(step: int) -> void:
 
 
 func _change(step: int) -> void:
-	if rows[pick].kind == "choice":
+	if rows[pick].kind == "choice" or rows[pick].get("turns", false):
 		changed.emit(rows[pick].id, step)
 
 

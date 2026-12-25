@@ -165,6 +165,9 @@ func items(row: String) -> Array:
 				out.append(_item(str(i), {"name": Team.TACTICS[i].capitalize(), "does": "%s, from the next stoppage" % team.tactics[i].formation}, "", 0.0, why))
 			out.append(_item("subs", {"name": "Substitutions", "does": "Who goes off, who comes on"}, "", 0.0, ""))
 			out[-1].note = "%d left" % maxi(team.subs_left - team.pending.size(), 0)
+			var told := team.players.filter(func(p): return p.job != "normal" or AI.can_mark(p)).size()
+			out.append(_item("jobs", {"name": "Player jobs", "does": "Who gets forward, who stays back, who marks whom"},
+				"%d set" % told if told > 0 else "", 0.0, ""))
 		"talk":
 			for id in TALKS:
 				if id != "fans" or Match.chaos:

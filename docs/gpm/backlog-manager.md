@@ -211,7 +211,7 @@ Tasks are written after MA's retro.
 
 | Story | Gherkin AC (summary) |
 |---|---|
-| **MC-1** Per-player instructions | AC1: get forward / stay back / free role per player, read by `AI.hold_spot()`. AC2: a man-mark target (exists for CPU: `Footballer.marking`, verified) for the human too |
+| **MC-1** Per-player instructions. **Done 2026-12-25** (`Team.JOBS`, `JobsMenu`, `jobs_test`) | AC1: get forward / stay back / free role per player, read by `AI.hold_spot()`. AC2: a man-mark target (exists for CPU: `Footballer.marking`, verified) for the human too |
 | **MC-2** Positions editor | AC1: drag a player's spot on a pitch picture on the tactics page; saved per club. AC2: reset to the formation |
 | **MC-3** Zones ("territories", Club Football) | AC1: per player, a zone he never leaves in defence. Optional, Advanced |
 | **MC-4** Set-piece jobs | Shares part 1's M-8 |

@@ -74,7 +74,7 @@ place of the players. It isn't part of a cup or season. Nothing changes in the o
 - **Shouts**: Push up, Hold the lead, Get it wide, Through the middle, Press them, Calm down. Each moves
   the Team Instructions for 15 match minutes, more for a side of good decision-makers, and then rests
   for 10. Two at a time; a third replaces the oldest.
-- **Tactics**: the 4 tactics and the substitutions.
+- **Tactics**: the 4 tactics, the substitutions and the player jobs.
 - **Half-time**: the match waits for your talk: Kind words (fresher legs), Throw the teacups (pressing
   and hard tackling for 15 minutes), or in Chaos Do it for the fans (a segment of energy).
 - **- and +**: 1, 2 or 4 times as fast. More physics steps, each as long as ever, so it's the same match.
@@ -99,7 +99,7 @@ number of players, the line-up and the rules. Space on Kick off plays at once, w
 saved team sheet. **Line-up** (with two
 players: one each) is also there in a cup or a season. Its pages:
 - **Players**: the eleven, the bench and the reserves, with the picked one's six main figures. Space on
-  two players swaps them;
+  two players swaps them, ←/→ gives the picked one a job (see Player jobs);
 - **Tactics**: 4 of them (1 Balanced, 2 Attack, 3 Defend, 4 All out), each with a formation, shown on a
   pitch with or without the ball. The first is the one you kick off in. "Reset this line-up" brings back
   the club's own;
@@ -111,6 +111,18 @@ players: one each) is also there in a cup or a season. Its pages:
 Every change is saved for the club at once. In the match, keys 1–4 (player 2: keypad 1–4) switch between
 the tactics: the instructions change at once, the formation at the next stoppage, and not again for
 5 seconds. The one you're playing shows under the score.
+
+**Player jobs** say what one man does, whatever the tactic. On the line-up they are saved with the club;
+in the match (pause menu, or the manager's bar) they work at once, for that match only. The AI plays
+them, so not the man you're controlling. The keeper has none.
+- **Get forward**: stands 14 m further up when you attack, runs to the edge of the box for a cross, and
+  leaves the chasing in your own half to others.
+- **Stay back**: stands 14 m deeper when you attack and never goes into the box for a cross.
+- **Free role**: comes towards the ball when you have it, up to 10 m from it.
+- **Marks** (only in the match; Space, then pick an opponent): in your half he stays close to that man
+  when they have the ball.
+
+A substitute takes over the job and the man, unless he has a job of his own on the line-up.
 
 **Rules** has a page for the match: half length (2, 3, 5, 10, 20 or 45 real minutes; the clock always
 shows 45 match minutes a half), pitch (outdoor 11 a side, or indoor 5 a side: see Indoor), referee,
@@ -207,6 +219,7 @@ godot --headless --path game -s res://tests/settings_test.gd                    
 godot --headless --path game -s res://tests/competition_screens_test.gd          # a season and a cup through their screens, the line-up from there, substitutions
 godot --headless --path game -s res://tests/injury_test.gd                       # injuries: odds by foul, slower and worse, forced subs, missed fixtures
 godot --headless --path game -s res://tests/replay_test.gd                       # replays: 10 s buffer, instant replay after a goal, pause-menu replay, highlights
+godot --headless --path game --fixed-fps 60 -s res://tests/jobs_test.gd              # player jobs and man-marking: spots, open play, line-up, in the match
 godot --headless --path game --fixed-fps 60 -s res://tests/manager_match_test.gd     # manager match: shouts, calls, dirty tricks, rows, speed, taking over, text view
 godot --headless --path game --fixed-fps 60 -s res://tests/manager_full_time_test.gd # manager match to full time, Chaos and Classic, half-time talk
 godot --headless --path game -s res://tests/tactics_test.gd                      # Tactic Slots: defaults, editing, saving, switching in play, cooldown, HUD
@@ -271,6 +284,7 @@ scripts/quick_match.gd    the quick match screen: clubs, kick off, mode, players
 scripts/competition_menu.gd  a new season, a new cup, or a saved one
 scripts/competition_screen.gd  what the season's and the cup's screens share: the next match, who can't play, pages
 scripts/season_screen.gd  next match, table, results, stats; cup_screen.gd: next match, bracket
+scripts/jobs_menu.gd      player jobs in the match: get forward, stay back, free role, who marks whom
 scripts/team_manager.gd   the line-up: players, tactics, instructions, all stats
 scripts/ai.gd             AI decisions: hold formation (shifts with the ball), chase, dribble, pass, shoot, goalkeeping
 scripts/team.gd           Team: name, kits, 4-4-2 formation, pitch-side helpers; clubs from data/league.json, change kit on a clash
