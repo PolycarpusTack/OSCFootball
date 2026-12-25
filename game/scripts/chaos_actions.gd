@@ -156,7 +156,7 @@ func slow_loose() -> bool:
 	var b := match_game.ball
 	return b.holder == null and b.power == "" and b.z <= 8.0 and b.velocity.length() <= 220.0
 
-func unavailable(p: Footballer, id: String) -> String:
+func unavailable(p: Footballer, id: String, free := false) -> String:
 	if not Match.chaos or match_game.state != Match.State.PLAY or not MOVES.has(id):
 		return "Chaos actions need live Chaos play"
 	if p == null or p.sent_off or p.busy() or p.dizzy_left > 0.0:
@@ -164,7 +164,7 @@ func unavailable(p: Footballer, id: String) -> String:
 	if float(cooldown.get(p.team, 0.0)) > 0.0:
 		return "Special cooling down"
 	var d: Dictionary = MOVES[id]
-	if p.team.energy < d.cost:
+	if p.team.energy < d.cost and not free:
 		return "Need %d energy" % d.cost
 	return "" if line_can(p, id) and fits(p, id) else d.hint.capitalize()
 
@@ -213,8 +213,9 @@ func unlock(p: Footballer, token: int) -> void:
 	if p._actions == token:
 		p._action_left = 0.0
 
-func start(p: Footballer, id: String, aim: Vector2) -> bool:
-	if unavailable(p, id) != "":
+## `free`: it costs nothing (Dugout's theatre school).
+func start(p: Footballer, id: String, aim: Vector2, free := false) -> bool:
+	if unavailable(p, id, free) != "":
 		return false
 	var d: Dictionary = MOVES[id]
 	var q: Footballer = partner(p) if id == "wall" else null
@@ -228,7 +229,8 @@ func start(p: Footballer, id: String, aim: Vector2) -> bool:
 		q.facing = p.facing
 		a.q_token = lock(q, "mark")
 	active.append(a)
-	p.team.energy -= d.cost
+	if not free:
+		p.team.energy -= d.cost
 	cooldown[p.team] = 2.0 + d.wind + d.active + d.recovery
 	match_game.event.emit(id, p.team)
 	match_game.flash(d.name, 0.8)
@@ -463,7 +465,7 @@ func update_flight(dt: float) -> void:
 
 func think_ai() -> void:
 	for t in [match_game.home, match_game.away]:
-		if not match_game.autoplay and match_game.human_for(t) != null: continue
+		if not match_game.autoplay and match_game.human_for(t) != null or match_game.saves_energy(t): continue
 		if float(cooldown.get(t, 0.0)) > 0.0: continue
 		var b := match_game.ball
 		var cap := match_game.captain(t)

@@ -17,6 +17,13 @@ per-game analyses in `inspiration games/analysis/`.
 **PROCEED with EPICs MA and MB** (the tracer bullet and the shouts): fully decomposed below.
 Everything else is at story level.
 
+**Answered (2026-12-25)** and built, for one match: Q1 also a text view, Q2 one single match (no
+career), Q3 the cards and the touchline too. Built: MA-1, MA-2, MA-4, MA-5, MA-6, MB, MH, MI, MJ and
+MK's half-time talk (`game/README.md`, "Manager match"). Different from the plan: taking over works at
+once instead of at the next stoppage and has its own key (T); no "Sprinklers" card, a banana skin
+instead; the numbers 1–9 do what's on the open tab. Not built: MA-3 (highlights or result only), MC–MG,
+MK's dilemmas, ML. What follows is the plan as it was.
+
 **HOLD where the three open questions block** (`manager-mode.md` "Questions for you"):
 
 | Question | Blocks |
@@ -75,17 +82,17 @@ questions are recorded as gaps, not guessed.
 
 | EPIC | Feature | Games | Size | Depends on | Status |
 |---|---|---|---|---|---|
-| **MA** | **Manager Match, tracer bullet**: your side AI-played, Watch Modes, speed, Take Control | 9/11 | M | C, F, G | READY |
-| **MB** | **Shouts / touchline bar** | 8/11 (as tactics in match) | S | MA, G | READY |
+| **MA** | **Manager Match, tracer bullet**: your side AI-played, Watch Modes, speed, Take Control | 9/11 | M | C, F, G | BUILT but MA-3 |
+| **MB** | **Shouts / touchline bar** | 8/11 (as tactics in match) | S | MA, G | BUILT |
 | **MC** | **Player instructions + tactics editor** (positions, zones, runs, set-piece jobs) | 7/11 | M | C | READY at story level |
 | **MD** | **Opposition report** | 6/11 | S | D | READY at story level |
 | **ME** | **Form, morale, team chemistry** | 6/11 | S–M | D | READY at story level |
 | **MF** | **Board Confidence** | 6/11 | S–M | D | MF-3 HOLD (Q2) |
 | **MG** | **Manager Role** (Touchline / Coach / Full) | PM99 | S | MA | READY at story level |
-| **MH** | **Called Specials** (Chaos) | ours | S–M | MA, MB | HOLD (Q3), most likely yes |
-| **MI** | **Dirty-tricks Cards** (Chaos) | FIFA 06 Cheap Shots | M | O-4 (part 1) | HOLD (Q3) |
-| **MJ** | **Manager Discipline and touchline ban** (Chaos) | CM 03/04 | S | MB | HOLD (Q3) |
-| **MK** | **Half-time talk and manager dilemmas** | FIFA 06 | S–M | ME | HOLD (Q3) |
+| **MH** | **Called Specials** (Chaos) | ours | S–M | MA, MB | BUILT |
+| **MI** | **Dirty-tricks Cards** (Chaos) | FIFA 06 Cheap Shots | M | O-4 (part 1) | BUILT |
+| **MJ** | **Manager Discipline and touchline ban** (Chaos) | CM 03/04 | S | MB | BUILT |
+| **MK** | **Half-time talk and manager dilemmas** | FIFA 06 | S–M | ME | Half-time talk BUILT |
 | **ML** | **Career**: seasons in a row, staff (a points economy), youth, awards, history | 5–7/11 | L | D, B | HOLD (Q2 + gap 2) |
 
 ---

@@ -11,9 +11,11 @@
     Instructions, league season, injuries, replays, Tactic Slots;
   - polish slice 1, menus, fonts, commentary (`docs/gpm/backlog-polish.md`);
   - polish slice 2, the match engine for Pixel and 3D (`docs/gpm/backlog-polish.md`, ADR-005).
-- **Tests:** 53 tests in `game/tests/*_test.gd`. On `main` with the real files the last full run
+- **Tests:** 55 tests in `game/tests/*_test.gd`. On `main` with the real files the last full run
   passed 44 of 45; the failure, `chaos_actions_test`, is a random check that passed 3 times alone
-  (TD-S3). On this branch, without FIFA 96's files, the last full run passed 53 of 53.
+  (TD-S3). On this branch, without FIFA 96's files, the last full run passed 55 of 55: 53 in
+  one go, `frame_rate_test` alone afterwards, and `pause_test` after a fix to the test itself (it took a
+  free kick just after the pause for a clock that had stopped).
   `frame_rate_test` can't run under `--fixed-fps`, and wants the machine to itself.
   Run at most 2 Godot instances at a time (more has OOM-killed desktop apps).
 - **Builds**, both from `b53de87`:
@@ -37,6 +39,7 @@
 | A goal kick goes past the man in its way | The keeper drove it low, straight at a striker waiting outside the box, who shot it back. Now he turns it up to 40° to get it past an opponent within 20 m (`_past_the_nearest`); aimed with the stick, it goes where you aim. Guard: `smoke_test` |
 | Our own sound without FIFA 96's files | Kick, pass, bounce, whistles, roar, "ooh" and a 24 s crowd loop, made by `tools/make_sounds.py` into `game/brand/sounds/`: the ball and whistle worked out, the crowd mixed from three CC0 recordings (`tools/sounds/README.md`), after the worked-out one sounded like the sea. FIFA 96's still play when they're there. Guard: `sound_test`. The second crowd is not judged by ear yet: listen and say what to change |
 | Names from Wikidata, on request | Settings, Player names (`NamesMenu`, `WikidataNames`): made-up names stay the default, the import is kept in `user://names.json`. Tried for real on 2026-12-25: 224 of 414 names in a second. Guard: `names_test` (no network) |
+| Manager match, one match | From the title (`Match.managed`, `Dugout`, `ManagerBar`, `MatchText`): the AI plays your side, you shout, call specials, play dirty tricks, argue, talk at half-time, change speed, read it as text or take over. See `game/README.md`. Other matches are step for step what they were (two seeded matches compared). Not built: the career, the highlights-only and result-only ways to watch, per-player instructions, scouting report. The prices, odds and times are first guesses: play it and say what's too strong. Guards: `manager_match_test`, `manager_full_time_test` |
 | Grass, nets, stands | The pitch per pixel (`ground.gdshader`), supporters in rows that jump at a goal (`terrace.gdshader`), a net on a frame that bulges, boards with the clubs' names. FIFA 96's grass, net and stand textures aren't used any more, its boards are. Costs about a third more than before on a software renderer (25 against 18 ms a frame); not measured on a graphics card. Guard: `stadium_test` |
 | UX round: match and menus | `Scoreboard`; prompts and specials together at the bottom; the referee's view fades out. Every menu on `MenuFrame`: same place for name and keys, options in rows. |
 | New menu structure, step 1 | Title as a list (Continue, Quick match, Cup and season, How to play, Settings); one quick match screen instead of clubs, team sheet and match options in a row; the rules a step behind it. Kick-off is two screens from the title and takes the saved team sheet. One list (`MenuList`) for keys, gamepad and mouse. The font is Antonio, for Tungsten Semibold (commercial: your own copy goes in `game/fonts/`, tried only with another font under that name). Guard: `menu_test` |
@@ -76,7 +79,8 @@ same names gave the same match before and after. Run the tests once with the rea
    - an outline (not needed so far: the larger bodies stand out);
    - poses for the FIFA 96 animations that show a stand-in (`Puppet.NEAREST`);
    - the referee's card itself, in his hand;
-   - `pause_test` failed once by chance, cause not found;
+   - `controls_test` fails now and then (the body check for one; 3 of 16 runs before the
+     manager match, 2 of 30 with it), cause not looked into;
    - frame times measured on a quiet machine. The last 3D median was 5.7–8.9 ms, but the
      machine was swapping.
 3. **Technical debt:**
@@ -84,7 +88,7 @@ same names gave the same match before and after. Run the tests once with the rea
    - TD-S2: `Puppet.NEAREST` stand-ins.
 4. **Your decisions:**
    - the deviations listed in `docs/gpm/state/phase-*.md`, still awaiting your review;
-   - manager mode, your answers to its questions (`docs/gpm/backlog-manager.md`);
+   - manager mode after the one match: a career, or not (`docs/gpm/backlog-manager.md`);
    - F-5 (save a goal), on hold;
    - N-14 shielding: which key (`docs/gpm/backlog-player.md`);
    - whether features stay paused.

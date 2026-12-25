@@ -22,8 +22,10 @@ const LONG_SHOT_M := 22.0
 const LATE_MINUTE := 80.0
 const OUTCOMES := ["save", "woodwork", "goal"]
 const LULL := 14.0
+const LULL_TEXT := 6.0  # in the text view (MatchText), where there's nothing else to follow
 
 var line := ""  # what's up now
+var log := []  # [match minute, line, priority]: everything said, for the text view
 var report: Array[String] = []  # "23' GOAL  Vanaken (BRU)": goals and red cards, for full time
 var _m  # the Match
 var _queue := []  # [priority, text], oldest first
@@ -43,7 +45,7 @@ func _init(m) -> void:
 func tick(delta: float) -> void:
 	_time += delta
 	_quiet = _quiet + delta if line == "" and _queue.is_empty() and _shot.is_empty() else 0.0
-	if _quiet >= LULL and _m.state == Match.State.PLAY:
+	if _quiet >= (LULL_TEXT if _m.in_text() else LULL) and _m.state == Match.State.PLAY:
 		_quiet = 0.0
 		_lull()
 	if not _shot.is_empty():
@@ -62,6 +64,7 @@ func tick(delta: float) -> void:
 	if not _queue.is_empty():
 		var next: Array = _queue.pop_front()
 		line = next[1]
+		log.append([int(minute()) + 1, line, next[0]])
 		_left = SHOW[next[0]]
 
 
@@ -141,9 +144,14 @@ func _lull() -> void:
 		return
 	var others: Array = (_m.home.players + _m.away.players).filter(func(p): return p != p1 and not p.sent_off)
 	var p2: Footballer = others[randi() % others.size()]
-	_queue_line(0, _pick("lull", {"p1": p1.display_name, "p2": p2.display_name, "t": p1.team.name,
+	var key := "lull"
+	if _m.in_text() and randf() < 0.7:  # who can't see it is told where the ball is
+		var field := Pitch.field_rect().size
+		var up: float = 0.5 + (_m.ball.position.x / field.x - 0.5) * p1.team.side
+		key = "play.wing" if absf(_m.ball.position.y / field.y - 0.5) > 0.3 else "play.back" if up < 0.35 else "play.front" if up > 0.68 else "play.middle"
+	_queue_line(0, _pick(key, {"p1": p1.display_name, "p2": p2.display_name, "t": p1.team.name,
 		"opp": _m.opponent(p1.team).name, "score": "%d-%d" % [_m.home.score, _m.away.score],
-		"min": str(int(minute()) + 1)}), "lull")
+		"min": str(int(minute()) + 1)}), key)
 
 
 ## A shot still waiting for its outcome goes up first.

@@ -267,7 +267,7 @@ static func _winger(p: Footballer) -> bool:
 ## Chaos: a chaser stronger than the dribbler, close and facing him, sometimes barges him.
 static func _maybe_body_check(p: Footballer, m: Match) -> void:
 	var h := m.ball.holder
-	if h == null or h.team == p.team or p.position.distance_to(h.position) > 45.0:
+	if h == null or h.team == p.team or p.position.distance_to(h.position) > 45.0 or m.saves_energy(p.team):
 		return
 	if p.skill("strength", 0.0, 1.0) > h.skill("strength", 0.0, 1.0) and randf() < body_check_chance(p):
 		p.facing = Anims.facing_from(h.position - p.position)
@@ -321,7 +321,7 @@ static func hold_spot(p: Footballer, m: Match, attacking: bool) -> Vector2:
 		base.y = clampf(0.5 + (base.y - 0.5) * (1.0 + t.instruction("width") * WIDTH), 0.03, 0.97)
 	if p.role == "D":
 		var line := t.instruction("line")
-		base.x += -LINE[0] if line < 0 else mini(line, 1) * LINE[1]
+		base.x += -LINE[0] if line < 0 else minf(line, 1.0) * LINE[1]
 		if not attacking and t.instruction("line") == 2 and m.ball.holder == null and in_possession(m.opponent(t), m):
 			base.x += TRAP
 	var pull: Vector2 = PULL[p.role][1 if attacking else 0]
@@ -525,6 +525,8 @@ static func _cross_target(p: Footballer, m: Match) -> Footballer:
 
 ## Spend the bar when it's worth it: a full bar usually goes on a Thunder Strike.
 static func _try_super(p: Footballer, m: Match, target: Vector2) -> bool:
+	if m.saves_energy(p.team):  # only what his manager has called for
+		return m.dugouts[p.team].shoot(p, target)
 	var e := p.team.energy
 	var kind := ""
 	if e >= Supers.cost("thunder") and randf() < 0.5:
@@ -609,7 +611,7 @@ static func best_pass(p: Footballer, m: Match, aim: Vector2) -> Footballer:
 ## [best teammate to pass to or null, his score] (see best_pass). `direct`: the AI's passing
 ## instruction, steps from normal: he looks further and likes it longer, or nearer and shorter
 ## (the human's passes leave it at 0).
-static func pass_option(p: Footballer, m: Match, aim: Vector2, direct := 0) -> Array:
+static func pass_option(p: Footballer, m: Match, aim: Vector2, direct := 0.0) -> Array:
 	var goal := p.team.goal_attacked()
 	var best: Footballer = null
 	var best_score := -INF

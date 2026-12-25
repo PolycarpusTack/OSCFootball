@@ -3,7 +3,8 @@ extends Control
 ## One match, all on one screen: the two clubs left, and right KICK OFF with the few things that
 ## differ from match to match. Line-up (TeamManager) and rules (RulesMenu) are a step further and
 ## come back here; whoever has nothing to change there never sees them. Everything is kept in
-## Match's static vars, so the next match starts with the same choices.
+## Match's static vars, so the next match starts with the same choices. The same screen starts a
+## manager match (Match.managed), with how it's shown in place of who plays.
 
 const SCENE := "res://scenes/quick_match.tscn"
 const MATCH := "res://scenes/main.tscn"
@@ -21,7 +22,8 @@ var _list := MenuList.new()
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(MenuFrame.new("Quick match", "Pick the clubs and play",
+	add_child(MenuFrame.new("Manager match" if Match.managed else "Quick match",
+		"Your team plays by itself, and you run things from the touchline" if Match.managed else "Pick the clubs and play",
 		[["↑/↓", "choose"], ["←/→", "change"], ["Space", "go"], ["Esc", "back"]]))
 	var versus := UiText.label("v", 34, MenuFrame.GREY, 0)
 	versus.position = Vector2(MenuFrame.LEFT + CARD.x, TOP + CARD.y / 2.0 - 20.0)
@@ -43,7 +45,8 @@ func _refresh() -> void:
 	_list.fill(Vector2(RIGHT, TOP), 1280.0 - RIGHT - MenuFrame.LEFT, cards + [
 		MenuList.go("go", "Kick off"),
 		MenuList.choice("mode", "Mode", "Chaos football" if Match.chaos else "Classic football"),
-		MenuList.choice("players", "Players", "1 player" if Match.players == 1 else "2 players"),
+		MenuList.choice("view", "Shown", "In words" if Match.text_view else "On the pitch") if Match.managed \
+			else MenuList.choice("players", "Players", "1 player" if Match.players == 1 else "2 players"),
 	] + _line_ups() + [MenuList.link("rules", "Rules", RulesMenu.summary())])
 
 
@@ -106,6 +109,7 @@ func _change(id: String, step: int) -> void:
 		"home": Match.home_club = _next(Match.home_club, step, Match.away_club)
 		"away": Match.away_club = _next(Match.away_club, step, Match.home_club)
 		"mode": Match.chaos = not Match.chaos
+		"view": Match.text_view = not Match.text_view
 		"players": Match.players = 3 - Match.players
 	_refresh()
 

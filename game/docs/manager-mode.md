@@ -144,6 +144,9 @@ M.3 is where Chaos comes in.
 
 ## Questions for you
 
+Answered on 2026-12-25: a text view too, one single match, and the cards and the touchline too. That's
+built; see "Manager match" in `game/README.md`.
+
 1. **Watch or skip:** do you want to watch every match (x1-x4), or also a CM3-style
    text/radar view? The radar is cheap (the debug overlay already draws positions).
 2. **One match or a career:** a manager match first, or straight into a season with

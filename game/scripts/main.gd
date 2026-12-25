@@ -41,6 +41,10 @@ const INJURY := {"behind": 0.12, "front": 0.04, "body check": 0.03}  # a man tak
 const INJURY_UNSEEN := 1.5  # ... and more when the Chaos referee didn't see it: nothing holds them back
 const SEVERE := 0.25  # of injuries, the ones that send him off
 const WORN_OUT := 0.25  # condition below which a human is told a man may need substituting
+const TICKS := 60  # physics steps a second; more in a manager match at speed, so each stays as long
+const BAR_SHIFT_M := 7.0  # how far the camera looks nearer, with the manager's bar over the bottom of the screen
+const SPEEDS := [1, 2, 4]
+const GIANT_STRENGTH := 2.0  # a man grown by his manager wins the ball, and keeps it, this much better
 const OFF_PITCH := Vector2(-500.0, -500.0)  # where a sent-off player waits out the match
 const TACTIC_COOLDOWN := 5.0  # seconds before a side can switch Tactic Slot again
 const SUB_BANNER := 2.5  # seconds the substitutions and the CPU manager's news stay up
@@ -111,6 +115,8 @@ const RED_CARD := Color("e3102b")
 ## Chaos Football: energy bars and super-shots. Classic Football: plain FIFA 96 rules,
 ## same players, ball and AI. Chosen on the quick match screen; kept between matches.
 static var chaos := true
+static var managed := false  # player 1 is the manager: the AI plays his side too (Dugout, ManagerBar); from the title
+static var text_view := false  # a manager match told instead of shown (MatchText)
 static var players := 1  # people playing: 1 (vs the AI) or 2 (home vs away); quick match screen
 static var home_club := "Club Brugge"  # player 1's club (data/league.json); quick match screen
 static var away_club := "Anderlecht"  # the AI's or player 2's club
@@ -161,6 +167,12 @@ var clock := 0.0  # seconds of play (stopped during goals, restarts, breaks)
 var half := 1
 var half_seconds := half_minutes * 60.0  # real seconds of play per half
 var autoplay := false  # AI plays both sides (demo / attract mode)
+
+var dugouts := {}  # Team -> its Dugout, in a manager match; else empty
+var speed := 1  # how fast a manager match is played (SPEEDS)
+var manager_bar: ManagerBar
+var _match_text: MatchText
+var _dark := ColorRect.new()  # the floodlights out (Dugout's "lights")
 
 var _state_left := 0.0
 var _conceded: Team  # kicks off after the goal (an own goal too)
@@ -232,6 +244,10 @@ func _ready() -> void:
 	humans.append(Human.new(away if human_away else home, 0))
 	if players == 2:
 		humans.append(Human.new(away, 1))
+	if managed and players == 1 and competition == null:
+		autoplay = true  # until he takes over (take_over)
+		for t in [home, away]:
+			dugouts[t] = Dugout.new(self, t, human_for(t) == null)
 	for t in [home, away]:
 		var board := CLUBS + "%s_board.png" % t.short
 		stadium.club_boards.append(load(board if ResourceLoader.exists(board) else "res://brand/boards/%s.png" % t.short))
@@ -404,7 +420,7 @@ func _new_player(t: Team, slot: Dictionary, entry: Dictionary) -> Footballer:
 			p.skin = Color(entry.skin)
 			p.hair = Color(entry.hair)
 		p.portrait = _portrait(entry)
-	p.speed_factor = 1.0 if human_for(t) else 0.94
+	p.speed_factor = 1.0 if human_for(t) or not dugouts.is_empty() else 0.94
 	return p
 
 
@@ -535,7 +551,7 @@ func _injury_subs() -> void:
 			if p.injury < 2 or p.sent_off or p.injury_seen or t.subs_left - t.pending.size() <= 0:
 				continue
 			p.injury_seen = true
-			if human_for(t) and not autoplay:
+			if human_for(t) and (not autoplay or not dugouts.is_empty()):
 				_pause.open_subs()
 				continue
 			var best: Dictionary = {}
@@ -588,6 +604,8 @@ func _exit_tree() -> void:
 	UiText.in_match = false
 	UiText.apply_font(rendered)
 	Engine.time_scale = 1.0
+	if speed != 1:
+		Engine.physics_ticks_per_second = TICKS
 
 
 func _physics_process(delta: float) -> void:
@@ -596,13 +614,13 @@ func _physics_process(delta: float) -> void:
 	if _slow_mo_left > 0.0:  # real seconds, in physics steps: a timer would let the frame rate change the match
 		_slow_mo_left -= 1.0 / Engine.physics_ticks_per_second
 		if _slow_mo_left <= 0.0:
-			Engine.time_scale = 1.0
+			Engine.time_scale = speed
 	chaos_actions.tick(delta)
 	line_moves.tick()
 	_update_hud()
 	commentary.tick(delta)
 	_ticker.text = commentary.line
-	_ticker.visible = commentary.line != ""
+	_ticker.visible = commentary.line != "" and not in_text()
 	_referee_follows()
 	_sorry_ref(delta)
 	_tactic_keys(delta)
@@ -622,7 +640,7 @@ func _physics_process(delta: float) -> void:
 				for p in t.players:
 					if not p.busy():
 						p.wish = Vector2.ZERO
-			if _state_left <= 0.0 and not _replayed and replays_on and not autoplay:
+			if _state_left <= 0.0 and not _replayed and replays_on and (not autoplay or not dugouts.is_empty() and not text_view):
 				_replayed = true
 				replay.play_clip(replay.highlights[-1] if not replay.highlights.is_empty() else replay.frames.slice(-180), 0.5, true)
 				return
@@ -636,6 +654,8 @@ func _physics_process(delta: float) -> void:
 		State.RESTART:
 			_restart(delta)
 		State.HALF_TIME:
+			if not dugouts.is_empty() and dugouts[humans[0].team].talk_due:
+				return
 			_state_left -= delta
 			if _state_left <= 0.0:
 				half += 1
@@ -656,6 +676,8 @@ func _physics_process(delta: float) -> void:
 					p.wear(delta / half_seconds * 45.0)
 			if cpu:
 				cpu.tick(delta)
+			for t in dugouts:
+				dugouts[t].tick(delta)
 			_latest_scores()
 			_sub_alerts()
 			if _referee_temper(delta) or _watch_advantage(delta) or _late_whistle(delta):
@@ -693,6 +715,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	stadium.nearer = BAR_SHIFT_M if manager_bar and manager_bar.open() else 0.0
 	stadium.follow(camera_focus(), delta)
 	for t in [home, away]:
 		for p in t.players:
@@ -762,6 +785,48 @@ func camera_focus() -> Vector2:
 	if humans.size() == 1 and humans[0].controlled:
 		focus = focus.lerp(humans[0].controlled.position, 0.25)
 	return focus
+
+
+## A manager match shown as text now?
+func in_text() -> bool:
+	return text_view and not dugouts.is_empty()
+
+
+## The bar of `t` is its manager's to spend: his players leave it alone.
+func saves_energy(t: Team) -> bool:
+	return autoplay and not dugouts.is_empty() and human_for(t) != null
+
+
+## Is `t`'s manager's dirty trick `id` working?
+func _trick(t: Team, id: String) -> bool:
+	return dugouts.has(t) and dugouts[t].running.has(id)
+
+
+## Plays a manager match `s` times as fast: more physics steps, each as long as ever, so it's
+## the same match.
+func set_speed(s: int) -> void:
+	speed = s
+	Engine.physics_ticks_per_second = TICKS * s
+	Engine.time_scale = s * (0.3 if _slow_mo_left > 0.0 else 1.0)
+
+
+## The manager plays himself from now on (`on`), as in any match, or goes back to the touchline.
+func take_over(on: bool) -> void:
+	if dugouts.is_empty() or state == State.FULL_TIME or on != autoplay:
+		return
+	autoplay = not on
+	if on:
+		text_view = false
+		set_speed(1)
+	else:
+		var h := humans[0]
+		_mark_pass_target(h, null)
+		h.charging = false
+		if h.controlled:
+			h.controlled.charge = 0.0
+			h.controlled.controlled = false
+			h.controlled = null
+	flash("YOU PLAY" if on else "BACK ON THE TOUCHLINE", 1.2)
 
 
 ## The human (player 1 or 2) playing `t`, or null for an AI side.
@@ -978,7 +1043,7 @@ func _super_connects(p: Footballer, kind: String, target: Vector2) -> void:
 	effects.play("impact_burst", ball.position, ball.z, 1.6 if kind == "thunder" else 1.0)
 	stadium.shake = 0.25
 	if kind == "thunder":
-		Engine.time_scale = 0.3
+		Engine.time_scale = 0.3 * speed
 		_slow_mo_left = SLOW_MO_SECONDS
 		stadium.shake = 0.8
 
@@ -1288,7 +1353,7 @@ func is_cross(p: Footballer, mate: Footballer) -> bool:
 ## Keeper's reach for a ball: reflexes standing, diving in a dive.
 func keeper_reach(k: Footballer) -> float:
 	var reach := DIVE_REACH * k.skill("gkDiving", 0.8, 1.2) if k.diving() else KEEPER_REACH * k.skill("gkReflexes", 0.8, 1.2)
-	return reach * (SUPER_GOALIE if modifier("super goalie") else 1.0)
+	return reach * (SUPER_GOALIE if modifier("super goalie") or _trick(k.team, "goalie") else 1.0)
 
 
 ## A Chaos modifier switched on in the rules (never in Classic).
@@ -1300,7 +1365,7 @@ static func modifier(name: String) -> bool:
 ## it jumps off his foot, anywhere.
 func _hot_potato(delta: float) -> void:
 	var holder := ball.holder
-	if not modifier("hot potato") or holder == null or holder.role == "G":
+	if holder == null or holder.role == "G" or not (modifier("hot potato") or _trick(opponent(holder.team), "potato")):
 		_potato_left = HOT_POTATO
 		return
 	_potato_left -= delta
@@ -1317,7 +1382,8 @@ func _hot_potato(delta: float) -> void:
 ## Chance per second that `tackler`, touching the ball, takes it off `holder`.
 func steal_rate(tackler: Footballer, holder: Footballer) -> float:
 	return STEAL_RATE * tackler.skill("standingTackle", 0.5, 1.5) / holder.skill("ballControl", 0.6, 1.4) \
-		* tackler.skill("strength", 0.8, 1.2) / holder.skill("strength", 0.8, 1.2)
+		* tackler.skill("strength", 0.8, 1.2) / holder.skill("strength", 0.8, 1.2) \
+		* (GIANT_STRENGTH if tackler.giant else 1.0) / (GIANT_STRENGTH if holder.giant else 1.0)
 
 
 ## A keeper with the ball in his hands can't be challenged: opponents (AI or human)
@@ -1459,6 +1525,11 @@ func _call_foul(by: Footballer, victim: Footballer, from_behind: bool) -> void:
 	if bribed.has(by.team):  # Chaos: he looks the other way
 		flash("PLAY ON!", 1.2)
 		event.emit("bribed call", by.team)
+		return
+	if not dugouts.is_empty() and dugouts[by.team].favour:  # his manager talked him round
+		dugouts[by.team].favour = false
+		flash("PLAY ON!", 1.2)
+		event.emit("favour call", by.team)
 		return
 	victim.team.gain(Supers.GAIN.fouled)
 	detail = {"kind": "foul", "p1": by, "p2": victim}
@@ -1700,6 +1771,8 @@ func _referee_follows() -> void:
 ## Chaos: whether the referee sees what happens at `pos` (in his view cone, or right by
 ## him). In Classic he sees everything.
 func referee_sees(pos: Vector2) -> bool:
+	if chaos and dugouts.values().any(func(d): return d.running.has("lights")):  # nobody sees a thing
+		return false
 	if not chaos or not referee_cone:
 		return true
 	var to := pos - referee.position
@@ -1919,7 +1992,7 @@ func _draw_mood_meter() -> void:
 		_mood_meter.draw_circle(coin, 7.0, t.colour)
 		_mood_meter.draw_circle(coin, 5.0, Color(1.0, 0.8, 0.1))
 		_mood_meter.draw_string(ThemeDB.fallback_font, coin + Vector2(-3.5, 4.5), "$", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.4, 0.25, 0.0))
-	if autoplay:
+	if autoplay and dugouts.is_empty():
 		return
 	for i in 2:
 		var t: Team = [home, away][i]
@@ -2012,6 +2085,8 @@ func _end_half() -> void:
 	var level := home.score == away.score
 	if half == 1 or (half == 2 and knockout and level) or half == 3:
 		if half == 1:
+			for t in dugouts:
+				dugouts[t].half_time()
 			for t in [home, away]:
 				for p in t.players:
 					p.fatigue *= 0.5  # the break
@@ -2029,6 +2104,8 @@ func _end_half() -> void:
 ## The match is over: `heading` over the score, the winners celebrate.
 func _full_time(heading: String) -> void:
 	state = State.FULL_TIME
+	if speed != 1:
+		set_speed(1)
 	var winner := match_winner()
 	var line := "%s %d - %d %s" % [home.short, home.score, away.score, away.short]
 	if not shootout.is_empty():
@@ -2520,6 +2597,14 @@ func _start_crowd() -> void:
 func _add_hud() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
+	_dark.color = Color(0.0, 0.0, 0.03, 0.72)
+	_dark.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dark.visible = false
+	layer.add_child(_dark)
+	if not dugouts.is_empty():
+		_match_text = MatchText.new(self)
+		layer.add_child(_match_text)
 	_ticker.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_ticker.offset_left = -300.0  # clear of the score on the left: a long line wraps
 	_ticker.offset_right = 300.0
@@ -2601,13 +2686,19 @@ func _add_hud() -> void:
 	_full_time_panel.add_theme_stylebox_override("panel", box)
 	_full_time_panel.visible = false
 	layer.add_child(_full_time_panel)
+	if not dugouts.is_empty():
+		manager_bar = ManagerBar.new(self)
+		layer.add_child(manager_bar)
+		layer.move_child(manager_bar, _banner.get_index())  # under the banner and the full-time screen
 
 
 func _update_hud() -> void:
 	var tactics := []
 	for h in humans:
 		tactics.append(("%s " % h.team.short if humans.size() > 1 else "") + Team.TACTICS[h.team.tactic])
-	_scoreboard.tactics.text = "" if autoplay else "     ".join(tactics)
+	_scoreboard.tactics.text = "" if autoplay and dugouts.is_empty() else "     ".join(tactics)
+	_dark.visible = dugouts.values().any(func(d): return d.running.has("lights"))
+	_banner.visible = not in_text()
 	for i in humans.size():
 		var p := humans[i].controlled
 		_player_labels[i].text = p.display_name if p and not autoplay else ""
@@ -2744,6 +2835,8 @@ func switch_tactic(t: Team, i: int) -> bool:
 func _tactic_keys(delta: float) -> void:
 	for t in [home, away]:
 		t.tactic_left = maxf(0.0, t.tactic_left - delta)
+	if not dugouts.is_empty() and autoplay:  # the numbers are the bar's
+		return
 	for h in humans:
 		for i in Team.TACTICS.size():
 			if Input.is_action_just_pressed(h.action("tactic_%d" % (i + 1))):
@@ -2753,7 +2846,7 @@ func _tactic_keys(delta: float) -> void:
 ## A human's man hurt or worn out (WORN_OUT): "X MAY NEED SUBSTITUTING" on the banner when it's
 ## free, once per man.
 func _sub_alerts() -> void:
-	if _banner_left > 0.0 or autoplay:
+	if _banner_left > 0.0 or (autoplay and dugouts.is_empty()):
 		return
 	for h in humans:
 		for p in h.team.players:

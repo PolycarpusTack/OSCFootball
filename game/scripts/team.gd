@@ -91,6 +91,7 @@ const CATCH_UP := 0.5  # the catch-up modifier: energy gains x1.5 a goal behind,
 ## middle. The AI reads them as steps from normal (instruction()); the offside trap is a high
 ## line that also steps up on a through ball.
 ## The Tactic Slots (EPIC G), switched in the match on keys 1-4.
+const NUDGE_MAX := 1.5  # steps from normal an instruction gets to with a manager's shouts (Dugout)
 const TACTICS := ["BALANCED", "ATTACK", "DEFEND", "ALL OUT"]
 const INSTRUCTIONS := {
 	"mentality": ["defensive", "normal", "attacking"],
@@ -118,6 +119,7 @@ var colour: Color  # main shirt colour, for the HUD
 var outfield_material: ShaderMaterial
 var keeper_material: ShaderMaterial
 var instructions := {}  # INSTRUCTIONS key -> its level
+var nudges := {}  # INSTRUCTIONS key -> steps the manager's shouts add to it
 var tactics: Array = []  # the 4 Tactic Slots (TACTICS, Lineup.tactics): {"formation", "instructions"}
 var tactic := 0  # the slot being played
 var tactic_left := 0.0  # seconds before another slot can be switched to (Match.TACTIC_COOLDOWN)
@@ -178,9 +180,12 @@ static func checked_instructions(levels: Dictionary) -> Dictionary:
 	return out
 
 
-## How far `key` is set from normal: -1, 0 or +1 (the offside trap +2).
-func instruction(key: String) -> int:
-	return INSTRUCTIONS[key].find(instructions[key]) - INSTRUCTIONS[key].find("normal")
+## How far `key` is set from normal: -1, 0 or +1 (the offside trap +2), and what a manager shouts.
+func instruction(key: String) -> float:
+	var level: int = INSTRUCTIONS[key].find(instructions[key]) - INSTRUCTIONS[key].find("normal")
+	if not nudges.has(key):
+		return level
+	return clampf(level + nudges[key], -NUDGE_MAX, maxf(level, NUDGE_MAX))
 
 
 ## Pitch position (pixels) for a formation spot, seen from this team's end.

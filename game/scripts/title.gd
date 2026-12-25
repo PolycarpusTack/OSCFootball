@@ -1,7 +1,7 @@
 extends Control
 ## Boot sequence: the PTE intro video and its end card (any key skips; only the first time), then the
 ## title screen with the title music and its menu, a list: Continue (the last save, when there is
-## one), Quick match, Cup and season (CompetitionMenu: new or load), How to play (MoveList) and
+## one), Quick match, Manager match (QuickMatch too), Cup and season (CompetitionMenu: new or load), How to play (MoveList) and
 ## Settings (SettingsMenu). ↑/↓ and Space, a gamepad or the mouse.
 
 const INTRO := "res://brand/intro.ogv"
@@ -10,7 +10,7 @@ const INTRO_END_SECONDS := 3.0  # the end card stays up this long after the vide
 const TITLE := "res://brand/title.png"
 const MUSIC := "res://brand/title_music.ogg"  # "Stadium Breakbeat", cut to end on bar 40 of the loop
 const MUSIC_LOOP_FROM := 52.722  # seconds: after the build-up, 160 beats before the end (139.8 BPM)
-const HOME := Vector2(MenuFrame.LEFT, 408)  # the list's place, under the title card's letters
+const HOME := Vector2(MenuFrame.LEFT, 344)  # the list's place, under the title card's letters
 
 static var start_on := ""  # the row picked when the title shows: where you left it for another screen
 static var _seen := false  # the intro has played
@@ -106,15 +106,16 @@ func _show_title() -> void:
 
 
 func _refresh() -> void:
-	var rows := [MenuList.big("match", "Quick match"), MenuList.big("competitions", "Cup and season"),
+	var rows := [MenuList.big("match", "Quick match"), MenuList.big("manager", "Manager match"), MenuList.big("competitions", "Cup and season"),
 		MenuList.big("moves", "How to play"), MenuList.big("settings", "Settings")]
 	var last := CupScreen.last_save()
 	if last > 0:
 		var save: Dictionary = SaveGame.list()[last - 1]
 		rows.push_front(MenuList.big("continue", "Continue", "%s, %s" % [save.club, save.round]))
+	_shade.position.y = HOME.y - 16.0 + (0.0 if last > 0 else 50.0)
 	_shade.size = Vector2(560, MenuFrame.FOOT - _shade.position.y)
 	_frame.say("", "", [["↑/↓", "choose"], ["Space", "go"]])
-	_list.fill(HOME + Vector2(0, 0 if last > 0 else 26), 500.0, rows)
+	_list.fill(HOME + Vector2(0, 0 if last > 0 else 50), 500.0, rows)
 
 
 func _choose(id: String) -> void:
@@ -127,7 +128,10 @@ func _choose(id: String) -> void:
 			var clubs := Team.league()  # the previews wear the first club's kit
 			_moves.open("", Team.from_league(clubs[0].name) if not clubs.is_empty() else null, _pad)
 		"continue": _go(CupScreen.open_save(CupScreen.last_save()))
-		"match":
+		"match", "manager":
+			Match.managed = id == "manager"
+			if Match.managed:
+				Match.players = 1
 			QuickMatch.start_on = "go"
 			_go(QuickMatch.SCENE)
 

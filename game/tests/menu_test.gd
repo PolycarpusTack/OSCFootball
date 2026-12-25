@@ -61,7 +61,7 @@ func _initialize() -> void:
 	check(not current_scene._menu.visible, "the intro first")
 	await key(KEY_SPACE)
 	var ids: Array = current_scene._list.rows.map(func(r): return r.id)
-	check(ids == ["match", "competitions", "moves", "settings"], "nothing saved: no Continue: %s" % [ids])
+	check(ids == ["match", "manager", "competitions", "moves", "settings"], "nothing saved: no Continue: %s" % [ids])
 	var font: Font = ThemeDB.fallback_font
 	check((font.base_font if font is FontVariation else font).resource_path.get_file().begins_with("Tungsten") \
 		or font.base_font.resource_path.ends_with("Antonio.ttf"), "the condensed font")

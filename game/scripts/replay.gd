@@ -57,7 +57,7 @@ func _on_event(kind: String, _t) -> void:
 ## Every physics frame of the match: every other one is kept.
 func record() -> void:
 	_tick += 1
-	if _tick % (Engine.physics_ticks_per_second / HZ) == 0:
+	if _tick % (Engine.physics_ticks_per_second / HZ / _m.speed) == 0:
 		record_frame()
 
 

@@ -31,7 +31,7 @@ fans on the long side and the far end and the away fans behind the left goal; ad
 side-on TV camera; the boards that advertised the original game show OSCF (Old Skool Crazy
 Football) instead. Boots with the PTE (Polycarpus Tack Experiments) intro video and its end
 card (any key skips), then the OSCF title screen with the title music and a menu: **Continue** (the
-last save, once there is one), **Quick match**, **Cup and season** (new, or load a save), **How to
+last save, once there is one), **Quick match**, **Manager match**, **Cup and season** (new, or load a save), **How to
 play** (every move) and **Settings** (player art, replays, controls, player names). In every menu ↑/↓
 choose, ←/→ change, Space goes on, Tab turns the page and Esc goes one step back; the mouse and a
 gamepad (d-pad, A, B, LB/RB) work too. A match is **Chaos Football** (energy bars and super-shots, the
@@ -65,6 +65,35 @@ as does every fifth yellow.
 - Replay in the pause menu shows the last 10 seconds, stepped: Space plays or pauses, ←/→ moves a
   frame, S changes the speed (¼, ½, 1×), Esc goes back to the menu.
 - Every goal and save is kept as a highlight. H on the full-time screen plays them in order.
+
+**Manager match** (from the title): one match in which the AI plays your side too, and you run things
+from the touchline. The set-up is Quick match's screen, with "Shown" (on the pitch, or in words) in
+place of the players. It isn't part of a cup or season. Nothing changes in the other matches.
+- **The bar** along the bottom has a tab for each kind of thing (↑/↓), ←/→ picks, Space does it, and so
+  does its number or a click. Under it stands what the picked one does.
+- **Shouts**: Push up, Hold the lead, Get it wide, Through the middle, Press them, Calm down. Each moves
+  the Team Instructions for 15 match minutes, more for a side of good decision-makers, and then rests
+  for 10. Two at a time; a third replaces the oldest.
+- **Tactics**: the 4 tactics and the substitutions.
+- **Half-time**: the match waits for your talk: Kind words (fresher legs), Throw the teacups (pressing
+  and hard tackling for 15 minutes), or in Chaos Do it for the fans (a segment of energy).
+- **- and +**: 1, 2 or 4 times as fast. More physics steps, each as long as ever, so it's the same match.
+- **V**: the match in words: the commentary minute by minute, a small pitch with everybody on it, and
+  the numbers. V again: the pitch.
+- **T**: play yourself from here, as in any match; T again: back to the touchline.
+- **Gamepad**: d-pad and A; LB/RB the speed, Y the text, Back to take over.
+
+In Chaos Football there's more, paid from the energy bar, which your players then leave to you:
+- **Specials**: Fireball, Thunder strike, Stepover, Cyclone scissor, Grapple, Save it! You call it, and
+  whoever gets the chance in the next 20 seconds does it. Nobody can: nothing is paid.
+- **Dirty tricks**: cards, one dealt at the kick-off and every 15 minutes, three at most in your hand.
+  Brown envelope, Theatre school, Captain's word, Secret porridge (one giant), Hot potato, Giant gloves,
+  Banana skin, Lights out. The linesman may see it: an angrier referee, and a hotter temper.
+- **Argue with the ref**: he may let your side's next foul go, or get angry. **Wind up their boss**: both
+  managers lose some temper, he the most. A full temper means off to the stands: only tactics for the
+  rest of the half.
+- The other side's manager does all this too.
+
 **Quick match** is one screen: the two clubs (←/→ goes through the league), Kick off, and the mode, the
 number of players, the line-up and the rules. Space on Kick off plays at once, with your club's
 saved team sheet. **Line-up** (with two
@@ -178,6 +207,8 @@ godot --headless --path game -s res://tests/settings_test.gd                    
 godot --headless --path game -s res://tests/competition_screens_test.gd          # a season and a cup through their screens, the line-up from there, substitutions
 godot --headless --path game -s res://tests/injury_test.gd                       # injuries: odds by foul, slower and worse, forced subs, missed fixtures
 godot --headless --path game -s res://tests/replay_test.gd                       # replays: 10 s buffer, instant replay after a goal, pause-menu replay, highlights
+godot --headless --path game --fixed-fps 60 -s res://tests/manager_match_test.gd     # manager match: shouts, calls, dirty tricks, rows, speed, taking over, text view
+godot --headless --path game --fixed-fps 60 -s res://tests/manager_full_time_test.gd # manager match to full time, Chaos and Classic, half-time talk
 godot --headless --path game -s res://tests/tactics_test.gd                      # Tactic Slots: defaults, editing, saving, switching in play, cooldown, HUD
 godot --headless --path game -s res://tests/save_test.gd                         # cup saves: same cup back, a failed write keeps the old one, bad files refused, CONTINUE
 godot --headless --path game -s res://tests/stats_test.gd                        # match stats, Man of the Match, full-time screen
@@ -226,6 +257,9 @@ godot --path game -s res://tests/two_player_demo.gd --write-movie 2p.avi --fixed
 scripts/main.gd           Match: teams, possession, tackles, fouls, penalties, restarts, halves, control switching, goals, kick-offs, sound, HUD
 scripts/stadium.gd        3D pitch, boards, stands in rows and goals; cheering, the net's bulge; TV camera; pitch-to-screen projection
 scripts/stadium_art.gd    the grass, net, wall and seat textures, drawn at the start; the shaders: ground, terrace, net, post (.gdshader)
+scripts/dugout.gd         a manager match: what one side's manager can do and what it does (shouts, calls, dirty tricks, rows, his temper), the CPU's too
+scripts/manager_bar.gd    ... its bar along the bottom, speed and tempers top right, keys
+scripts/match_text.gd     ... the match in words: commentary, small pitch, numbers
 scripts/scoreboard.gd     score, clock, energy and tactics, top left
 scripts/menu_list.gd      a menu's rows and the keys, gamepad and mouse that work them
 scripts/rules_menu.gd     the rules of a quick match, and the Chaos extras

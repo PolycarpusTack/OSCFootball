@@ -76,6 +76,7 @@ var marking: Footballer = null  # AI: the opponent he man-marks when defending (
 var yellow := false  # booked: a second yellow is a red
 var sent_off := false  # red card: parked off the pitch for the rest of the match (see Match.book)
 var dizzy_left := 0.0  # Chaos: seeing stars after a knockdown when tired (see Match.knock_down)
+var giant := false  # a manager's dirty trick (Dugout): looks as the giant players modifier, and strong with it
 var discipline := 0.0  # Chaos: how far the referee's patience with him has run out, 0-100 (see Match.offence)
 var fouls := 0  # fouls the referee has called on him this match: the more, the harsher (see Match.repeat_factor)
 var warned := false  # Chaos: called over since his last booking (see Match.offence)
@@ -167,7 +168,7 @@ func pose_puppet(l := look()) -> void:
 	var solid := Match.solid and puppet != null
 	_sprite.visible = not solid
 	if solid:
-		puppet.show_look(l, GIANT if Match.modifier("giant players") else 1.0)
+		puppet.show_look(l, GIANT if giant or Match.modifier("giant players") else 1.0)
 	elif puppet:
 		puppet.visible = false
 
@@ -176,7 +177,7 @@ func pose_puppet(l := look()) -> void:
 func place(screen: Vector3) -> void:
 	var at := Vector2(screen.x, screen.y)
 	_sprite.position = at
-	_sprite.scale = Vector2.ONE * screen.z * (GIANT if Match.modifier("giant players") else 1.0)
+	_sprite.scale = Vector2.ONE * screen.z * (GIANT if giant or Match.modifier("giant players") else 1.0)
 	_sprite.rotation = chaos_rotation
 	if chaos_rotation != 0.0 or chaos_lift != 0.0:
 		var pivot := Vector2(0, -24)

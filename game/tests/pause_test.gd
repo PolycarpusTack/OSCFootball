@@ -25,8 +25,13 @@ func _initialize() -> void:
 
 	_press(KEY_ESCAPE)
 	await create_timer(0.5).timeout
-	print("Esc again: paused %s, clock ran on %s" % [paused, m.clock > clock])
-	ok = ok and not paused and m.clock > clock
+	moved = _positions() != positions
+	for i in 60 * 12:  # a free kick just then stops the clock too: until it's taken
+		if m.clock > clock:
+			break
+		await physics_frame
+	print("Esc again: paused %s, they move again %s, clock ran on %s" % [paused, moved, m.clock > clock])
+	ok = ok and not paused and moved and m.clock > clock
 
 	_press(KEY_ESCAPE)  # pause, then choose RESUME, the first item
 	await physics_frame

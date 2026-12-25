@@ -36,6 +36,7 @@ const GANTRY := 8.5  # indoors: the lamp gantries over the stands, metres up
 const CAM_FOLLOW := 3.0  # how quickly the camera catches up, 1/s
 
 var camera := Camera3D.new()
+var nearer := 0.0  # metres the camera looks this side of the play, when something covers the bottom of the screen
 var _sun: DirectionalLight3D  # the 3D edition's light (light_bodies), made when first needed
 var _env := Environment.new()
 var shake := 0.0  # seconds of camera shake left; set by the match
@@ -121,7 +122,7 @@ func to_screen(p: Vector2, height_px := 0.0) -> Vector3:
 ## Ease the camera toward the pitch point `focus` (pixels). delta 0 snaps.
 func follow(focus: Vector2, delta: float) -> void:
 	var target := Vector3(clampf(focus.x / Pitch.PX_PER_M, minf(14.0, _length / 2.0), maxf(_length - 14.0, _length / 2.0)), 0.0,
-		clampf(focus.y / Pitch.PX_PER_M, minf(18.0, _width / 2.0), maxf(_width - 8.0, _width / 2.0)))
+		clampf(focus.y / Pitch.PX_PER_M + nearer, minf(18.0, _width / 2.0), maxf(_width - 8.0, _width / 2.0)))
 	_look = target if delta == 0.0 else _look.lerp(target, 1.0 - exp(-CAM_FOLLOW * delta))
 	camera.position = _look + _cam_offset
 	camera.look_at(_look + Vector3(0, 0, -4.0))  # a little beyond the ball: more of the far side in view
