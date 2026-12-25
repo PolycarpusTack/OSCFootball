@@ -29,6 +29,9 @@ const DIZZY_TIME := 2.5
 const FREE_KICK_RANGE := 30.0 * Pitch.PX_PER_M  # closer than this a free kick is a shot
 const WALL_GAP := 0.7 * Pitch.PX_PER_M  # between the men in a free-kick wall
 const WALL_MEN := [[20.0, 4], [25.0, 3], [INF, 2]]  # [free kick within this many metres of goal, men in the wall]
+const GOAL_KICK_LOW := 20.0 * Pitch.PX_PER_M  # a goal kick isn't played straight at an opponent this close,
+const GOAL_KICK_GAP := 3.5 * Pitch.PX_PER_M  # but this far past him,
+const GOAL_KICK_TURNS := [0.0, 8.0, -8.0, 16.0, -16.0, 24.0, -24.0, 32.0, -32.0, 40.0, -40.0]  # degrees off the target
 const KEEPER_CLEAR := 9.15 * Pitch.PX_PER_M  # a keeper holding it waits until opponents are this far away
 const KEEPER_MAX_HOLD := 6.0  # ... or this many seconds (the six-second rule)
 const FOUL_MISS := 0.4  # a slide that misses the ball takes the man this often
@@ -2318,6 +2321,8 @@ func _restart(delta: float) -> void:
 			var target := mate.position if mate else taker.position + Vector2(taker.team.side * 500.0, 0.0)
 			target = target if mate and mate.position.distance_to(taker.position) > 250.0 \
 				else taker.position + Vector2(taker.team.side * 520.0, randf_range(-150.0, 150.0))
+			if aim == Vector2.ZERO:  # with the stick, it goes where it's aimed
+				target = _past_the_nearest(taker, target)
 			taker.kick_to(target, 560.0, 230.0, "gdkick", "pass")
 		"free kick":  # a shot (freeKickAccuracy) from close enough, else played on
 			if shoot:
@@ -2335,6 +2340,30 @@ func _restart(delta: float) -> void:
 			else:
 				taker.kick_to(taker.position + (goal - taker.position).normalized() * 450.0, 480.0, 200.0, "kick", "pass")
 	_restart_taken = true  # play on once the ball has left the taker (see above)
+
+
+## Where a goal kick at `target` goes when an opponent just outside the box stands in its way (it
+## leaves low, he'd have it back at goal): as little to the side as gets it past him, or the
+## widest gap when they're everywhere.
+func _past_the_nearest(taker: Footballer, target: Vector2) -> Vector2:
+	var line := target - ball.position
+	var best := line
+	var best_gap := -1.0
+	for degrees in GOAL_KICK_TURNS:
+		var turned := line.rotated(deg_to_rad(degrees))
+		if turned.x * taker.team.side < absf(turned.y):  # upfield, never across his own box
+			continue
+		var gap := INF
+		for o in opponent(taker.team).players:
+			if not o.sent_off and o.position.distance_to(ball.position) < GOAL_KICK_LOW:
+				gap = minf(gap, o.position.distance_to(Geometry2D.get_closest_point_to_segment(o.position,
+					ball.position, ball.position + turned)))
+		if gap >= GOAL_KICK_GAP:
+			return ball.position + turned
+		if gap > best_gap:
+			best = turned
+			best_gap = gap
+	return ball.position + best
 
 
 ## Posts and crossbar: a ball that crossed a goal line this frame (between where it was and

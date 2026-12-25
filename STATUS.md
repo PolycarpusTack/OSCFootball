@@ -1,10 +1,10 @@
-# Status: the GPM backlog and the polish slices (2026-10-26), five fixes (2026-12-25)
+# Status: the GPM backlog and the polish slices (2026-10-26), six fixes (2026-12-25)
 
 ## Where things stand
 
 - **`main` = `origin/main` = `feature/A-cup` = `origin/feature/A-cup` = `b53de87`** (pushed).
   Working tree clean.
-- **`claude/start-zonder-fifa96`** (from `f60a37a`, pushed, not merged; no pull request) holds five
+- **`claude/start-zonder-fifa96`** (from `f60a37a`, pushed, not merged; no pull request) holds six
   fixes, a commit each: see "Done 2026-12-25". The builds below don't have them.
 - **Feature work is paused** (your decision, 2026-10-26). Done:
   - EPICs A–G of the player backlog (`docs/gpm/backlog-player.md`): cup, saves, Team
@@ -13,10 +13,9 @@
   - polish slice 2, the match engine for Pixel and 3D (`docs/gpm/backlog-polish.md`, ADR-005).
 - **Tests:** 47 tests in `game/tests/*_test.gd`. On `main` with the real files the last full run
   passed 44 of 45; the failure, `chaos_actions_test`, is a random check that passed 3 times alone
-  (TD-S3). On the fixes' branch, a fresh clone without FIFA 96's files passes 46 of 47: a full run
-  gave 44, then `role_moves_test` (its wait moved to the match's own clock) and `referee_test` (the
-  `AI.defend_spot` fix) were put right. `smoke_test` (goal kick) fails there; it did before the
-  last three fixes too. Run at most 2 Godot instances at a time (more has OOM-killed desktop apps).
+  (TD-S3). On the fixes' branch, without FIFA 96's files, the last full run passed 46
+  of 47; `instructions_test` failed once and then passed 16 times alone. It plays 15 s unseeded, and
+  a red card for the man it checks later gives just that failure. Run at most 2 Godot instances at a time (more has OOM-killed desktop apps).
 - **Builds**, both from `b53de87`:
   - `build/OSCF.x86_64` started cleanly;
   - `build/OSCF.exe` is untested (no Windows or Wine here).
@@ -35,6 +34,7 @@
 | Away fixtures are played away | `Match.human_away`; the pitch has the clubs as in the fixture. Guard: `away_test` |
 | Your line-up stays yours | `play_fixture` takes the saved formation too; `Lineup.checked` replaces only the players who are missing. The default eleven does the same, so a banned keeper no longer puts the right back in goal. Guard: `lineup_test` |
 | Two men on one spot no longer break the match | `AI.defend_spot` divided by zero there and the defender's position became NaN. Guard: `ratings_test` |
+| A goal kick goes past the man in its way | The keeper drove it low, straight at a striker waiting outside the box, who shot it back. Now he turns it up to 40° to get it past an opponent within 20 m (`_past_the_nearest`); aimed with the stick, it goes where you aim. Guard: `smoke_test` |
 
 **Not checked:** a match with FIFA 96's real files. They weren't there; stand-in files under the
 same names gave the same match before and after. Run the tests once with the real files.
@@ -107,7 +107,7 @@ Paste this into a new session in `~/Claude/Fifa 96`:
 Read STATUS.md in the repo root and pick up where we left off (2026-10-26: EPICs A–G and
 polish slices 1–2 done, playtest fixes in, all pushed at b53de87).
 1. Check git: main and feature/A-cup at b53de87 or later, level with origin; tree clean.
-   The five fixes of 2026-12-25 are on claude/start-zonder-fifa96: merged yet?
+   The six fixes of 2026-12-25 are on claude/start-zonder-fifa96: merged yet?
 2. If other Claude sessions are running (ListAgents), coordinate before touching the working
    tree. Leave ~/Claude/oscf-c9 alone.
 3. Ask me what I found playtesting the new build (keeper, 3D colours, indoor hall, Windows
