@@ -1,6 +1,7 @@
 class_name Match
 extends Node2D
-## Player 1's club (home) vs the AI's or player 2's (away), 11 a side: rules, possession,
+## Player 1's club (home; in a competition, away at an away fixture) vs the AI's or player 2's,
+## 11 a side: rules, possession,
 ## control switching, fouls, penalties, goals and kick-offs.
 
 signal event(kind: String, team: Team)  # goal, shot, save, foul, penalty, or a super's name
@@ -108,6 +109,7 @@ static var chaos := true
 static var players := 1  # people playing: 1 (vs the AI) or 2 (home vs away); title screen
 static var home_club := "Club Brugge"  # player 1's club (data/league.json); team select screen
 static var away_club := "Anderlecht"  # the AI's or player 2's club
+static var human_away := false  # player 1 has the away club, the AI the home one: an away fixture (play_fixture)
 static var home_formation := Team.DEFAULT_FORMATION  # a key of Team.FORMATIONS
 static var away_formation := Team.DEFAULT_FORMATION
 static var home_sheet := {}  # {"xi", "bench", "instructions"} from the team management screen (Lineup); {} plays the default XI
@@ -138,7 +140,7 @@ static var modifiers: Array[String] = []
 var ball: Ball
 var home: Team
 var away: Team
-var humans: Array[Human] = []  # player 1 (home), player 2 (away) when two play
+var humans: Array[Human] = []  # player 1 (home, or away: human_away), player 2 (away) when two play
 var referee: Footballer  # follows play, points to free kicks and shows the cards; nobody's team
 var referee_gaze := Vector2.UP  # where he looks: toward the ball, turning at REF_TURN (Chaos view cone)
 var ref_mood := {}  # Team -> his mood with that side (Chaos); angry, he books faster
@@ -223,7 +225,7 @@ func _ready() -> void:
 		away.wear_change_kit(home)
 	home.side = 1
 	away.side = -1
-	humans.append(Human.new(home, 0))
+	humans.append(Human.new(away if human_away else home, 0))
 	if players == 2:
 		humans.append(Human.new(away, 1))
 	for t in [home, away]:
@@ -294,8 +296,8 @@ func _ready() -> void:
 	add_child(replay)
 	stats = MatchStats.new(self)
 	commentary = Commentary.new(self)  # after stats: a hat-trick is read off its goals
-	if not human_for(away):
-		cpu = CpuManager.new(self, away)
+	if players == 1:
+		cpu = CpuManager.new(self, home if human_away else away)
 	chaos_actions = ChaosActions.new(self)
 	add_child(chaos_actions)
 	effects = Effects.new(self)
@@ -2635,31 +2637,48 @@ static func enter_competition(c: Competition) -> void:
 	competition = c
 
 
-## Sets up fixture `f` of `c` for the human: his club at home, his saved team sheet, the CPU's
-## default one; `ko`: a knockout match (a cup tie).
+## Sets up fixture `f` of `c` for the human: at home or away as in the fixture, his club with its
+## saved team sheet, the CPU's with the default one; `ko`: a knockout match (a cup tie).
 static func play_fixture(c: Competition, f: Dictionary, ko: bool) -> void:
 	var mine: String = f.home if f.home in c.humans else f.away
 	enter_competition(c)
 	competition_fixture = f
 	players = 1
-	home_club = mine
-	away_club = f.away if mine == f.home else f.home
-	home_sheet = Lineup.load_saved(mine)
+	human_away = mine == f.away
+	home_club = f.home
+	away_club = f.away
+	home_formation = Team.DEFAULT_FORMATION
+	away_formation = Team.DEFAULT_FORMATION
+	home_sheet = {}
 	away_sheet = {}
+	if human_away:
+		away_sheet = Lineup.load_saved(mine)
+	else:
+		home_sheet = Lineup.load_saved(mine)
 	knockout = ko
 
 
-## Out of the competition (to the title): the knockout option as it was.
+## Out of the competition (to the title): the knockout option as it was, and player 1's club the
+## home one again, as the menus have it.
 static func leave_competition() -> void:
 	if competition == null:
 		return
 	competition = null
 	competition_fixture = {}
 	knockout = _knockout_before
+	if human_away:
+		human_away = false
+		var mine := [away_club, away_formation, away_sheet]
+		away_club = home_club
+		away_formation = home_formation
+		away_sheet = home_sheet
+		home_club = mine[0]
+		home_formation = mine[1]
+		home_sheet = mine[2]
 
 
-## This match as the Result of fixture `f` (ResultSim's shape), its home and away as in the fixture:
-## the clubs on the pitch may be the other way round (the human always plays at home here).
+## This match as the Result of fixture `f` (ResultSim's shape), its home and away as in the fixture,
+## whichever way round the clubs are on the pitch.
 func competition_result(f: Dictionary) -> Dictionary:
 	var side_of := func(t: Team) -> String: return "home" if t.name == f.home else "away"
 	var r := {"home": f.home, "away": f.away, "home_goals": 0, "away_goals": 0, "scorers": [], "cards": [],

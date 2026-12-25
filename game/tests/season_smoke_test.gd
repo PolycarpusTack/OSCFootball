@@ -27,7 +27,7 @@ func _initialize() -> void:
 		var left_out = null
 		while m.state != 6 and waited < 200.0:  # 6: full time
 			if left_out == null and m.home:
-				left_out = not m.home.players.any(func(p): return p.display_name == banned)
+				left_out = not (m.away if match_script.human_away else m.home).players.any(func(p): return p.display_name == banned)
 			if m.state == 1:
 				m.clock = maxf(m.clock, m.half_end() - 0.5)
 			if m._banner.text.begins_with("LATEST") and not m._banner.text in latest:
@@ -36,6 +36,7 @@ func _initialize() -> void:
 			waited += 1.0 / 60.0
 		print("round %d: %s %d - %d %s; the banned keeper left out %s" % [season.round + 1, m.home.name, m.home.score,
 			m.away.score, m.away.name, left_out if played == 0 else "-"])
+		ok = ok and m.home.name == f.home and m.away.name == f.away  # at home or away as in the fixture
 		ok = ok and m.state == 6 and (left_out == true or played > 0)
 		m._leave_full_time()  # the result into the season, and on to its screen
 		m.queue_free()

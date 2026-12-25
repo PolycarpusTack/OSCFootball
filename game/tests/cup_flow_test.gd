@@ -9,15 +9,15 @@ func _initialize() -> void:
 	var cup = load("res://scripts/cup.gd").create(["Club Brugge", "Anderlecht", "KAA Gent", "Union"], ["Club Brugge"], 3)
 	var ok := true
 
-	# AC2: the bracket starts my tie: my club at home on the pitch, a knockout match, the fixture kept
+	# AC2: the bracket starts my tie: at home or away as drawn, a knockout match, the fixture kept
 	match_script.knockout = false
 	screen.start_tie(cup)
 	var f: Dictionary = match_script.competition_fixture
 	var opponent: String = f.away if f.home == "Club Brugge" else f.home
 	print("tie: %s v %s; on the pitch %s v %s, knockout %s" % [f.home, f.away, match_script.home_club,
 		match_script.away_club, match_script.knockout])
-	ok = ok and match_script.competition == cup and match_script.home_club == "Club Brugge" \
-		and match_script.away_club == opponent and match_script.knockout
+	ok = ok and match_script.competition == cup and match_script.home_club == f.home \
+		and match_script.away_club == f.away and match_script.human_away == (f.away == "Club Brugge") and match_script.knockout
 
 	# the match logs a goal: who scored it, and when
 	match_script.half_minutes = 2
@@ -27,23 +27,26 @@ func _initialize() -> void:
 	while m.state != 1:
 		await physics_frame
 	await physics_frame
-	var striker = m.home.players[9]
+	var my_team = m.away if match_script.human_away else m.home
+	var other_team = m.opponent(my_team)
+	ok = ok and my_team.name == "Club Brugge" and m.human_for(my_team) != null and m.human_for(other_team) == null
+	var striker = my_team.players[9]
 	var c: Vector2 = Pitch.field_rect().get_center()
 	for t in [m.home, m.away]:  # everyone out of the way, to the far touchline
 		for p in t.players:
 			p.position = c + Vector2(-Pitch.m(3.0) * t.side, -Pitch.m(30.0))
 			p.velocity = Vector2.ZERO
-	m.ball.stop_at(m.away.goal_defended() + Vector2(m.away.side * Pitch.m(3.0), 0.0))
+	m.ball.stop_at(other_team.goal_defended() + Vector2(other_team.side * Pitch.m(3.0), 0.0))
 	m.ball.last_touch = striker
-	m.ball.kick(Vector2(-m.away.side * 500.0, 0.0), 0.0)
+	m.ball.kick(Vector2(-other_team.side * 500.0, 0.0), 0.0)
 	var waited := 0.0
-	while m.home.score == 0 and waited < 5.0:
+	while my_team.score == 0 and waited < 5.0:
 		await physics_frame
 		waited += 1.0 / 60.0
 	print("goal: %d - %d, logged %s" % [m.home.score, m.away.score, m.stats.scorers.map(func(s): return [s[0].display_name, s[1]])])
-	ok = ok and m.home.score == 1 and m.stats.scorers.size() == 1 and m.stats.scorers[0][0] == striker
+	ok = ok and my_team.score == 1 and other_team.score == 0 and m.stats.scorers.size() == 1 and m.stats.scorers[0][0] == striker
 
-	# AC3: the result, the right way round: my club is the fixture's away side here
+	# AC3: the result, the right way round, also when the clubs are the other way round on the pitch
 	var away_tie := {"home": opponent, "away": "Club Brugge", "result": {}}
 	var r: Dictionary = m.competition_result(away_tie)
 	print("as the away side: %s %d - %d %s, scorers %s, winner %s" % [r.home, r.home_goals, r.away_goals, r.away,
@@ -62,7 +65,7 @@ func _initialize() -> void:
 	ok = ok and f.result == mine and cup.round_name() == "FINAL" and cup.rounds[0].all(func(t): return not t.result.is_empty())
 	ok = ok and (cup.current()[0].home == "Club Brugge" or cup.current()[0].away == "Club Brugge")
 
-	match_script.competition = null
-	match_script.competition_fixture = {}
+	match_script.leave_competition()
+	ok = ok and match_script.home_club == "Club Brugge"  # the menus have my club on the left again
 	print("CUP FLOW TEST PASSED" if ok else "CUP FLOW TEST FAILED")
 	quit(0 if ok else 1)

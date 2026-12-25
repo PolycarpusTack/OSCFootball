@@ -81,7 +81,7 @@ After a JSON save, the numbers come back as floats. Compare after a round trip.
 
 - `static var competition: Competition`, `static var competition_fixture: Dictionary`.
 - `enter_competition(c)` keeps the knockout option to put back later.
-- `play_fixture(c, f, ko)`: the human's club at home, with his saved sheet.
+- `play_fixture(c, f, ko)`: the clubs at home and away as in the fixture (`human_away`: the human's is the away one), his with its saved sheet.
 - `leave_competition()`.
 - The squad is picked without `competition.unavailable(club)`.
 - `_latest_scores()` flashes the round's other goals during the match.

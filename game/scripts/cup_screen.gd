@@ -3,7 +3,7 @@ extends Control
 ## The cup (title screen ▲/▼ to CUP): first the setup (how many clubs, yours, the save slot), then
 ## the bracket; or (▲/▼ to CONTINUE) the three save slots, Space loading one (a saved season goes
 ## on to SeasonScreen).
-## Enter on the bracket plays your next tie (start_tie: a knockout match, your club at home);
+## Enter on the bracket plays your next tie (start_tie: a knockout match, at home or away as drawn);
 ## at full time the match hands its result back (Competition.finish, from Match._leave_full_time), the
 ## other ties are simulated (ResultSim) and the bracket shows the next round. Knocked out,
 ## Enter simulates the rest. ↑/↓ picks a setup row, ←/→ changes it; Esc goes back to the title.
@@ -70,7 +70,7 @@ func _label(text: String, font_size: int, colour: Color, at: Vector2, width := 0
 	return l
 
 
-## Starts the human's next tie in `cup`: a knockout match with his club at home.
+## Starts the human's next tie in `cup`: a knockout match, at home or away as drawn.
 static func start_tie(cup: Cup) -> void:
 	Match.play_fixture(cup, cup.next_fixture(), true)
 
