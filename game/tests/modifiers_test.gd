@@ -82,22 +82,26 @@ func _initialize() -> void:
 	print("classic with all on: super goalie %s, reach %.1f" % [match_script.modifier("super goalie"), m.keeper_reach(keeper)])
 	ok = ok and not match_script.modifier("super goalie") and is_equal_approx(m.keeper_reach(keeper), reach)
 
-	# the match options: four more rows in Chaos, toggled with left / right
-	var options = load("res://scripts/match_options.gd").new()
-	root.add_child(options)
-	await process_frame
-	var classic_rows: int = options._rows().size()
-	match_script.chaos = true
+	# the rules screen: a page more in Chaos, its rows toggled with left / right
 	match_script.modifiers.clear()
-	options._refresh()
-	var chaos_rows: int = options._rows().size()
-	options._row = 11
-	options._change(1)
+	var rules = load("res://scripts/rules_menu.gd").new()
+	root.add_child(rules)
+	await process_frame
+	var classic_rows: int = rules._list.rows.size()
+	rules.show_page(1)
+	var classic_page: int = rules.page
+	match_script.chaos = true
+	rules.show_page(1)
+	var chaos_rows: int = rules._list.rows.size()
+	rules._list._change(1)
 	var on: Array = match_script.modifiers.duplicate()
-	options._change(1)
-	print("options: %d rows in Classic, %d in Chaos; row 11 toggled on %s, off %s" % [classic_rows, chaos_rows, on, match_script.modifiers])
-	ok = ok and classic_rows == 11 and chaos_rows == 16 and on == ["giant players"] and match_script.modifiers.is_empty()
-	options.queue_free()
+	var shown: String = rules._list.value_of("giant players")
+	rules._list._change(1)
+	print("rules: %d rows, page %d in Classic; %d Chaos extras; the first toggled on %s (%s), off %s" % [classic_rows, classic_page, chaos_rows,
+		on, shown, match_script.modifiers])
+	ok = ok and classic_rows == 8 and classic_page == 0 and chaos_rows == 5 and on == ["giant players"] and shown == "On" \
+		and match_script.modifiers.is_empty()
+	rules.queue_free()
 
 	print("MODIFIERS TEST PASSED" if ok else "MODIFIERS TEST FAILED")
 	quit(0 if ok else 1)

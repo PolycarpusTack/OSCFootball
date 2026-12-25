@@ -44,3 +44,5 @@ build/
 *.7z
 jeu-*/
 FIFA 98/
+# a commercial font: your own copy (scripts/ui_text.gd)
+game/fonts/Tungsten*

@@ -1,6 +1,6 @@
 class_name NamesMenu
 extends Control
-## The players' names, over the title screen (N): they're made up; Space / A fetches real ones from
+## The players' names, over the settings: they're made up; Space / A fetches real ones from
 ## Wikidata over them (WikidataNames), after which R / Y puts the made-up ones back. Esc / B closes
 ## (and breaks off a fetch). Nothing is fetched until it's asked for here.
 

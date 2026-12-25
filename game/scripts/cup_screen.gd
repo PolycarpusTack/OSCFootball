@@ -1,7 +1,7 @@
 class_name CupScreen
 extends Control
-## The cup (title screen ▲/▼ to CUP): first the setup (how many clubs, yours, the save slot), then
-## the bracket; or (▲/▼ to CONTINUE) the three save slots, Space loading one (a saved season goes
+## The cup (title screen, Cup and season): first the setup (how many clubs, yours, the save slot), then
+## the bracket; or (Load) the three save slots, Space loading one (a saved season goes
 ## on to SeasonScreen).
 ## Enter on the bracket plays your next tie (start_tie: a knockout match, at home or away as drawn);
 ## at full time the match hands its result back (Competition.finish, from Match._leave_full_time), the
@@ -19,7 +19,7 @@ const TOP := 130.0
 const BOTTOM := 640.0
 
 static var slot := 1  # the cup's save slot
-static var continuing := false  # opened from CONTINUE: the slot list instead of the setup
+static var continuing := false  # opened from Load: the slot list instead of the setup
 
 var _size_index := 1  # into Cup.SIZES
 var _club := 0  # into _clubs
@@ -74,13 +74,13 @@ func _refresh() -> void:
 		var rows: Array
 		if continuing:
 			rows = range(SaveGame.SLOTS).map(func(i): return ["SLOT %d   %s" % [i + 1, describe(saves[i])], ""])
-			_frame.say("CONTINUE", "Your saved cups and seasons", [["↑/↓", "choose"], ["SPACE", "load"], ["ESC", "back"]])
+			_frame.say("Load", "Your saved cups and seasons", [["↑/↓", "choose"], ["SPACE", "load"], ["ESC", "back"]])
 		else:
 			rows = [["CLUBS", str(Cup.SIZES[_size_index])], ["YOUR CLUB", _clubs[_club]],
 				["SAVE IN", "SLOT %d: %s" % [slot, describe(saves[slot - 1])]], ["START THE CUP", ""]]
 			_frame.say("OSCF CUP", "A new cup", [["↑/↓", "choose"], ["←/→", "change"], ["SPACE", "start"], ["ESC", "back"]])
 		for i in rows.size():
-			MenuFrame.option(_setup, Vector2(MenuFrame.LEFT, 120.0 + i * 52.0), 900.0, rows[i][0], rows[i][1], i == _row)
+			MenuFrame.option(_setup, Vector2(MenuFrame.LEFT, 112.0 + i * 62.0), 900.0, rows[i][0], rows[i][1], i == _row)
 		return
 	SaveGame.save(slot, cup)
 	_draw_bracket(cup)
@@ -141,17 +141,36 @@ func _start_cup() -> void:
 
 
 func _load(from_slot: int) -> void:
+	var scene := open_save(from_slot)
+	if scene == SCENE:
+		_refresh()
+	elif scene != "":
+		get_tree().change_scene_to_file(scene)
+
+
+## The save in `from_slot` becomes the competition being played; the scene that shows it, "" when
+## there's nothing to read.
+static func open_save(from_slot: int) -> String:
 	var saved := SaveGame.load_slot(from_slot)
 	if saved == null:
-		return
+		return ""
 	continuing = false
 	Match.enter_competition(saved)
 	if saved is Season:
 		SeasonScreen.slot = from_slot
-		get_tree().change_scene_to_file(SeasonScreen.SCENE)
-		return
+		return SeasonScreen.SCENE
 	slot = from_slot
-	_refresh()
+	return SCENE
+
+
+## The slot saved last, 0 without one to read (the title's Continue).
+static func last_save() -> int:
+	var saves := SaveGame.list()
+	var last := 0
+	for i in saves.size():
+		if saves[i].has("date") and (last == 0 or saves[i].date > saves[last - 1].date):
+			last = i + 1
+	return last
 
 
 ## A save slot's line: empty, unreadable, or club, round and date.
@@ -162,10 +181,6 @@ static func describe(save: Dictionary) -> String:
 		return "CAN'T READ THIS SAVE"
 	return "%s · %s · %s" % [save.club, save.round, save.date.left(16)]
 
-
-## Any save to continue (the title screen offers CONTINUE then).
-static func any_saved() -> bool:
-	return SaveGame.list().any(func(s): return not s.is_empty() and not s.get("unreadable", false))
 
 
 func _unhandled_input(event: InputEvent) -> void:

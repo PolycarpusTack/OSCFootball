@@ -48,7 +48,7 @@ text. The two string tables used below:
 
 **For OSCF:**
 
-1. **Option.** "Indoor" on the match options screen (`scripts/match_options.gd`, kept like
+1. **Option.** "Indoor" on the rules screen (`scripts/rules_menu.gd`, kept like
    `Match.chaos`).
 2. **Arena.** A smaller field (`Pitch.field_rect()` per mode) with boards. The ball rebounds
    off them as it does off the posts and bar (`Match._check_frame`); players are kept inside.
@@ -107,7 +107,7 @@ runner, a Grapple Tackle.
 | **Chaos modifiers menu**: each cheat one toggle | V, RTWC 98 (`FIFARTWC.EXE`): "Take a Dive", "Hot Potato", "Big Heads", "Crazy Ball", "Silly Moves", "Invisible Walls". FIFA 97 (`LANG000.POG`): "Giant player", "Metallic men", "Laser ball", "Curve ball", "Radical curve", "Crazy bounce", "Super Goalie", "Hot potato", "Crazy ball" | a new options page; big heads = sprite scale, laser ball = super trails always, super goalie = keeper reach ×2, crazy bounce = restitution up | S each |
 
 **Status (2026-10-21):** Chaos modifiers started: giant players, super goalie, crazy bounce, hot
-potato and catch-up (energy for the side behind) are toggles in the match options (`modifiers_test`); referee strictness (lenient,
+potato and catch-up (energy for the side behind) are toggles in the rules (`modifiers_test`); referee strictness (lenient,
 normal, strict) is an option for both modes (`discipline_test`). Open: the other cheats (big
 heads needs head art; laser ball, curve ball, invisible walls), and the rest of the table.
 

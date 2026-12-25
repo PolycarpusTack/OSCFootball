@@ -1,6 +1,6 @@
 class_name ControlsMenu
 extends Control
-## The Controls screen, over the title screen (C): both players' keys, one per action.
+## The Controls screen, over the settings: both players' keys, one per action.
 ## ↑ / ↓ picks an action, ← / → the player, Enter / Space waits for the new key (Esc: keep
 ## the old one). A key another action has is swapped over (Human.rebind). The last row puts
 ## every key back. Esc / B closes. The gamepad's buttons are fixed and listed below.

@@ -1,10 +1,8 @@
 extends Control
-## Boot sequence: the PTE intro video and its end card (any key skips), then the title screen
-## with the title music until Space / Enter (gamepad A, B or Start) goes to team select.
-## Left / Right picks Chaos or Classic Football (Match.chaos), Up / Down one or two
-## players (Match.players), a cup (CupScreen), a league season (SeasonScreen), or CONTINUE a saved one. M (gamepad Y) shows every move (MoveList), C the keys
-## (ControlsMenu), N (gamepad X) the players' names (NamesMenu) when they're made up; Esc / B goes back.
-## The menu sits in the dark band along the title card's bottom.
+## Boot sequence: the PTE intro video and its end card (any key skips; only the first time), then the
+## title screen with the title music and its menu, a list: Continue (the last save, when there is
+## one), Quick match, Cup and season (a page of its own: new or load), How to play (MoveList) and
+## Settings (SettingsMenu). ↑/↓ and Space, a gamepad or the mouse; Esc / B goes back a page.
 
 const INTRO := "res://brand/intro.ogv"
 const INTRO_END := "res://brand/intro_end.png"
@@ -12,20 +10,22 @@ const INTRO_END_SECONDS := 3.0  # the end card stays up this long after the vide
 const TITLE := "res://brand/title.png"
 const MUSIC := "res://brand/title_music.ogg"  # "Stadium Breakbeat", cut to end on bar 40 of the loop
 const MUSIC_LOOP_FROM := 52.722  # seconds: after the build-up, 160 beats before the end (139.8 BPM)
-const TEAM_SELECT := "res://scenes/team_select.tscn"
+const HOME := Vector2(MenuFrame.LEFT, 408)  # the list's place, under the title card's letters
 
-static var cup := ""  # Up / Down past 2 PLAYERS: "cup", "season" or "continue" (a save) instead of a match
+static var page := "home"  # or "competitions"; kept, so Esc from a cup's setup comes back to it
+static var _seen := false  # the intro has played
 
 var _video := VideoStreamPlayer.new()
 var _end_card := TextureRect.new()
 var _title := TextureRect.new()
-var _prompt := Label.new()
-var _mode := Label.new()
+var _menu := Control.new()  # everything over the title card
+var _shade := ColorRect.new()  # behind the list on the title card
+var _frame := MenuFrame.new()
+var _list := MenuList.new()
 var _music := AudioStreamPlayer.new()
 var _moves := MoveList.new()
-var _controls := ControlsMenu.new()
-var _names := NamesMenu.new()
-var _time := 0.0
+var _settings := SettingsMenu.new()
+var _pad := false  # the last press was a gamepad's: the moves show its buttons
 
 
 func _ready() -> void:
@@ -49,44 +49,36 @@ func _ready() -> void:
 	_title.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_title.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_title.visible = false
-	_prompt.text = "PRESS SPACE TO KICK OFF      M / Y: MOVES      C: CONTROLS" + ("      N / X: NAMES" if Lineup.made_up() else "")
-	_prompt.add_theme_font_size_override("font_size", 26)
-	_prompt.add_theme_color_override("font_outline_color", Color.BLACK)
-	_prompt.add_theme_constant_override("outline_size", 8)
-	_prompt.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_prompt.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_prompt.position.y -= 14
-	_prompt.visible = false
-	add_child(_prompt)
-	_mode.add_theme_font_size_override("font_size", 22)
-	_mode.add_theme_color_override("font_outline_color", Color.BLACK)
-	_mode.add_theme_constant_override("outline_size", 8)
-	_mode.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	_mode.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_mode.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_mode.position.y -= 52
-	_mode.visible = false
-	add_child(_mode)
-	_show_mode()
+	_menu.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_menu.visible = false
+	add_child(_menu)
+	_shade.color = Color(0.02, 0.04, 0.08, 0.86)
+	_shade.position = Vector2(0, HOME.y - 16.0)
+	_menu.add_child(_shade)
+	_menu.add_child(_frame)
+	_menu.add_child(_list)
+	_list.chosen.connect(_choose)
 	var music: AudioStreamOggVorbis = load(MUSIC)
 	music.loop = true
 	music.loop_offset = MUSIC_LOOP_FROM
 	_music.stream = music
 	add_child(_music)
 	add_child(_moves)  # last: over everything
-	add_child(_controls)
-	add_child(_names)
-	_video.play()
+	add_child(_settings)
+	for c: Control in [self, back, _video, _end_card, _title, _menu, _shade]:  # the mouse is the list's
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if _seen:
+		_show_title()
+	else:
+		_seen = true
+		_video.play()
 
 
-func _process(delta: float) -> void:
-	_time += delta
+func _process(_delta: float) -> void:
 	# the 16:9 video fitted to the window
 	var w := minf(size.x, size.y * 16.0 / 9.0)
 	_video.size = Vector2(w, w * 9.0 / 16.0)
 	_video.position = (size - _video.size) / 2.0
-	_prompt.modulate.a = 0.35 + 0.65 * absf(sin(_time * 3.0))
 
 
 func _show_end_card() -> void:
@@ -102,62 +94,78 @@ func _show_title() -> void:
 	_video.visible = false
 	_end_card.visible = false
 	_title.visible = true
-	_prompt.visible = true
-	_mode.visible = true
+	_menu.visible = true
+	_refresh()
 	_music.play()
 
 
-func _show_mode() -> void:
-	_mode.text = "◀  %s  ▶        ▲  %s  ▼" % ["CHAOS FOOTBALL" if Match.chaos else "CLASSIC FOOTBALL",
-		cup.to_upper() if cup != "" else "1 PLAYER" if Match.players == 1 else "2 PLAYERS"]
-	_mode.add_theme_color_override("font_color", Color(1, 0.85, 0.2) if Match.chaos else Color.WHITE)
+func _refresh() -> void:
+	var home := page == "home"
+	_frame.bare = home
+	_shade.visible = home
+	if home:
+		var rows := [MenuList.big("match", "Quick match"), MenuList.big("competitions", "Cup and season"),
+			MenuList.big("moves", "How to play"), MenuList.big("settings", "Settings")]
+		var last := CupScreen.last_save()
+		if last > 0:
+			var save: Dictionary = SaveGame.list()[last - 1]
+			rows.push_front(MenuList.big("continue", "Continue", "%s, %s" % [save.club, save.round.to_lower()]))
+		_shade.size = Vector2(560, MenuFrame.FOOT - _shade.position.y)
+		_frame.say("", "", [["↑/↓", "choose"], ["Space", "go"]])
+		_list.fill(HOME + Vector2(0, 0 if last > 0 else 26), 500.0, rows)
+	else:
+		var saved := SaveGame.list().filter(func(s): return s.has("date")).size()
+		_frame.say("Cup and season", "Start something new or load a save", [["↑/↓", "choose"], ["Space", "go"], ["Esc", "back"]])
+		_list.fill(Vector2(MenuFrame.LEFT, 112), 760.0, [MenuList.link("season", "New season", "18 clubs, 34 rounds"),
+			MenuList.link("cup", "New cup", "4, 8 or 16 clubs"), MenuList.link("load", "Load", "%d saved" % saved if saved > 0 else "Nothing saved yet")])
+
+
+func _open_page(which: String) -> void:
+	var from := page
+	page = which
+	_list.pick = 0
+	_list.rows = []
+	_refresh()
+	_list.choose_row(from)  # back on the row that led there
+	_refresh()
+
+
+func _choose(id: String) -> void:
+	Match.leave_competition()  # a competition left halfway (pause menu → title) comes back from its save
+	match id:
+		"competitions": _open_page(id)
+		"settings": _settings.open()
+		"moves":
+			var clubs := Team.league()  # the previews wear the first club's kit
+			_moves.open("", Team.from_league(clubs[0].name) if not clubs.is_empty() else null, _pad)
+		"continue": _go(CupScreen.open_save(CupScreen.last_save()))
+		"match":
+			QuickMatch.start_on = "go"
+			_go(QuickMatch.SCENE)
+		"season": _go(SeasonScreen.SCENE)
+		"cup", "load":
+			CupScreen.continuing = id == "load"
+			_go(CupScreen.SCENE)
+
+
+func _go(scene: String) -> void:
+	if scene != "":
+		get_tree().change_scene_to_file(scene)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	var key: bool = event is InputEventKey and event.pressed and not event.echo
-	var button: bool = event is InputEventJoypadButton and event.pressed
-	if not key and not button and not (event is InputEventMouseButton and event.pressed):
-		return
-	if _controls.visible:
-		if key or button:
-			_controls.handle(event)
-	elif _names.visible:
-		if key or button:
-			_names.handle(event)
+	var pressed: bool = (event is InputEventKey and event.pressed and not event.echo) or (event is InputEventJoypadButton and event.pressed)
+	if pressed:
+		_pad = event is InputEventJoypadButton
+	if _settings.visible:
+		_settings.handle(event)
 	elif _moves.visible:
-		if (key and event.keycode in [KEY_ESCAPE, KEY_M]) or (button and event.button_index in [JOY_BUTTON_B, JOY_BUTTON_Y]):
+		if MenuFrame.is_back(event):
 			_moves.visible = false
-		elif key or button:
+		elif pressed:
 			_moves.handle(event)
-	elif _video.visible or _end_card.visible:
-		_show_title()
-	elif Lineup.made_up() and ((key and event.keycode == KEY_N) or (button and event.button_index == JOY_BUTTON_X)):
-		_names.open()
-	elif key and event.keycode == KEY_C:
-		_controls.open()
-	elif (key and event.keycode == KEY_M) or (button and event.button_index == JOY_BUTTON_Y):
-		var clubs := Team.league()  # the previews wear the first club's kit
-		_moves.open("", Team.from_league(clubs[0].name) if not clubs.is_empty() else null, button)
-	elif (key and event.keycode in [KEY_LEFT, KEY_RIGHT, KEY_A, KEY_D]) \
-			or (button and event.button_index in [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]):
-		Match.chaos = not Match.chaos
-		_show_mode()
-	elif (key and event.keycode in [KEY_UP, KEY_DOWN, KEY_W, KEY_S]) \
-			or (button and event.button_index in [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN]):
-		_next_mode(1 if event is InputEventKey and event.keycode in [KEY_DOWN, KEY_S] \
-			or event is InputEventJoypadButton and event.button_index == JOY_BUTTON_DPAD_DOWN else -1)
-	elif event is InputEventMouseButton or (key and event.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]) \
-			or (button and event.button_index in [JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_START]):
-		Match.leave_competition()  # a competition left halfway (pause menu → title) comes back from its save
-		CupScreen.continuing = cup == "continue"
-		get_tree().change_scene_to_file(SeasonScreen.SCENE if cup == "season" else CupScreen.SCENE if cup != "" else TEAM_SELECT)
-
-
-## ▲ / ▼ through 1 PLAYER, 2 PLAYERS, CUP, SEASON and, with something saved, CONTINUE.
-func _next_mode(step: int) -> void:
-	var modes := ["1", "2", "cup", "season"] + (["continue"] if CupScreen.any_saved() else [])
-	var now := modes.find(cup if cup != "" else str(Match.players))
-	var next: String = modes[(now + step + modes.size()) % modes.size()]
-	cup = next if next in ["cup", "season", "continue"] else ""
-	Match.players = 1 if cup != "" else int(next)
-	_show_mode()
+	elif not _menu.visible:
+		if pressed or (event is InputEventMouseButton and event.pressed):
+			_show_title()
+	elif not _list.handle(event) and MenuFrame.is_back(event) and page != "home":
+		_open_page("home")

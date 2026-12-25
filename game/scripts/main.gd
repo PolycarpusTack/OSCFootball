@@ -108,17 +108,17 @@ const YELLOW_CARD := Color("ffd400")
 const RED_CARD := Color("e3102b")
 
 ## Chaos Football: energy bars and super-shots. Classic Football: plain FIFA 96 rules,
-## same players, ball and AI. Chosen on the title screen; kept between matches.
+## same players, ball and AI. Chosen on the quick match screen; kept between matches.
 static var chaos := true
-static var players := 1  # people playing: 1 (vs the AI) or 2 (home vs away); title screen
-static var home_club := "Club Brugge"  # player 1's club (data/league.json); team select screen
+static var players := 1  # people playing: 1 (vs the AI) or 2 (home vs away); quick match screen
+static var home_club := "Club Brugge"  # player 1's club (data/league.json); quick match screen
 static var away_club := "Anderlecht"  # the AI's or player 2's club
 static var human_away := false  # player 1 has the away club, the AI the home one: an away fixture (play_fixture)
 static var home_formation := Team.DEFAULT_FORMATION  # a key of Team.FORMATIONS
 static var away_formation := Team.DEFAULT_FORMATION
 static var home_sheet := {}  # {"xi", "bench", "instructions"} from the team management screen (Lineup); {} plays the default XI
 static var away_sheet := {}
-# match options screen (match_options.gd); kept between matches like the above
+# rules and settings screens (rules_menu.gd, settings_menu.gd); kept between matches like the above
 static var half_minutes := 3  # real minutes per half; the clock shows 45 match minutes (ASSUMED default length)
 static var offside_on := true  # the option; indoors there's no offside either way (see offside_rule)
 static var fouls_on := true  # off: a slide never takes the man (no free kicks or penalties from fouls)
@@ -128,15 +128,15 @@ static var replays_on := true  # an instant replay after a goal (never on autopl
 static var knockout := false  # level at full time: extra time (golden goal), then penalties
 static var competition: Competition = null  # the cup this match is a tie of (CupScreen); null for a one-off
 static var competition_fixture := {}  # that tie, from the cup's current round
-static var _knockout_before := false  # the match option, put back when the competition is left
+static var _knockout_before := false  # the rule, put back when the competition is left
 static var rendered := false  # player art: Pixel (FIFA 96's sprites) or Rendered (ours, tools/blender; see AnimLibrary)
 static var solid := false  # the 3D edition: players and ball as 3D bodies (Puppet, ADR-005); `rendered` is on with it
-const PLAYER_ART := ["PIXEL", "RENDERED", "3D"]
-## How hard the referee is (match options): his card odds in Classic and how fast the
+const PLAYER_ART := ["Pixel", "Rendered", "3D"]
+## How hard the referee is (rules): his card odds in Classic and how fast the
 ## discipline meter fills in Chaos, times this. [name, factor]; strictness is the index.
 const STRICTNESS := [["LENIENT", 0.6], ["NORMAL", 1.0], ["STRICT", 1.5]]
 static var strictness := 1
-## Chaos modifiers (after FIFA 97 / RTWC 98's cheats), each a toggle in the match options;
+## Chaos modifiers (after FIFA 97 / RTWC 98's cheats), each a toggle in the rules;
 ## Chaos Football only.
 const MODIFIERS := ["giant players", "super goalie", "crazy bounce", "hot potato", "catch-up"]
 static var modifiers: Array[String] = []
@@ -206,6 +206,8 @@ var control_hints: ControlHints  # the prompts along the bottom
 
 
 func _ready() -> void:
+	UiText.in_match = true
+	UiText.apply_font(rendered)
 	_bind_inputs()
 	Human.bind_inputs(players)
 	Input.joy_connection_changed.connect(_on_joy_connection_changed)
@@ -581,6 +583,8 @@ func _make_subs() -> String:
 
 ## Leaving mid slow-mo (F1, the pause menu) mustn't leave the game running at Thunder Strike speed.
 func _exit_tree() -> void:
+	UiText.in_match = false
+	UiText.apply_font(rendered)
 	Engine.time_scale = 1.0
 
 
@@ -1266,7 +1270,7 @@ func keeper_reach(k: Footballer) -> float:
 	return reach * (SUPER_GOALIE if modifier("super goalie") else 1.0)
 
 
-## A Chaos modifier switched on in the match options (never in Classic).
+## A Chaos modifier switched on in the rules (never in Classic).
 static func modifier(name: String) -> bool:
 	return chaos and name in modifiers
 

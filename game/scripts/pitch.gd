@@ -11,7 +11,7 @@ const MARGIN_M := 6.0
 const INDOOR_M := Vector2(44.0, 28.0)
 const INDOOR_MARGIN_M := 3.0  # floor between the boards and the stands
 
-## Indoor or outdoor; set on the match options screen, kept between matches.
+## Indoor or outdoor; set on the rules screen, kept between matches.
 static var indoor := false
 
 

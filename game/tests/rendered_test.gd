@@ -102,37 +102,45 @@ func _initialize() -> void:
 	ok = ok and "oscf_rendered/" in viewer_palette.resource_path and "[Rendered]" in viewer._label.text
 	viewer.queue_free()
 
-	# the match options switch it
-	var options = load("res://scripts/match_options.gd").new()
-	root.add_child(options)
+	# the settings switch it
+	var settings = load("res://scripts/settings_menu.gd").new()
+	root.add_child(settings)
 	await process_frame
-	options._row = 8
-	options._change(1)  # Rendered -> 3D (slice 2: PIXEL, RENDERED, 3D)
-	var three_d: Array = options._rows()[8]
+	settings.open()
+	settings._list._change(1)  # Rendered -> 3D (slice 2: Pixel, Rendered, 3D)
+	var three_d: String = settings._list.value_of("art")
 	var solid: bool = match_script.solid and match_script.rendered
-	options._change(1)  # -> Pixel
-	var after_options: bool = match_script.rendered or match_script.solid
+	settings._list._change(1)  # -> Pixel
+	var after_settings: bool = match_script.rendered or match_script.solid
 	if not has_pixel:  # past Pixel, to Rendered; and back the other way
-		print("match options without Pixel: %s" % [options._rows()[8]])
-		ok = ok and options._rows()[8] == ["PLAYERS", "RENDERED"] and after_options
-		options._change(-1)
-		ok = ok and options._rows()[8] == ["PLAYERS", "3D"]
+		print("settings without Pixel: %s" % settings._list.value_of("art"))
+		ok = ok and settings._list.value_of("art") == "Rendered" and after_settings
+		settings._list._change(-1)
+		ok = ok and settings._list.value_of("art") == "3D"
 		match_script.set_player_art(0)  # the fonts below start from Pixel's
-		after_options = false
-	print("match options, PLAYERS row: %s, then %s" % [three_d, options._rows()[8]])
-	ok = ok and three_d == ["PLAYERS", "3D"] and solid and options._rows()[8] == ["PLAYERS", "PIXEL"] and not after_options
-	# P-1-AC2: the font follows it, on a Label already on screen: Pixelify Sans for Pixel, Exo 2 for Rendered
-	var shown: Label = options.get_child(0).where
-	var font = shown.get_theme_font("font")
-	var pixel_font: String = font.resource_path if font is FontFile else font.base_font.resource_path
-	options._change(1)
-	var rendered_font: String = shown.get_theme_font("font").base_font.resource_path
+		settings.refresh()
+		after_settings = false
+	print("settings, Player art: %s, then %s" % [three_d, settings._list.value_of("art")])
+	ok = ok and three_d == "3D" and solid and settings._list.value_of("art") == "Pixel" and not after_settings
+	# P-1-AC2: in a match the font follows it, on a Label already on screen: Jersey for Pixel (Pixelify
+	# Sans for headings), the condensed one for Rendered; the menus before it are always condensed
+	var ui: GDScript = load("res://scripts/ui_text.gd")
+	var in_match: bool = ui.in_match
+	var frame = settings.get_child(0)
+	var pixel_font := _font_file(frame.where)
+	var heading := _font_file(frame.title)
+	settings._list._change(1)
+	var rendered_font := _font_file(frame.where)
 	match_script.set_player_art(0)  # back to Pixel
-	var heading = options.get_child(0).title.get_theme_font("font")  # MATCH OPTIONS
-	print("font: Pixel %s (heading %s), Rendered %s" % [pixel_font.get_file(), heading.base_font.resource_path.get_file(), rendered_font.get_file()])
-	ok = ok and pixel_font.ends_with("OSCFJersey.ttf") and rendered_font.ends_with("Exo2-Italic.ttf") \
-		and heading.base_font.resource_path.ends_with("PixelifySans.ttf")
-	options.queue_free()
+	ui.in_match = false
+	ui.apply_font(false)
+	var menu_font := _font_file(frame.where)
+	ui.in_match = true
+	ui.apply_font(false)
+	print("font in a match (%s): Pixel %s (heading %s), Rendered %s; in the menus %s" % [in_match, pixel_font, heading, rendered_font, menu_font])
+	ok = ok and in_match and pixel_font == "OSCFJersey.ttf" and heading == "PixelifySans.ttf" and rendered_font == menu_font \
+		and (menu_font == "Antonio.ttf" or menu_font.begins_with("Tungsten"))
+	settings.queue_free()
 
 	# and so does the pause menu, mid-match
 	var pause
@@ -154,3 +162,8 @@ func _drawn(p, anim: String) -> Dictionary:
 	var f: Dictionary = root.get_node("Anims").frame_at(anim, 2, 0.0)
 	var mat: ShaderMaterial = p.art_for(anim)
 	return {"sheet": f.tex.atlas.resource_path, "palette": mat.get_shader_parameter("palette").resource_path}
+
+
+func _font_file(l: Label) -> String:
+	var font = l.get_theme_font("font")
+	return (font if font is FontFile else font.base_font).resource_path.get_file()

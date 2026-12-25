@@ -14,8 +14,8 @@ audio and data belong to EA, so don't distribute it with them.
 | `data/squads.json` (EA's names and ratings) | made-up players, the same ones every time (`placeholder_squads.gd`) |
 | crests, portraits | nothing in their place |
 
-**Real names, if you want them.** The made-up players can get real names: N (gamepad X) on the title
-screen, then Space. The game asks Wikidata (wikidata.org, CC0) who plays for the 18 clubs and keeps
+**Real names, if you want them.** The made-up players can get real names: Settings, Player names on
+the title screen, then Space. The game asks Wikidata (wikidata.org, CC0) who plays for the 18 clubs and keeps
 the answer on your computer (`user://names.json`); nothing is fetched before you ask, and no real name
 is in the repository. Only names change, not ratings or looks. Wikidata isn't complete: in December
 2026 it gave 224 of the 414 players a name, from 2 (Beveren, La Louvière) to 22 (Union). R puts the
@@ -25,24 +25,28 @@ Each file is looked for on its own: with the originals built ("Rebuilding the as
 uses them as before.
 
 Current state: the 18 clubs of the **Jupiler Pro League** (`data/league.json`): pick player 1's
-club and the opponent (AI, or player 2) on the team select screen. 11 a side, 4-4-2, two halves,
+club and the opponent (AI, or player 2) on the quick match screen. 11 a side, 4-4-2, two halves,
 in FIFA 96's 3D "Virtual Stadium" (stands filled with the two clubs' own supporters, the home
 fans on the long side and the far end and the away fans behind the left goal; advertising boards, nets) seen from a
 side-on TV camera; the boards that advertised the original game show OSCF (Old Skool Crazy
 Football) instead. Boots with the PTE (Polycarpus Tack Experiments) intro video and its end
-card (any key skips), then the OSCF title screen with
-the title music, Space to kick off. Left/Right on the title screen picks **Chaos Football**
-(energy bars and super-shots, the default) or **Classic Football** (plain FIFA 96 rules:
-same players, ball and AI, no energy, combos are just shots). Up/Down picks 1 or 2 players,
-or **CUP**: a knockout cup of 4, 8 or 16 league clubs (pick the size and your club, then a random
+card (any key skips), then the OSCF title screen with the title music and a menu: **Continue** (the
+last save, once there is one), **Quick match**, **Cup and season** (new, or load a save), **How to
+play** (every move) and **Settings** (player art, replays, controls, player names). In every menu ↑/↓
+choose, ←/→ change, Space goes on, Tab turns the page and Esc goes one step back; the mouse and a
+gamepad (d-pad, A, B, LB/RB) work too. A match is **Chaos Football** (energy bars and super-shots, the
+default) or **Classic Football** (plain FIFA 96 rules: same players, ball and AI, no energy, combos
+are just shots), for 1 or 2 players.
+
+**Cup**: a knockout cup of 4, 8 or 16 league clubs (pick the size and your club, then a random
 draw). The bracket shows every round; Space plays your next tie (a knockout match: extra time,
 golden goal, penalties), and at full time Space takes the result back to the bracket, where the
 other ties are simulated from the clubs' ratings (`result_sim.gd`). Knocked out, Space simulates
 the rest. The cup is saved to one of 3 slots (pick it on the setup screen) every time the bracket
-shows; **CONTINUE** (on Up/Down once a save exists) lists the slots and picks a cup up again. A tie
+shows; Continue picks the last one up again, and Load lists the slots. A tie
 left in the middle of the match (pause menu) is lost, and the save is from the bracket before it.
 Esc leaves the cup; its save stays.
-Or **SEASON**: the Jupiler Pro League, the 18 clubs twice each, 34 rounds. The season screen
+**Season**: the Jupiler Pro League, the 18 clubs twice each, 34 rounds. The season screen
 shows:
 - the table (3 points for a win, then goal difference and goals scored);
 - the round's fixtures and results;
@@ -52,9 +56,9 @@ shows:
 Space plays your match, and the round's other scores come in on the banner as you play
 ("LATEST"). S simulates your match instead. TAB shows the top scorers, the cards and the best
 rated (from your matches on the pitch). A red card costs the next match, as does every fifth
-yellow. A season saves to the same 3 slots as a cup, and CONTINUE picks either up again.
+yellow. A season saves to the same 3 slots as a cup, and Continue and Load pick either up again.
 
-**Injuries** (a match option, on by default):
+**Injuries** (a rule of the match, on by default):
 - A slide that takes the man, or a Chaos body check, can hurt him. A foul from behind hurts most
   often, and more again when the Chaos referee didn't see it.
 - A hurt player is slower and plays worse.
@@ -64,14 +68,15 @@ yellow. A season saves to the same 3 slots as a cup, and CONTINUE picks either u
 - In a cup or season, a bad injury keeps him out for 1–3 fixtures, and simulated matches injure
   too. The season screen lists who is injured.
 
-**Replays** (a match option, on by default):
+**Replays** (after a goal: Settings, on by default):
 - After a goal, an instant replay of the last 6 seconds plays at half speed, with an "R" in the
   corner. Any key skips it.
 - REPLAY in the pause menu shows the last 10 seconds, stepped: Space plays or pauses, ←/→ moves a
   frame, S changes the speed (¼, ½, 1×), Esc goes back to the menu.
 - Every goal and save is kept as a highlight. H on the full-time screen plays them in order.
-Gamepads work on the title screen too (d-pad to choose, A/B/Start to go on). Then team select:
-W/S picks player 1's club, ↑/↓ the opponent's, Space goes on, Esc goes back. Then team
+**Quick match** is one screen: the two clubs (←/→ goes through the league), Kick off, and the mode, the
+number of players, the line-up and the rules. Space on Kick off plays at once, with your club's
+saved team sheet. **Line-up** opens the team
 management (SQUAD and TACTICS pages, TAB switches). On TACTICS, below the formations, are the 8
 Team Instructions: mentality, width, line (with an offside trap), passing, tempo, pressing,
 tackling and shooting. ↑/↓ picks one and ←/→ sets it. They are saved with the club's team sheet,
@@ -80,13 +85,14 @@ style, and the banner says so. The TACTICS page has 4 **Tactic Slots** (1 BALANC
 3 DEFEND, 4 ALL OUT): keys 1–4 pick the one you edit, each with its own formation and
 instructions. The first is the team sheet's own. In the match, keys 1–4 (player 2: keypad 1–4)
 switch between them: the instructions change at once, the formation at the next stoppage, and not
-again for 5 seconds. The slot you're playing shows after the clock. Then the match
-options: ↑/↓ picks a row, ←/→ changes it, Space kicks off, Esc goes back. Mode (Chaos or
-Classic, the same setting as on the title screen), pitch (outdoor 11 a side, or indoor 5 a
-side: see Indoor), half length (2, 3, 5, 10, 20 or 45 real
-minutes; the clock always shows 45 match minutes a half), offside, fouls, cards, injuries and replays on
-or off, and Friendly or Knockout (extra time and penalties when level). The choices are kept for
-the next match until the game is closed.
+again for 5 seconds. The slot you're playing shows under the score. ENTER saves the sheet (with two
+players, player 2's comes next) and goes back to the quick match; Esc goes back without saving.
+
+**Rules** has a page for the match: half length (2, 3, 5, 10, 20 or 45 real minutes; the clock always
+shows 45 match minutes a half), pitch (outdoor 11 a side, or indoor 5 a side: see Indoor), referee,
+offside, fouls, cards, injuries, and what a draw does (stay a draw, or extra time and penalties). In
+Chaos Football a second page has the Chaos extras (see Chaos modifiers). The choices are kept for the
+next match until the game is closed.
 
 ## Chaos special actions
 
@@ -119,7 +125,7 @@ four for the Thunder Strike or the Bribe, two for the rest. Along the bottom, ea
 do right now (with the ball, without it, a ball in the air, a keeper holding it) in the
 buttons of the keyboard or gamepad he's using, Chaos costs grey when the bar is short; in
 front, the directions he's just entered (F2 hides them), or what a combo he couldn't afford
-needs ("LASER PASS: NEED 50"). **Esc → MOVES**, or **M / Y on the title screen**, lists every move: its input in the keyboard's or
+needs ("LASER PASS: NEED 50"). **Esc → MOVES**, or **How to play** on the title screen, lists every move: its input in the keyboard's or
 the gamepad's buttons, its cost and what it does, your line's moves first, with the
 animation looping beside it. Keeper moves command your keeper
 while you control an outfielder. Classic mode has none of these powers.
@@ -150,7 +156,7 @@ godot --headless --path game -s res://tests/referee_art_test.gd                 
 godot --headless --path game -s res://tests/pause_test.gd                        # pause menu stops clock, AI and ball
 godot --headless --path game -s res://tests/instructions_test.gd                 # Team Instructions: normal plays as before; each one measured
 godot --headless --path game -s res://tests/options_test.gd                      # half length, offside / fouls / cards off
-godot --headless --path game -s res://tests/rendered_test.gd                     # player art: Pixel / Rendered, fallback, options and pause menu
+godot --headless --path game -s res://tests/rendered_test.gd                     # player art: Pixel / Rendered, fallback, settings and pause menu
 godot --headless --path game -s res://tests/solid_test.gd                        # 3D: bodies placed and in kit, every animation posed, turns, stride, blends, replays
 godot --headless --path game -s res://tests/gait_test.gd                         # run / jog / walk don't flicker, keep their place, pace follows speed; facing holds
 godot --headless --path game -s res://tests/modifiers_test.gd                    # Chaos modifiers: giant players, super goalie, crazy bounce, hot potato, catch-up
@@ -166,6 +172,7 @@ godot --headless --path game -s res://tests/frame_rate_test.gd                  
 godot --headless --path game -s res://tests/sound_test.gd                        # every sound there: FIFA 96's or our own; the crowd loops
 godot --headless --path game -s res://tests/names_test.gd                        # importing names: right club and line, ratings kept, saves renamed, back again, bad answers
 godot --headless --path game -s res://tests/stadium_test.gd                      # the net bulges, the scorers' fans jump, nothing over the last row in view
+godot --headless --path game -s res://tests/menu_test.gd                         # the menus by the keys: title to kick-off in two screens, every way back, rules, Continue, the mouse
 godot --headless --path game -s res://tests/injury_test.gd                       # injuries: odds by foul, slower and worse, forced subs, missed fixtures
 godot --headless --path game -s res://tests/replay_test.gd                       # replays: 10 s buffer, instant replay after a goal, pause-menu replay, highlights
 godot --headless --path game -s res://tests/tactics_test.gd                      # Tactic Slots: defaults, editing, saving, switching in play, cooldown, HUD
@@ -182,9 +189,8 @@ godot --path game -s res://tests/two_player_demo.gd --write-movie 2p.avi --fixed
 
 | Key | Action |
 |---|---|
-| Left / Right on the title screen | Chaos or Classic Football |
-| C on the title screen | **Controls**: rebind both players' keys (saved in `user://controls.cfg`; the gamepad layout is fixed) |
-| Up / Down on the title screen | 1 player (vs the AI), 2 players (Brugge vs Anderlecht), a cup, a league season, or CONTINUE a saved one (saves in `user://saves/`) |
+| ↑/↓, ←/→, Space, Tab, Esc in the menus | choose, change, go on, next page, one step back (W/S and A/D too; Enter as Space) |
+| Settings, Controls | **Controls**: rebind both players' keys (saved in `user://controls.cfg`; the gamepad layout is fixed) |
 | WASD / arrows | move (you control the Brugge player nearest the ball, ringed in yellow; the ring empties as he tires) |
 | Space | with the ball: shoot on release, hold for power (aims at goal when you face it). Without: slide tackle |
 | E + Space, or ↓ → (↓ ↘ →) then Space | the line move: a striker's **Fireball** (50 energy): flat rocket, bowls over anyone in the way. Defender: Bulldozer Clear, midfielder: Laser Pass, keeper: Cannon Punt (see Chaos special actions) |
@@ -208,7 +214,7 @@ godot --path game -s res://tests/two_player_demo.gd --write-movie 2p.avi --fixed
 | F2 | hide / show the input trail in front of the prompts |
 | **2 players** | P1 (Brugge, yellow ring): WASD, Space shoot, X pass. P2 (Anderlecht, cyan ring): arrows, Enter shoot, Right Shift pass, Right Ctrl switch. P1 switches with Q |
 | **Gamepad** | left stick or d-pad: move, B: shoot (hold for power) / slide, A: pass, X or LB: switch. Alone: any pad is player 1's. Two players: one pad goes to player 2 (player 1 keeps the keyboard), two pads are player 1's and player 2's in connection order. Plugging in or out rebinds |
-| N (gamepad X) on the title screen | the players' names: import real ones from Wikidata, or back to made up |
+| Settings, Player names | the players' names: import real ones from Wikidata, or back to made up |
 | F3 | debug overlay: each player's AI decision (chase, defend, support, dribble, pass, shoot, keeper states), BUSY while an animation locks them, touch cooldown; ball holder and last touch; frame rate, match state, clock, ball height/speed, energy |
 
 ## Layout
@@ -218,9 +224,12 @@ scripts/main.gd           Match: teams, possession, tackles, fouls, penalties, r
 scripts/stadium.gd        3D pitch, boards, stands in rows and goals; cheering, the net's bulge; TV camera; pitch-to-screen projection
 scripts/stadium_art.gd    the grass, net, wall and seat textures, drawn at the start; the shaders: ground, terrace, net, post (.gdshader)
 scripts/scoreboard.gd     score, clock, energy and tactics, top left
-scripts/menu_frame.gd     what every menu shares: quiet ground, name top left, keys along the bottom, option rows
-scripts/title.gd          boot sequence: PTE intro video and end card, title screen, title music
-scripts/team_select.gd    pick both clubs from the league table
+scripts/menu_list.gd      a menu's rows and the keys, gamepad and mouse that work them
+scripts/rules_menu.gd     the rules of a quick match, and the Chaos extras
+scripts/settings_menu.gd  player art, replays, controls, names: over the title screen
+scripts/menu_frame.gd     what every menu shares: quiet ground, name top left, keys along the bottom, option rows, tabs
+scripts/title.gd          boot sequence: PTE intro video and end card (once), title screen with the main menu, title music
+scripts/quick_match.gd    the quick match screen: clubs, kick off, mode, players, line-up, rules
 scripts/ai.gd             AI decisions: hold formation (shifts with the ball), chase, dribble, pass, shoot, goalkeeping
 scripts/team.gd           Team: name, kits, 4-4-2 formation, pitch-side helpers; clubs from data/league.json, change kit on a clash
 scripts/footballer.gd     a player's body: movement, animation, carrying the ball, kick/pass/shoot/slide
@@ -235,7 +244,7 @@ scripts/anim_library.gd   autoload "Anims": all player animations, frame lookup 
 scripts/pitch.gd          the pitch's measures, outdoors and in (18 px/m)
 scripts/anim_viewer.gd    browse the 81 animations
 scripts/debug_overlay.gd  F3 overlay: AI decisions (Footballer.ai_state), ball ownership, match state, frame rate
-brand/                    our own art, in git: intro.ogv + intro_end.png (PTE intro), title.png (title and team select), title_music.ogg (title loop), ball/ (the ball's 8 roll frames), board_*.png (pitch-side boards), crowds/ (each club's supporters, <SHORT>.png; manifest.json)
+brand/                    our own art, in git: intro.ogv + intro_end.png (PTE intro), title.png (title), title_music.ogg (title loop), ball/ (the ball's 8 roll frames), board_*.png (pitch-side boards), crowds/ (each club's supporters, <SHORT>.png; manifest.json)
 data/league.json          the 18 Jupiler Pro League clubs: name, 3-letter code, standings, kit colours
 data/squads.json          squads and EA ratings, built by tools/build_ea_assets.py (see below)
 ```
@@ -277,7 +286,7 @@ tools/.venv/bin/python -I tools/build_ea_assets.py downloads/ea_fc27 game
 `build_ea_assets.py` writes `data/squads.json`: per club, the best 4-4-2 picked greedily
 by position and overall rating (GK, RB, CB, CB, LB, RM, CM, CM, LM, ST, ST), then the subs,
 each with all ~35 EA ratings. Shirt numbers aren't on EA's pages: numbers go by formation
-slot. It also writes `assets/clubs/<SHORT>.png` (crest, on the scoreboard and team select),
+slot. It also writes `assets/clubs/<SHORT>.png` (crest, on the scoreboard and the quick match screen),
 `<SHORT>_board.png` (a pitch-side board: every third board shows one of the two clubs) and
 `assets/portraits/<id>.png` (the photo pixelated to 40x40, 16 colours, shown above the
 controlled player's name). EA has no photo for about half the players, mostly squad
@@ -388,10 +397,10 @@ ffmpeg -i title_loop.wav -c:a libvorbis -q:a 6 brand/title_music.ogg
 
 ## Rules as implemented
 
-- Two halves of `half_seconds` (the match options' half length, 3 minutes of play by default;
+- Two halves of `half_seconds` (the rules' half length, 3 minutes of play by default;
   the clock shows match minutes). Ends change
   at half time; at full time the winners celebrate. A friendly can end level.
-- Knockout (match options): level after 90 minutes, two halves of extra time (15 match minutes
+- Knockout (rules, If it's a draw): level after 90 minutes, two halves of extra time (15 match minutes
   each, ends changing), golden goal: the first goal ends the match. Still level, a penalty
   shoot-out: five each, home first, strikers first and the keeper last, then sudden death; it
   stops as soon as one side can't catch up. Each side shoots at the goal it attacked last
@@ -439,9 +448,9 @@ ffmpeg -i title_loop.wav -c:a libvorbis -q:a 6 brand/title_music.ogg
   offside if he plays that ball, also after it comes back off the woodwork: a free kick to
   the defenders where he is. Not judged on restarts. The AI's attackers wait level with the
   offside line, and the AI doesn't pass to a teammate standing offside.
-- With fouls off in the match options a slide never takes the man (no free kicks or penalties
+- With fouls off in the rules a slide never takes the man (no free kicks or penalties
   from fouls); with cards off fouls are never booked; with offside off nobody is offside.
-- Referee (match options): lenient, normal or strict (`Match.STRICTNESS`) multiplies his card
+- Referee (rules): lenient, normal or strict (`Match.STRICTNESS`) multiplies his card
   odds in Classic and how fast a foul fills the discipline meter in Chaos by 0.6, 1 or 1.5.
   The last man's red isn't affected.
 - Match stats (`match_stats.gd`) are counted from the match's events: a shot is a shot,
@@ -463,7 +472,7 @@ ffmpeg -i title_loop.wav -c:a libvorbis -q:a 6 brand/title_music.ogg
 
 ## Indoor
 
-Five a side (match options, PITCH): a 44 x 28 m arena (`Pitch.indoor`, `Pitch.INDOOR_M`) with
+Five a side (rules, Pitch): a 44 x 28 m arena (`Pitch.indoor`, `Pitch.INDOOR_M`) with
 the boards on the lines, so the ball plays off them (and into the goals: the ball only gets
 past the ends through the goal mouth, under the bar), the players can't leave it, and there
 are no throw-ins, corners, goal kicks or offside (whatever the offside option says). Fouls,
@@ -478,12 +487,15 @@ our own layout.
 
 ## Player art: Pixel, Rendered or 3D
 
-The menus' and the match's text follow the same choice (`UiText.apply_font`, `fonts/README.md`):
-Pixel uses Jersey 10 (scaled up to match) with Pixelify Sans for headings. Rendered and 3D use a
-bold italic Exo 2. All three are under the SIL Open Font
-License, and each licence is in `fonts/`.
+The menus are in a condensed semibold, always. The design asks for **Tungsten Semibold**, which is a
+commercial font (Hoefler&Co) and can't be in this repository, so **Antonio** (free, SIL Open Font
+License) takes its place. If you have a licence for Tungsten, put your copy in
+`game/fonts/Tungsten-Semibold.otf` (or `.ttf`) and import the project again: the game uses it by itself,
+and `.gitignore` keeps it out of git. In a match the text follows the player art
+(`UiText.apply_font`, `fonts/README.md`): Rendered and 3D use the menus' font, Pixel uses Jersey 10
+(scaled up to match) with Pixelify Sans for headings.
 
-Match options (PLAYERS) or the pause menu, mid-match: **Pixel** draws the players with FIFA
+Settings (Player art) or the pause menu, mid-match: **Pixel** draws the players with FIFA
 96's sprites; **Rendered** with ours, rendered in Blender from a scripted low-poly footballer
 (`tools/blender/`, see the scripts' notes). They're palette-indexed like FIFA 96's, with their
 own palette (`assets/sprites/oscf_rendered/palette.png`), so the kit shader colours them the
@@ -526,7 +538,7 @@ between two of the 8 directions (`Anims.facing_from()`).
 
 ## Chaos modifiers (Chaos Football only)
 
-Five toggles at the bottom of the match options, listed in Chaos Football only and ignored in
+Five toggles on a page of their own in the rules, there in Chaos Football only and ignored in
 Classic (`Match.MODIFIERS`, `Match.modifiers`, `Match.modifier()`), kept between matches:
 
 - **Giant players**: everyone (the referee too) is drawn 1.6x as big. Looks only: reach and
@@ -632,7 +644,7 @@ sorry and never bribes.
 
 ## Energy and super-shots (Chaos Football only)
 
-`Match.chaos` (a static var, set by the title screen) switches them off for Classic:
+`Match.chaos` (a static var, set on the quick match screen) switches them off for Classic:
 `Team.gain` adds nothing, `Match.try_super` refuses, and the energy bars aren't drawn.
 Each team has a bar (top left, 0-100; the tick marks 50). It fills from completed passes
 (+6), tackles (+10), saves (+15), being fouled (+20), conceding (+25) and dribbling

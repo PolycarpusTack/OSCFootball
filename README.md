@@ -4,15 +4,15 @@ A new football game built on the original FIFA 96 assets. Personal project: the 
 audio and data belong to EA, so don't distribute it with them.
 
 Current state: the 18 clubs of the **Jupiler Pro League** (`data/league.json`): pick player 1's
-club and the opponent (AI, or player 2) on the team select screen, then the team sheet. 11 a side,
+club and the opponent (AI, or player 2) on the quick match screen. 11 a side,
 4-4-2, 4-3-3, 4-5-1 or 5-3-2, two halves,
 in FIFA 96's 3D "Virtual Stadium" (original crowd, advertising boards, nets) seen from a
 side-on TV camera. Boots like the original: intro FMV (any key skips), title screen with
-the title music, Space to kick off. Left/Right on the title screen picks **Chaos Football**
-(energy bars and super-shots, the default) or **Classic Football** (plain FIFA 96 rules:
-same players, ball and AI, no energy, combos are just shots). Up/Down picks 1 or 2 players.
-Gamepads work on the title screen too (d-pad to choose, A/B/Start to go on). Then team select:
-W/S picks player 1's club, ↑/↓ the opponent's, Space goes on, Esc goes back. Then the team
+the title music and a menu: Continue, Quick match, Cup and season, How to play, Settings. ↑/↓ choose,
+←/→ change, Space goes on, Esc goes back; mouse and gamepad work too. **Quick match** has the two
+clubs, the mode, 1 or 2 players, the line-up and the rules: **Chaos Football** (energy bars and
+super-shots, the default) or **Classic Football** (plain FIFA 96 rules: same players, ball and AI, no
+energy, combos are just shots). Line-up opens the team
 sheet (player 1's, then player 2's): the **Squad** page lists the XI by position, the bench of
 seven and the reserves with every rating out of 50 and a player card; ↑/↓ choose, Space picks a
 player and Space on another swaps them, ←/→ change the stats shown. Tab goes to **Tactics**: ↑/↓
@@ -54,8 +54,7 @@ godot --path game -s res://tests/two_player_demo.gd --write-movie 2p.avi --fixed
 
 | Key | Action |
 |---|---|
-| Left / Right on the title screen | Chaos or Classic Football |
-| Up / Down on the title screen | 1 player (vs the AI) or 2 players (Brugge vs Anderlecht) |
+| ↑/↓, ←/→, Space, Esc in the menus | choose, change, go on, one step back |
 | WASD / arrows | move (you control the Brugge player nearest the ball, ringed in yellow) |
 | Space | with the ball: shoot on release, hold for power (aims at goal when you face it). Without: slide tackle |
 | E + Space, or ↓ → then Space | **Fireball** (50 energy): flat rocket, bowls over anyone in the way |
@@ -77,7 +76,7 @@ godot --path game -s res://tests/two_player_demo.gd --write-movie 2p.avi --fixed
 scripts/main.gd           Match: teams, possession, tackles, fouls, penalties, restarts, halves, control switching, goals, kick-offs, sound, HUD
 scripts/stadium.gd        3D pitch, boards, stands and goals, our own art; TV camera; pitch-to-screen projection
 scripts/title.gd          boot sequence: intro FMV, title screen, title music
-scripts/team_select.gd    pick both clubs from the league table
+scripts/quick_match.gd    the quick match screen: clubs, kick off, mode, players, line-up, rules
 scripts/ai.gd             AI decisions: hold formation (shifts with the ball), chase, dribble, pass, shoot, goalkeeping
 scripts/team.gd           Team: name, kits, 4-4-2 formation, pitch-side helpers; clubs from data/league.json, change kit on a clash
 scripts/footballer.gd     a player's body: movement, animation, carrying the ball, kick/pass/shoot/slide
@@ -131,7 +130,7 @@ tools/.venv/bin/python -I tools/build_ea_assets.py downloads/ea_fc27 game
 `build_ea_assets.py` writes `data/squads.json`: per club, the best 4-4-2 picked greedily
 by position and overall rating (GK, RB, CB, CB, LB, RM, CM, CM, LM, ST, ST), then the subs,
 each with all ~35 EA ratings. Shirt numbers aren't on EA's pages: numbers go by formation
-slot. It also writes `assets/clubs/<SHORT>.png` (crest, on the scoreboard and team select),
+slot. It also writes `assets/clubs/<SHORT>.png` (crest, on the scoreboard and the quick match screen),
 `<SHORT>_board.png` (a pitch-side board: every third board shows one of the two clubs) and
 `assets/portraits/<id>.png` (the photo pixelated to 40x40, 16 colours, shown above the
 controlled player's name). EA has no photo for about half the players, mostly squad
@@ -182,7 +181,7 @@ tools/.venv/bin/python -I tools/build_godot_assets.py extracted decoded game
 
 ## Energy and super-shots (Chaos Football only)
 
-`Match.chaos` (a static var, set by the title screen) switches them off for Classic:
+`Match.chaos` (a static var, set on the quick match screen) switches them off for Classic:
 `Team.gain` adds nothing, `Match.try_super` refuses, and the energy bars aren't drawn.
 Each team has a bar (top left, 0-100; the tick marks 50). It fills from completed passes
 (+6), tackles (+10), saves (+15), being fouled (+20), conceding (+25) and dribbling

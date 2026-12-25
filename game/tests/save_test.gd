@@ -72,7 +72,7 @@ func _initialize() -> void:
 	# B-1-AC4: the bracket saves the cup to its slot every time it shows; CONTINUE needs a save
 	var screen_script: GDScript = load("res://scripts/cup_screen.gd")
 	var match_script: GDScript = load("res://scripts/main.gd")
-	ok = ok and not screen_script.any_saved()
+	ok = ok and screen_script.last_save() == 0
 	screen_script.slot = 2
 	match_script.competition = cup
 	var screen: Node = load("res://scenes/cup.tscn").instantiate()
@@ -80,8 +80,8 @@ func _initialize() -> void:
 	await process_frame
 	var autosaved = Save.load_slot(2)
 	print("bracket shown: saved to slot 2 %s; CONTINUE offered %s; slot 2 reads \"%s\"" % [autosaved != null,
-		screen_script.any_saved(), screen_script.describe(Save.list()[1])])
-	ok = ok and autosaved != null and autosaved.winner == cup.winner and screen_script.any_saved() \
+		screen_script.last_save(), screen_script.describe(Save.list()[1])])
+	ok = ok and autosaved != null and autosaved.winner == cup.winner and screen_script.last_save() == 2 \
 		and screen_script.describe(Save.list()[1]).contains("WON BY " + cup.winner.to_upper())  # (humans cleared above)
 	screen.queue_free()
 	screen_script.leave_cup()

@@ -1,6 +1,6 @@
 class_name TeamManager
 extends Control
-## Team management, between team select and the match options: CM3's squad and tactics screens
+## Team management, a step behind the quick match screen and back to it: CM3's squad and tactics screens
 ## in OSCF's colours. Each human sets up their club (player 1, then player 2 when two play); the
 ## CPU plays its default sheet. Sheets are saved per club (Lineup) and handed to the match
 ## through Match's static vars.
@@ -12,8 +12,6 @@ extends Control
 ## without the ball. TAB (LB/RB) switches page, ENTER (Start) is done, ESC (gamepad
 ## B) goes back. EA's 1-99 ratings are shown out of 50.
 
-const OPTIONS := "res://scenes/match_options.tscn"
-const TEAM_SELECT := "res://scenes/team_select.tscn"
 const PORTRAITS := "res://assets/portraits/"
 const CRESTS := "res://assets/clubs/"
 const YELLOW := Color(1, 0.85, 0.2)
@@ -140,14 +138,14 @@ func _done() -> void:
 	if Match.players == 1:  # the CPU plays its default sheet
 		Match.away_formation = Team.DEFAULT_FORMATION
 		Match.away_sheet = {}
-	get_tree().change_scene_to_file(OPTIONS)
+	get_tree().change_scene_to_file(QuickMatch.SCENE)
 
 
 func _back() -> void:
 	if _side == 1:
 		_open(0)
 	else:
-		get_tree().change_scene_to_file(TEAM_SELECT)
+		get_tree().change_scene_to_file(QuickMatch.SCENE)
 
 
 func _swap(a: int, b: int) -> void:

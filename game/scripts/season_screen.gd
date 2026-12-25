@@ -1,6 +1,6 @@
 class_name SeasonScreen
 extends Control
-## The league season (title screen ▲/▼ to SEASON): first the setup (your club, the save slot),
+## The league season (title screen, Cup and season): first the setup (your club, the save slot),
 ## then the season itself: the table, this round's fixtures and results, your next match and who's
 ## suspended for it. SPACE plays your match (Match.play_fixture; the round's other fixtures are
 ## simulated first, so their goals come in during it), S simulates it; TAB shows the scorers,
@@ -75,7 +75,7 @@ func _setup() -> void:
 	var saves := SaveGame.list()
 	var rows := [["YOUR CLUB", _clubs[_club]], ["SAVE IN", "SLOT %d: %s" % [slot, CupScreen.describe(saves[slot - 1])]], ["START THE SEASON", ""]]
 	for i in rows.size():
-		MenuFrame.option(_page, Vector2(MenuFrame.LEFT, 120.0 + i * 52.0), 900.0, rows[i][0], rows[i][1], i == _row)
+		MenuFrame.option(_page, Vector2(MenuFrame.LEFT, 112.0 + i * 62.0), 900.0, rows[i][0], rows[i][1], i == _row)
 	_frame.say("LEAGUE SEASON", "A new season", [["↑/↓", "choose"], ["←/→", "change"], ["SPACE", "start"], ["ESC", "back"]])
 
 
