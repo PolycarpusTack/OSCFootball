@@ -2,11 +2,11 @@ class_name RulesMenu
 extends Control
 ## The rules of a quick match, a step behind its screen (QuickMatch) and back to it: a page for the
 ## match, and in Chaos football one for the Chaos extras (Match.MODIFIERS). ↑/↓ choose, ←/→ change,
-## Tab (LB/RB) goes to the other page. Kept in Match's static vars, so also for the next match.
+## Tab (LB/RB) goes to the other page. Kept in Match's static vars and on disk (GameSettings), so also for
+## the next quick match; a cup or season has its own rules (Match.NORMAL_RULES).
 
 const SCENE := "res://scenes/rules.tscn"
 const PAGES := ["Match", "Chaos extras"]
-const HALF_LENGTHS := [2, 3, 5, 10, 20, 45]  # real minutes per half
 
 var page := 0
 var _frame := MenuFrame.new("Rules", "For every quick match",
@@ -63,9 +63,7 @@ func _refresh() -> void:
 
 func _change(id: String, step: int) -> void:
 	match id:
-		"half":
-			var i := HALF_LENGTHS.find(Match.half_minutes)
-			Match.half_minutes = HALF_LENGTHS[posmod((i if i >= 0 else 1) + step, HALF_LENGTHS.size())]
+		"half": Match.half_minutes = Match.next_half_length(Match.half_minutes, step)
 		"pitch": Pitch.indoor = not Pitch.indoor
 		"referee": Match.strictness = posmod(Match.strictness + step, Match.STRICTNESS.size())
 		"offside": Match.offside_on = not Match.offside_on
@@ -78,6 +76,7 @@ func _change(id: String, step: int) -> void:
 				Match.modifiers.erase(id)
 			else:
 				Match.modifiers.append(id)
+	GameSettings.save()
 	_refresh()
 
 

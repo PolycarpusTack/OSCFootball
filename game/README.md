@@ -32,18 +32,21 @@ side-on TV camera; the boards that advertised the original game show OSCF (Old S
 Football) instead. Boots with the PTE (Polycarpus Tack Experiments) intro video and its end
 card (any key skips), then the OSCF title screen with the title music and a menu: **Continue** (the
 last save, once there is one), **Quick match**, **Manager match**, **Cup and season** (new, or load a save), **How to
-play** (every move) and **Settings** (player art, replays, controls, player names). In every menu ↑/↓
+play** (every move) and **Settings** (player art, replays, full screen, sound, controls, player names). In every menu ↑/↓
 choose, ←/→ change, Space goes on, Tab turns the page and Esc goes one step back; the mouse and a
 gamepad (d-pad, A, B, LB/RB) work too. A match is **Chaos Football** (energy bars and super-shots, the
 default) or **Classic Football** (plain FIFA 96 rules: same players, ball and AI, no energy, combos
 are just shots), for 1 or 2 players.
 
 **Cup and season** has a page each for a new season, a new cup and the 3 save slots (Load). You pick your
-club and the slot; the choice says what it replaces. What you started shows your next match first, with
+club, the half length and the slot; the choice says what is in it, and Start asks before it replaces that. What you started shows your next match first, with
 Play, your line-up, how you stand and who is suspended or injured; Tab turns to the rest. At full time
 Space takes the result back there. It's saved every time it shows, and Continue picks the last one up
-again. A match left halfway (pause menu) is lost, and the save is from before it. Esc goes to the title;
-the save stays.
+again. Esc goes to the title; the save stays.
+- Matches are always played outdoors with offside, fouls, cards and injuries on, a normal referee and
+  no Chaos extras, whatever your last quick match had. Its rules come back when you leave the competition.
+- A match left before its end is lost 0-3 and saved so, whether you quit from the pause menu or close
+  the window. Its cards and injuries count; its goals and ratings don't. It can't be restarted.
 
 **Cup**: a knockout cup of 4, 8 or 16 league clubs, drawn at random. A tie goes to extra time, golden
 goal and penalties; the other ties are simulated from the clubs' ratings (`result_sim.gd`). The bracket
@@ -64,7 +67,7 @@ as does every fifth yellow.
   corner. Any key skips it.
 - Replay in the pause menu shows the last 10 seconds, stepped: Space plays or pauses, ←/→ moves a
   frame, S changes the speed (¼, ½, 1×), Esc goes back to the menu.
-- Every goal and save is kept as a highlight. H on the full-time screen plays them in order.
+- Every goal and save is kept as a highlight. H (gamepad Y) on the full-time screen plays them in order.
 
 **Manager match** (from the title): one match in which the AI plays your side too, and you run things
 from the touchline. The set-up is Quick match's screen, with "Shown" (on the pitch, in words, or highlights only) in
@@ -112,8 +115,8 @@ players: one each) is also there in a cup or a season. Its pages:
   follow them. The CPU manager sets its own side's to fit its style, and the banner says so;
 - **All stats**: every figure of the picked player.
 
-Every change is saved for the club at once. In the match, keys 1–4 (player 2: keypad 1–4) switch between
-the tactics: the instructions change at once, the formation at the next stoppage, and not again for
+Every change is saved for the club at once. In the match, keys 1–4 (player 2: keypad 1–4; a gamepad's
+right stick: ← 1, ↑ 2, ↓ 3, → 4) switch between the tactics: the instructions change at once, the formation at the next stoppage, and not again for
 5 seconds. The one you're playing shows under the score.
 
 **Player jobs** say what one man does, whatever the tactic. On the line-up they are saved with the club;
@@ -131,14 +134,14 @@ A substitute takes over the job and the man, unless he has a job of his own on t
 **Rules** has a page for the match: half length (2, 3, 5, 10, 20 or 45 real minutes; the clock always
 shows 45 match minutes a half), pitch (outdoor 11 a side, or indoor 5 a side: see Indoor), referee,
 offside, fouls, cards, injuries, and what a draw does (stay a draw, or extra time and penalties). In
-Chaos Football a second page has the Chaos extras (see Chaos modifiers). The choices are kept for the
-next match until the game is closed.
+Chaos Football a second page has the Chaos extras (see Chaos modifiers). The choices, and Chaos or Classic,
+are kept for the next quick match, also after the game is closed.
 
-**Settings**, on the title screen and in the pause menu, has the player art, the replay after a goal and
-the volume of the music, the crowd and the effects (100% is the mix as it was made); then the controls,
+**Settings**, on the title screen and in the pause menu, has the player art, the replay after a goal, full
+screen or a window, and the volume of the music, the crowd and the effects (100% is the mix as it was made); then the controls,
 and the players' names (not in the middle of a match). A click on a volume's bar sets it, and you hear
-a little of it. Everything there is kept on disk (`user://settings.cfg`, the keys in
-`user://controls.cfg`).
+a little of it. New player art shows at once, also in a paused match. Everything there is kept on disk with
+the rules (`user://settings.cfg`; the keys in `user://controls.cfg`).
 
 ## Chaos special actions
 
@@ -165,7 +168,7 @@ a Rocket Throw from the keeper's hands, a Boomerang Cross out wide, a Pinball Pa
 Header or a Phalanx Wall; special + switch a Stepover Storm with a man in front, a Whirlwind
 Turn (midfielders) or a Ghost Step, or a Dive. Special pressed on its own sends the Captain
 (or, with a full bar by the referee, the Bribe). The HUD shows what each button would do now,
-lit when the bar allows. **The energy bar fills in four segments of 25**, and every Chaos move
+yellow when the bar allows: player 1's under the energy bars, player 2's at the top right. **The energy bar fills in four segments of 25**, and every Chaos move
 costs whole segments: one for a Ghost Step, Magnet Sole, Stepover Storm, Dive or Body Check,
 four for the Thunder Strike or the Bribe, two for the rest. Along the bottom, each player's **prompts** show what his player can
 do right now (with the ball, without it, a ball in the air, a keeper holding it) in the
@@ -199,6 +202,8 @@ godot --headless --path game -s res://tests/air_test.gd                         
 godot --headless --path game -s res://tests/rules_test.gd                        # cards, sending off, offside, free kicks
 godot --headless --path game -s res://tests/wall_test.gd                         # the free-kick wall: size by distance, holds still, blocks a low shot
 godot --headless --path game -s res://tests/referee_art_test.gd                  # the referee's own sprites, yellow and red card
+godot --headless --path game -s res://tests/title_test.gd                        # the intro once, then the title; MOVES and CONTROLS over a clear screen
+godot --headless --path game -s res://tests/settings_test.gd                     # match options, sound and full screen kept between launches
 godot --headless --path game -s res://tests/pause_test.gd                        # pause menu stops clock, AI and ball
 godot --headless --path game -s res://tests/instructions_test.gd                 # Team Instructions: normal plays as before; each one measured
 godot --headless --path game -s res://tests/options_test.gd                      # half length, offside / fouls / cards off
@@ -219,8 +224,9 @@ godot --headless --path game -s res://tests/sound_test.gd                       
 godot --headless --path game -s res://tests/names_test.gd                        # importing names: right club and line, ratings kept, saves renamed, back again, bad answers
 godot --headless --path game -s res://tests/stadium_test.gd                      # the net bulges, the scorers' fans jump, nothing over the last row in view
 godot --headless --path game -s res://tests/menu_test.gd                         # the menus by the keys: title to kick-off in two screens, every way back, rules, Continue, the mouse
-godot --headless --path game -s res://tests/settings_test.gd                     # volumes, what is kept on disk, the pause menu and its settings
-godot --headless --path game -s res://tests/competition_screens_test.gd          # a season and a cup through their screens, the line-up from there, substitutions
+godot --headless --path game -s res://tests/settings_test.gd                     # volumes, the rules and what else is kept on disk, the pause menu and its settings
+godot --headless --path game -s res://tests/competition_screens_test.gd          # a season and a cup through their screens: line-up, normal rules, a slot in use asks, a match left is lost
+godot --headless --path game -s res://tests/title_test.gd                         # the title: the intro only once, a gamepad through its menus
 godot --headless --path game -s res://tests/injury_test.gd                       # injuries: odds by foul, slower and worse, forced subs, missed fixtures
 godot --headless --path game -s res://tests/replay_test.gd                       # replays: 10 s buffer, instant replay after a goal, pause-menu replay, highlights
 godot --headless --path game --fixed-fps 60 -s res://tests/jobs_test.gd              # player jobs and man-marking: spots, open play, line-up, in the match
@@ -242,7 +248,7 @@ godot --path game -s res://tests/two_player_demo.gd --write-movie 2p.avi --fixed
 | Key | Action |
 |---|---|
 | ↑/↓, ←/→, Space, Tab, Esc in the menus | choose, change, go on, next page, one step back (W/S and A/D too; Enter as Space) |
-| Settings, Controls | **Controls**: rebind both players' keys (saved in `user://controls.cfg`; the gamepad layout is fixed) |
+| Settings, Controls | **Controls**: rebind both players' keys (saved in `user://controls.cfg`; the gamepad layout is fixed). A key that's taken is swapped. Alone, the arrows move you too, but for one you've put something else on |
 | WASD / arrows | move (you control the Brugge player nearest the ball, ringed in yellow; the ring empties as he tires) |
 | Space | with the ball: shoot on release, hold for power (aims at goal when you face it). Without: slide tackle |
 | E + Space, or ↓ → (↓ ↘ →) then Space | the line move: a striker's **Fireball** (50 energy): flat rocket, bowls over anyone in the way. Defender: Bulldozer Clear, midfielder: Laser Pass, keeper: Cannon Punt (see Chaos special actions) |
@@ -260,12 +266,12 @@ godot --path game -s res://tests/two_player_demo.gd --write-movie 2p.avi --fixed
 | X / Space at a throw-in, corner or goal kick | take it (aim with the stick; a throw-in always goes into the field) |
 | Space / X at a free kick | Space: shoot (aim with the stick, freeKickAccuracy), X: pass |
 | Space at full time | back to the title screen, or in a cup to the bracket (the full-time screen shows possession, goals, shots, saves, fouls, cards, offsides and corners for each side, and the Man of the Match) |
-| 1–4 (player 2: keypad 1–4) | switch Tactic Slot: balanced, attack, defend, all out (keyboard only) |
-| Esc (gamepad Start) | pause: the clock, the AI and the ball stop. ↑/↓ and Space/Enter pick Resume, Substitutions, Moves (every move, see Chaos special actions), Replay (see Replays), Settings, and apart below them Restart match and Quit to title; Esc again resumes |
-| F1 | animation viewer |
+| 1–4 (player 2: keypad 1–4) | switch Tactic Slot: balanced, attack, defend, all out (gamepad: right stick ← ↑ ↓ →, in that order) |
+| Esc (gamepad Start) | pause: the clock, the AI and the ball stop. ↑/↓ and Space/Enter pick Resume, Substitutions, Moves (every move, see Chaos special actions), Replay (see Replays), Settings, and apart below them Restart match (not in a cup or season) and Quit to title; Esc again resumes |
+| F1 | animation viewer (not in a cup or season) |
 | F2 | hide / show the input trail in front of the prompts |
 | **2 players** | P1 (Brugge, yellow ring): WASD, Space shoot, X pass. P2 (Anderlecht, cyan ring): arrows, Enter shoot, Right Shift pass, Right Ctrl switch. P1 switches with Q |
-| **Gamepad** | left stick or d-pad: move, B: shoot (hold for power) / slide, A: pass, X or LB: switch. Alone: any pad is player 1's. Two players: one pad goes to player 2 (player 1 keeps the keyboard), two pads are player 1's and player 2's in connection order. Plugging in or out rebinds |
+| **Gamepad** | left stick or d-pad: move, B: shoot (hold for power) / slide, A: pass, X or LB: switch, Y: special, right stick: the tactics, Start: pause. Alone: any pad is player 1's. Two players: one pad goes to player 2 (player 1 keeps the keyboard), two pads are player 1's and player 2's in connection order. Plugging in or out rebinds |
 | Settings, Player names | the players' names: import real ones from Wikidata, or back to made up |
 | F3 | debug overlay: each player's AI decision (chase, defend, support, dribble, pass, shoot, keeper states), BUSY while an animation locks them, touch cooldown; ball holder and last touch; frame rate, match state, clock, ball height/speed, energy |
 
@@ -282,7 +288,7 @@ scripts/scoreboard.gd     score, clock, energy and tactics, top left
 scripts/menu_list.gd      a menu's rows and the keys, gamepad and mouse that work them
 scripts/rules_menu.gd     the rules of a quick match, and the Chaos extras
 scripts/settings_menu.gd  picture and sound, controls, names: over the title screen and the pause menu
-scripts/game_settings.gd  what the settings keep on disk, and the audio buses (Music, Crowd, Effects)
+scripts/game_settings.gd  what's kept between launches (rules, Chaos, player art, sound, full screen), and the audio buses (Music, Crowd, Effects)
 scripts/menu_frame.gd     what every menu shares: quiet ground, name top left, keys along the bottom, option rows, tabs
 scripts/title.gd          boot sequence: PTE intro video and end card (once), title screen with the main menu, title music
 scripts/quick_match.gd    the quick match screen: clubs, kick off, mode, players, line-up, rules
@@ -565,8 +571,10 @@ far: walk, jog, run, stand, kick, shot, slide, throw-in, jump, chest control, st
 body check, diving header, back-heel and rainbow flick; the goal celebrations; the keeper's
 high and low dives both ways, catches and drop kick;
 the specials' animations (volley, bicycle kick, tackle, header, nutmeg, marking, fall, and the
-keeper's ground pound, throw and punch), all on FIFA 96's frame timings; and the eight Chaos
-line moves, on their drawn art's timings. Every other animation falls back to FIFA 96's
+keeper's ground pound, throw and punch), all on FIFA 96's frame timings; the eight Chaos
+line moves, on their drawn art's timings; and the referee's card, pointing and whistle. He's the
+players' figure in black here; in Pixel he walks and runs with FIFA 96's frames in black, and stands
+and gestures in his own art. A standing player breathes. Every other animation falls back to FIFA 96's
 (`Anims.rendered()`, `Footballer.art_for()`); none of those is played on a player yet, bar
 `dummyrf`, Stepover Storm's Pixel stand-in. To re-render:
 
@@ -576,14 +584,14 @@ tools/.venv/bin/python -I tools/blender/pack_sprites.py /tmp/renders game/assets
   vollkck bicycle tackle header nutmeg mark fall gpound glwthrw gpunchu power_strike bulldozer_clear \
   grapple_tackle laser_pass whirlwind_turn cannon_punt rising_fist stepover_storm walk shoot slide \
   throwin jump chest stumble push bodychk divehed ghdsa ghdsb gldsa gldsb glwctch gmdctch gjmctch gdkick \
-  bckheel rainbow aeropla victrun celdnce celdnc2 celdpnc duckflp vctflip
+  bckheel rainbow aeropla victrun celdnce celdnc2 celdpnc duckflp vctflip ref_card ref_point ref_whistle
 ```
 
 **3D** (ADR-005, `docs/gpm/backlog-polish.md`) draws the players, the referee and the ball as 3D
 bodies in the stadium, under the same TV camera; the match itself plays exactly as in the other
 two. The body (`assets/models/footballer.glb`, made by `tools/blender/footballer_gltf.py`) is a
-rounder one than the sprites', on the same joints, `Puppet.SIZE` larger than life as they are, and
-coloured in each kit by `scripts/kit3d.gdshader`. `Puppet` poses it each frame from what the sprite
+rounder one than the sprites', on the same joints, `Puppet.SIZE` larger than life as they are; one
+mesh on a skeleton, so a player is one draw, coloured in each kit by `scripts/kit3d.gdshader`. `Puppet` poses it each frame from what the sprite
 would show (`Footballer.look()`), so replays work too:
 
 - the run (`sprint`), jog and walk are worked out from the feet and go on by the ground covered, so
@@ -592,7 +600,7 @@ would show (`Footballer.look()`), so replays work too:
 - he turns to where he's really going, not to one of 8 directions, leans into turns, starts and
   stops (`LEAN`), and watches the ball (`LOOK`);
 - standing he breathes; a keeper with the ball about is on his toes (`gready`); the referee points,
-  whistles and shows the card, held on for a moment (`HOLD`);
+  whistles and holds up the card itself (`give_card()`), held on for a moment (`HOLD`);
 - a keeper with the ball in his box, and a thrower, have it in their hands (`Match._see_who_holds()`,
   `Ball.hold_puppet()`); he drops it and volleys it away. In the match it's still at his feet;
 - felled or after a dive he gets up, off his front, back or side (`UP`), from just before the match
@@ -608,7 +616,8 @@ front of the hall's dark walls and lamp gantries over it (`Stadium._build_roof()
 In all three, a player's run, jog and walk hold a moment past their speeds and for at least
 0.3 s, so they don't flicker; the cycle keeps its place from one to the other, and its pace
 follows his speed (`Footballer.GAIT_*`). His facing holds until he's well past the line
-between two of the 8 directions (`Anims.facing_from()`).
+between two of the 8 directions (`Anims.facing_from()`), and he doesn't turn straight back to the
+one he's just left (`Footballer.FACING_MIN`).
 
 ## Chaos modifiers (Chaos Football only)
 

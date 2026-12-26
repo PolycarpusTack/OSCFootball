@@ -87,7 +87,8 @@ func _initialize() -> void:
 	ok = ok and m.humans[0].controlled == p and marked.size() == 1
 
 	# throw-in with the stick held toward the touchline: thrown in from the hands, into
-	# the field, not kicked straight out again (which gave throw-in after throw-in)
+	# the field, not kicked straight out again (which gave throw-in after throw-in). Watched until
+	# somebody has it: with the stick still held to the line he may well run it out himself
 	var events := []
 	m.event.connect(func(kind, t): events.append("%s:%s" % [kind, t.short]))
 	var f: Rect2 = Pitch.field_rect()
@@ -103,6 +104,8 @@ func _initialize() -> void:
 			await physics_frame
 			Input.action_release("pass")
 		await physics_frame
+		if m.ball.holder != null and m.ball.holder != thrower:
+			break
 		t += 1.0 / 60.0
 		anims[thrower._anim] = true
 		if m.ball.holder == thrower and not thrower.busy() and t > 0.5:

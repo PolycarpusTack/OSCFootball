@@ -44,8 +44,16 @@ func current() -> Array:
 	return rounds[-1]
 
 
-func round_name() -> String:
-	return ROUND_NAMES.get(current().size(), "Round %d" % rounds.size())
+func round_name(i := rounds.size() - 1) -> String:
+	return ROUND_NAMES.get(rounds[i].size(), "Round %d" % (i + 1))
+
+
+## The round the last human went out in (the next one is drawn once it's over).
+func last_human_round() -> String:
+	for i in range(rounds.size() - 1, -1, -1):
+		if rounds[i].any(is_human):
+			return round_name(i)
+	return ""
 
 
 ## The next tie a human plays in this round, or {} when there's none left.
@@ -101,7 +109,7 @@ func close_round() -> bool:
 
 func to_dict() -> Dictionary:
 	return {"version": 1, "kind": "cup", "name": name, "clubs": clubs, "humans": humans, "rounds": rounds,
-		"winner": winner, "done": done, "injuries": injuries, "seed": str(rng.seed), "state": str(rng.state)}
+		"winner": winner, "done": done, "injuries": injuries, "half_minutes": half_minutes, "seed": str(rng.seed), "state": str(rng.state)}
 
 
 static func from_dict(d: Dictionary) -> Cup:
@@ -115,6 +123,7 @@ static func from_dict(d: Dictionary) -> Cup:
 	cup.winner = d.winner
 	cup.done = d.done
 	cup.injuries = _counts(d.get("injuries", {}))
+	cup.half_minutes = int(d.get("half_minutes", cup.half_minutes))  # not in the first saves
 	cup.rng.seed = int(d.seed)  # 64-bit, kept as text: JSON numbers are doubles
 	cup.rng.state = int(d.state)
 	return cup

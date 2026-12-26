@@ -113,14 +113,18 @@ func _initialize() -> void:
 	ok = ok and trap - no_trap >= 4.0 and absf(trap_still - no_trap) < 0.1
 
 	# C-3-AC1: direct's passes (through balls and crosses included) are on average at least 1.5 times
-	# as long as short's, normal's in between. Where everyone stands at 6 moments of open play; at
-	# each, each home outfield player in turn on the ball, deciding 20 times (seeded).
+	# as long as short's, normal's in between. Where everyone stands at 24 moments of open play (a
+	# minute of it, at 4x: with 6 moments an odd spell now and then failed this); at each, each home outfield player in turn on the ball, deciding 20 times (seeded).
 	m.ball.position = field.size / 2.0
 	m._state_left = 0.0  # on to the second half
 	var moments := []
-	for i in 6:
+	Engine.time_scale = 4.0
+	Engine.physics_ticks_per_second = 240  # so a tick is still 1/60 s of play
+	for i in 24:
 		await create_timer(2.5).timeout
 		moments.append((m.home.players + m.away.players).map(func(q): return q.position))
+	Engine.time_scale = 1.0
+	Engine.physics_ticks_per_second = 60
 	m.state = 5
 	m._state_left = 1e9
 	var length := {}

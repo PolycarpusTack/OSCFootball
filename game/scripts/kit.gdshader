@@ -1,7 +1,7 @@
 shader_type canvas_item;
 // Draws FIFA 96 player sprites stored as palette indices (see build_godot_assets.py)
 // and recolours the kit slots: 1 shirt, 2 shirt second colour, 3 shorts, 4 socks, 5 boots,
-// and, when set for the player, 6 skin and 7 hair.
+// and, when set for the player, 6 skin and 7 hair. 8 is the card the referee holds up.
 // With own_art it draws our RGBA art instead (e.g. brand/sprites/line_actions), drawn in the OSCF
 // kit, and recolours it by colour: white shirt and socks, blue shorts, green keeper shirt;
 // and, when set for the player, its skin like slot 6.
@@ -17,6 +17,7 @@ uniform vec3 skin = vec3(0.85, 0.66, 0.48);
 uniform vec3 hair = vec3(0.2, 0.15, 0.1);
 uniform bool has_skin = false;  // false: FIFA 96's own colours
 uniform bool has_hair = false;
+uniform vec3 card : source_color = vec3(1.0, 0.83, 0.0);  // as in referee_card.gdshader
 uniform bool own_art = false;
 uniform bool white_is_kit = true;  // outfield art; the keeper's white is his gloves
 
@@ -71,6 +72,8 @@ void fragment() {
 			if ((slot == 6 && has_skin) || (slot == 7 && has_hair)) {
 				c = (slot == 6 ? skin : hair) * (0.35 + 1.3 * meta.g);
 			}
+		} else if (slot == 8) {
+			c = card;
 		} else if (recolour && slot > 0) {
 			vec3 kit = slot == 1 ? shirt : slot == 2 ? shirt2 : slot == 3 ? shorts : slot == 4 ? socks : boots;
 			float shade = pow(meta.g, 0.75);

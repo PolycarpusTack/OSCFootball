@@ -109,9 +109,11 @@ const CROWD_SOUND := "res://assets/audio/crowd/slot055.wav"
 const OWN_SOUNDS := "res://brand/sounds/"  # ours (tools/make_sounds.py), <key of SFX>.wav and crowd.wav: without FIFA 96's
 const THUNDER_HOLD := 0.8  # seconds to hold shoot for a Thunder Strike (needs a full bar)
 const SLOW_MO_SECONDS := 0.7  # real seconds of slow motion as a Thunder Strike leaves the foot
-## The referee's own art (assets/sprites/oscf_roles) in place of the players' animations
-const REFEREE_ART := {"xstandd": "ref_idle", "walk": "ref_run", "jog": "ref_run", "run": "ref_run",
-	"rcard": "ref_card", "rpoint": "ref_point"}
+## The referee's own art (assets/sprites/oscf_roles) in place of the players' animations: standing and
+## his gestures. He walks and runs as the players do, in his black kit: their run has 12 frames, his own 5.
+const REFEREE_ART := {"xstandd": "ref_idle", "rcard": "ref_card", "rpoint": "ref_point"}
+const REFEREE_SKIN := Color("c27d50")  # as in that art, so he's the same man moving and standing
+const REFEREE_HAIR := Color("42291a")
 const YELLOW_CARD := Color("ffd400")
 const RED_CARD := Color("e3102b")
 
@@ -129,16 +131,18 @@ static var away_formation := Team.DEFAULT_FORMATION
 static var home_sheet := {}  # {"xi", "bench", "instructions"} from the team management screen (Lineup); {} plays the default XI
 static var away_sheet := {}
 # rules and settings screens (rules_menu.gd, settings_menu.gd); kept between matches like the above
-static var half_minutes := 3  # real minutes per half; the clock shows 45 match minutes (ASSUMED default length)
+const HALF_LENGTHS := [2, 3, 5, 10, 20, 45]  # real minutes per half to pick from; the clock shows 45 match minutes
+const HALF_LENGTH := 3  # the default (ASSUMED)
+static var half_minutes := HALF_LENGTH
 static var offside_on := true  # the option; indoors there's no offside either way (see offside_rule)
 static var fouls_on := true  # off: a slide never takes the man (no free kicks or penalties from fouls), and a dive gets nobody one
 static var cards_on := true
 static var injuries_on := true  # off: fouls and body checks never hurt anyone
 static var replays_on := true  # an instant replay after a goal (never on autoplay)
 static var knockout := false  # level at full time: extra time (golden goal), then penalties
-static var competition: Competition = null  # the cup this match is a tie of (CupScreen); null for a one-off
-static var competition_fixture := {}  # that tie, from the cup's current round
-static var _knockout_before := false  # the rule, put back when the competition is left
+static var competition: Competition = null  # the cup or season this match is part of; null for a one-off
+static var competition_fixture := {}  # its fixture, from the competition's current round
+static var _rules_before := {}  # the friendly's rules(), put back when the competition is left
 static var rendered := false  # player art: Pixel (FIFA 96's sprites) or Rendered (ours, tools/blender; see AnimLibrary)
 static var solid := false  # the 3D edition: players and ball as 3D bodies (Puppet, ADR-005); `rendered` is on with it
 const PLAYER_ART := ["Pixel", "Rendered", "3D"]
@@ -150,6 +154,10 @@ static var strictness := 1
 ## Chaos Football only.
 const MODIFIERS := ["giant players", "super goalie", "crazy bounce", "hot potato", "catch-up"]
 static var modifiers: Array[String] = []
+## What a cup or season is played by, whatever the last friendly had: with its own half length and
+## `knockout` (play_fixture).
+const NORMAL_RULES := {"indoor": false, "offside": true, "fouls": true, "cards": true, "injuries": true, "strictness": 1,
+	"modifiers": []}
 
 var ball: Ball
 var home: Team
@@ -294,6 +302,8 @@ func _ready() -> void:
 	referee.name = "Referee"
 	referee.speed_factor = 0.9
 	referee.anim_names = REFEREE_ART
+	referee.skin = REFEREE_SKIN
+	referee.hair = REFEREE_HAIR
 	referee.art_material = ShaderMaterial.new()
 	referee.art_material.shader = preload("res://scripts/referee_card.gdshader")
 	world.add_child(referee)
@@ -579,39 +589,45 @@ func _make_subs() -> String:
 			var off: Footballer = t.players[s[0]]
 			if off.sent_off:
 				continue
-			var p := _new_player(t, {"role": off.role, "spot": off.home, "attack": off.attack_spot, "defend": off.defend_spot}, s[1])
-			p.position = off.position
-			p.facing = off.facing
-			if p.job == "normal":  # no job of his own on the sheet: he takes over the other man's
-				p.job = off.job
-			if human_for(t):
-				p.marking = off.marking
-			elif human_for(opponent(t)):  # who was on him goes with the new man
-				for marker in opponent(t).players:
-					if marker.marking == off:
-						marker.marking = p
-			t.players[s[0]] = p
-			off.add_sibling(p)
-			off.drop_puppet()
-			t.bench.erase(s[1])
-			t.subs_left -= 1
-			t.subbed_off.append(off)
-			if ball.holder == off:
-				ball.release()
-			for h in humans:
-				if h.controlled == off:
-					h.controlled = null
-					h.switch_lock = 0.0
-			off.controlled = false
-			off.visible = false
-			off.position = OFF_PITCH
-			off.velocity = Vector2.ZERO
-			off.wish = Vector2.ZERO
-			off.touch_cooldown = INF
-			event.emit("substitution", t)
-			lines.append("%s  ON  %s\n%s  OFF  %s" % [t.short, p.display_name, t.short, off.display_name])
+			lines.append(_make_sub(t, s[0], s[1]))
 		t.pending.clear()
 	return "SUBSTITUTION\n" + "\n".join(lines) if lines else ""
+
+
+## `entry` comes on for the man in `slot`, where he stands. Who's on and off, for the banner.
+func _make_sub(t: Team, slot: int, entry: Dictionary) -> String:
+	var off: Footballer = t.players[slot]
+	var p := _new_player(t, {"role": off.role, "spot": off.home, "attack": off.attack_spot, "defend": off.defend_spot}, entry)
+	p.position = off.position
+	p.facing = off.facing
+	if p.job == "normal":  # no job of his own on the sheet: he takes over the other man's
+		p.job = off.job
+	if human_for(t):
+		p.marking = off.marking
+	elif human_for(opponent(t)):  # who was on him goes with the new man
+		for marker in opponent(t).players:
+			if marker.marking == off:
+				marker.marking = p
+	t.players[slot] = p
+	off.add_sibling(p)
+	off.drop_puppet()
+	t.bench.erase(entry)
+	t.subs_left -= 1
+	t.subbed_off.append(off)
+	if ball.holder == off:
+		ball.release()
+	for h in humans:
+		if h.controlled == off:
+			h.controlled = null
+			h.switch_lock = 0.0
+	off.controlled = false
+	off.visible = false
+	off.position = OFF_PITCH
+	off.velocity = Vector2.ZERO
+	off.wish = Vector2.ZERO
+	off.touch_cooldown = INF
+	event.emit("substitution", t)
+	return "%s  ON  %s\n%s  OFF  %s" % [t.short, p.display_name, t.short, off.display_name]
 
 
 ## Leaving mid slow-mo (F1, the pause menu) mustn't leave the game running at Thunder Strike speed.
@@ -764,7 +780,13 @@ func _see_who_holds() -> void:
 		p.holding = p == h and (ball.in_hands or (_placed != h and keeper_holds(p)))
 
 
-## Where the camera looks: the ball, a little toward the one human's man (two players: the ball).
+## The match as it stands drawn again in the player art now set: paused, nothing else does it
+## (SettingsMenu over the pause menu).
+func redraw() -> void:
+	_make_puppets()
+	replay.show_live()
+
+
 ## The player art (PLAYER_ART): 0 Pixel, 1 Rendered, 2 3D.
 static func player_art() -> int:
 	return 2 if solid else 1 if rendered else 0
@@ -787,9 +809,9 @@ static func change_player_art(step: int) -> void:
 
 ## The 3D edition's bodies, made when it's first on and for each player who comes on after.
 func _make_puppets() -> void:
+	stadium.light_bodies(solid)
 	if not solid:
 		return
-	stadium.light_bodies()
 	for p in home.players + away.players + [referee]:
 		if p.puppet == null:
 			stadium.add_child(p.make_puppet())
@@ -797,6 +819,7 @@ func _make_puppets() -> void:
 		stadium.add_child(ball.make_puppet())
 
 
+## Where the camera looks: the ball, a little toward the one human's man (two players: the ball).
 func camera_focus() -> Vector2:
 	var focus := ball.position
 	if humans.size() == 1 and humans[0].controlled:
@@ -835,8 +858,9 @@ func show_replay(on: bool, heard: bool) -> void:
 		_match_text.visible = in_text()
 		manager_bar.visible = not on
 	stadium.visible = on or not skimming()
-	_mood_meter.visible = not on  # these are over the men where they are now
-	_aim_arrows.visible = not on
+	for n in [_mood_meter, _aim_arrows, effects, chaos_actions, control_hints]:  # over the men where they are now, and the prompts
+		n.visible = not on
+	chaos_actions.update_labels()
 	if on:
 		stadium.nearer = 0.0
 		_make_puppets()  # somebody may have come on unseen
@@ -1738,8 +1762,7 @@ func book(p: Footballer, red: bool) -> void:
 	red = red or p.yellow
 	p.yellow = true
 	referee.facing = Anims.facing_from(p.position - referee.position)
-	referee.art_material.set_shader_parameter("card", RED_CARD if red else YELLOW_CARD)
-	referee.perform("rcard")
+	referee.show_card(RED_CARD if red else YELLOW_CARD)
 	effects.play("red_card_spin" if red else "yellow_card_spin", p.position, Pitch.m(2.6), 1.0, Color.WHITE, 3)
 	flash("%s CARD\n%s" % ["RED" if red else "YELLOW", p.display_name], 2.0)
 	detail = {"kind": "red card" if red else "yellow card", "p1": p, "second": second}
@@ -2099,8 +2122,7 @@ func award_penalty(attacking: Team, taker: Footballer = null) -> void:
 			p.wish = Vector2.ZERO
 			p.velocity = Vector2.ZERO
 			if p.role == "G" and t == defending:
-				p.position = goal + Vector2(attacking.side * -6.0, 0)
-				p.facing = 6 if attacking.side > 0 else 2
+				_on_goal_line(p)
 			elif p == _penalty_taker:
 				p.position = spot - Vector2(attacking.side * 45.0, 10.0)
 				p.facing = Anims.facing_from(spot - p.position)
@@ -2108,7 +2130,29 @@ func award_penalty(attacking: Team, taker: Footballer = null) -> void:
 				p.position.x = box_edge - attacking.side * randf_range(0.0, 60.0)
 
 
+func _on_goal_line(keeper: Footballer) -> void:
+	keeper.position = keeper.team.goal_defended() + Vector2(keeper.team.side * 6.0, 0)
+	keeper.facing = 2 if keeper.team.side > 0 else 6
+
+
+## `t`'s keeper is off (for the foul that gave this penalty away, or before the shoot-out): the man
+## who takes over (_cover_goal) is on the line before the kick. Only his substitution is made now;
+## the others wait for the next stoppage.
+func _cover_penalty(t: Team) -> void:
+	if not t.keeper().sent_off:
+		return
+	var text := _cover_goal(t)
+	for s in t.pending.filter(func(s): return s[0] == 0):
+		t.pending.erase(s)
+		text = "SUBSTITUTION\n" + _make_sub(t, s[0], s[1])
+	if t.keeper().sent_off:
+		return
+	_on_goal_line(t.keeper())
+	flash(text, SUB_BANNER)
+
+
 func _penalty(delta: float) -> void:
+	_cover_penalty(opponent(_penalty_taker.team))
 	_state_left -= delta
 	if _state_left > 0.0:
 		return
@@ -2292,9 +2336,9 @@ func _show_full_time(heading: String, result: String) -> void:
 			24, Color(1, 0.85, 0.2)))
 	for entry in commentary.report.slice(0, 8):  # the goals and red cards, in order
 		column.add_child(_screen_label(entry, 16, Color(0.9, 0.9, 0.9)))
-	var keys := [["SPACE", "back to the " + ("title" if competition == null else "table" if competition is Season else "cup")]]
+	var keys := [["SPACE / B", "back to the " + ("title" if competition == null else "table" if competition is Season else "cup")]]
 	if not replay.highlights.is_empty():
-		keys.append(["H", "highlights"])
+		keys.append(["H / Y", "highlights"])
 	column.add_child(_screen_label(UiText.hint(keys), 16, Color(0.8, 0.8, 0.8)))
 	_full_time_panel.visible = true
 
@@ -2714,7 +2758,7 @@ func _add_hud() -> void:
 	ground.offset_top = -96.0
 	ground.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(ground)
-	var name_up := (100.0 if humans.size() == 2 else 62.0) if chaos else 40.0
+	var name_up := (114.0 if humans.size() == 2 else 80.0) if chaos else 40.0
 	for h in humans:  # alone: centred; two players: player 1 left, player 2 right
 		var label := Label.new()
 		label.add_theme_font_size_override("font_size", 22)
@@ -2780,7 +2824,7 @@ func _update_hud() -> void:
 	_dark.visible = dugouts.values().any(func(d): return d.running.has("lights"))
 	_banner.visible = not in_text()
 	for i in humans.size():
-		var p := humans[i].controlled
+		var p := humans[i].controlled if state != State.FULL_TIME else null  # the full-time panel is over him
 		_player_labels[i].text = p.display_name if p and not autoplay else ""
 		_player_portraits[i].texture = p.portrait if p and not autoplay else null
 		if i < _discipline_bars.size():
@@ -2794,13 +2838,14 @@ func _update_hud() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if state == State.FULL_TIME and (event.is_action_pressed("shoot") or event.is_action_pressed("p2_shoot")):
 		_leave_full_time()
-	elif state == State.FULL_TIME and event is InputEventKey and event.pressed and event.physical_keycode == KEY_H:
+	elif state == State.FULL_TIME and event.is_pressed() and (event is InputEventKey and event.physical_keycode == KEY_H
+			or event is InputEventJoypadButton and event.button_index == JOY_BUTTON_Y):
 		var all := []
 		for h in replay.highlights:
 			all.append_array(h)
 		_full_time_panel.visible = false  # the pitch, under it, is where they play
 		replay.play_clip(all, 1.0, true, func(): _full_time_panel.visible = true, true)
-	if event.is_action_pressed("anim_viewer"):
+	if event.is_action_pressed("anim_viewer") and competition == null:  # its way back is a new match: no second try
 		get_tree().change_scene_to_file("res://scenes/anim_viewer.tscn")
 
 
@@ -2809,20 +2854,75 @@ func _unhandled_input(event: InputEvent) -> void:
 func _leave_full_time() -> void:
 	if competition:
 		competition.finish(competition_fixture, competition_result(competition_fixture))
-		get_tree().change_scene_to_file(SeasonScreen.SCENE if competition is Season else CupScreen.SCENE)
+		get_tree().change_scene_to_file(competition_screen())
 		return
 	get_tree().change_scene_to_file("res://scenes/title.tscn")
 
 
-## `c` becomes the competition being played; the knockout option is kept to put back.
+## Out of the match before the bracket or table shows (the pause menu, the window closed): one not
+## played to its end is lost 0-3, and saved. Its goals and ratings don't count; its cards and
+## injuries do.
+func leave() -> void:
+	if competition == null or not competition_fixture.result.is_empty():
+		return
+	var r := competition_result(competition_fixture)
+	if state != State.FULL_TIME:
+		var mine := "away" if human_away else "home"
+		var theirs := "home" if human_away else "away"
+		r.merge({mine + "_goals": 0, theirs + "_goals": 3, "winner": r[theirs], "scorers": [], "pens": [], "ratings": []}, true)
+	competition.finish(competition_fixture, r)
+	SaveGame.save(SeasonScreen.slot if competition is Season else CupScreen.slot, competition)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		leave()
+
+
+## The match options that are rules of play (not the player art or the replays), as they stand.
+static func rules() -> Dictionary:
+	return {"indoor": Pitch.indoor, "half_minutes": half_minutes, "offside": offside_on, "fouls": fouls_on,
+		"cards": cards_on, "injuries": injuries_on, "knockout": knockout, "strictness": strictness,
+		"modifiers": modifiers.duplicate()}
+
+
+static func set_rules(r: Dictionary) -> void:
+	Pitch.indoor = r.indoor
+	half_minutes = r.half_minutes
+	offside_on = r.offside
+	fouls_on = r.fouls
+	cards_on = r.cards
+	injuries_on = r.injuries
+	knockout = r.knockout
+	strictness = r.strictness
+	modifiers.assign(r.modifiers)
+
+
+## The friendly's rules(): in a competition, the ones to put back after it.
+static func friendly_rules() -> Dictionary:
+	return rules() if competition == null else _rules_before
+
+
+## The half length `step` places on from `minutes` in HALF_LENGTHS, round and round.
+static func next_half_length(minutes: int, step: int) -> int:
+	return HALF_LENGTHS[posmod(maxi(0, HALF_LENGTHS.find(minutes)) + step, HALF_LENGTHS.size())]
+
+
+## `c` becomes the competition being played; the friendly's rules are kept to put back.
 static func enter_competition(c: Competition) -> void:
 	if competition == null:
-		_knockout_before = knockout
+		_rules_before = rules()
 	competition = c
 
 
+## The next match's screen, a competition's own: where its match and its line-up come back to.
+static func competition_screen() -> String:
+	return SeasonScreen.SCENE if competition is Season else CupScreen.SCENE
+
+
 ## Sets up fixture `f` of `c` for the human: at home or away as in the fixture, his club with its
-## saved team sheet and formation, the CPU's with the default ones; `ko`: a knockout match (a cup tie).
+## saved team sheet and formation, the CPU's with the default ones; NORMAL_RULES; `ko`: a knockout
+## match (a cup tie).
 static func play_fixture(c: Competition, f: Dictionary, ko: bool) -> void:
 	var mine: String = f.home if f.home in c.humans else f.away
 	enter_competition(c)
@@ -2843,17 +2943,17 @@ static func play_fixture(c: Competition, f: Dictionary, ko: bool) -> void:
 	else:
 		home_sheet = sheet
 		home_formation = formation
-	knockout = ko
+	set_rules(NORMAL_RULES.merged({"half_minutes": c.half_minutes, "knockout": ko}))
 
 
-## Out of the competition (to the title): the knockout option as it was, and player 1's club the
+## Out of the competition (to the title): the friendly's rules as they were, and player 1's club the
 ## home one again, as the menus have it.
 static func leave_competition() -> void:
 	if competition == null:
 		return
 	competition = null
 	competition_fixture = {}
-	knockout = _knockout_before
+	set_rules(_rules_before)
 	if human_away:
 		human_away = false
 		var mine := [away_club, away_formation, away_sheet]

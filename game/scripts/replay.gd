@@ -160,6 +160,11 @@ func play_clip(frames_to_show: Array, spd: float, auto: bool, on_done := Callabl
 		_tell(0)
 
 
+## The match as it stands now, drawn once.
+func show_live() -> void:
+	_show(_frame(), 0.0)
+
+
 func stop() -> void:
 	if not playing:
 		return

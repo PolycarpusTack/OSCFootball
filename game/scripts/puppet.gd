@@ -1,12 +1,15 @@
 class_name Puppet
 extends Node3D
-## A footballer in the 3D edition (ADR-005): our Blender footballer
+## A footballer in the 3D edition (ADR-005): our Blender footballer, one mesh on a skeleton
 ## (tools/blender/footballer_gltf.py), posed from a Footballer's look() in the Stadium's world,
 ## in metres. It only draws; the match plays in pitch pixels as in the 2D editions.
 
 const MODEL := "res://assets/models/footballer.glb"
 const KIT_SHADER := preload("res://scripts/kit3d.gdshader")
-const STRIPE := 0.16  # metres, as tools/blender/footballer.py stripes the shirt
+## The kit's parts by slot, as the mesh numbers them (tools/blender/footballer.py, SLOTS; 0 is the
+## striped shirt), with the colour of a part the kit doesn't give.
+const SLOTS := [["", Color.MAGENTA], ["shirt", Color.WHITE], ["shirt2", Color.WHITE], ["shorts", Color.WHITE],
+	["socks", Color.WHITE], ["boots", Color.WHITE], ["skin", Color(0.85, 0.66, 0.48)], ["hair", Color(0.2, 0.15, 0.1)]]
 const SIZE := 1.2  # he's this much larger than life, as the sprites are (FIFA 96's more so)
 ## The model's own gaits for the game's: the run is its longer-striding sprint (footballer_gltf.py).
 const GAITS := {"run": "sprint", "ref_run": "sprint", "jog": "jog", "walk": "walk"}
@@ -40,6 +43,8 @@ const CARRY := [["shoulderL", 0.5, 0.06], ["elbowL", 1.25, 0.0], ["shoulderR", 0
 const CARRY_RATE := 6.0  # how quickly they close round it, 1/s
 const JOINTS := ["pelvis", "torso", "head", "hipL", "kneeL", "ankleL", "shoulderL", "elbowL", "hipR", "kneeR", "ankleR", "shoulderR", "elbowR"]
 const HAND := Vector3(0.0, -0.27, 0.0)  # from the elbow
+const CARD := Vector2(0.16, 0.22)  # metres: twice a real one, to read from the stand as the sprite's does
+const CARD_AT := Vector3(0.0, -0.36, 0.0)  # from the elbow: held up in the hand
 const HOLD := {"ref_card": 1.5, "ref_point": 1.3, "ref_whistle": 0.9}  # seconds the referee's gestures are held at least
 const TURN := 11.0  # how quickly he turns to where he's going, 1/s
 const TURN_MAX := 14.0  # rad/s, at most
@@ -54,7 +59,7 @@ const CHEST := 24.0  # pitch pixels up: the Chaos spin turns him about here, as 
 ## has. Everything else the game plays has its own (tools/blender/footballer.py, ANIMS).
 const NEAREST := {
 	"angryh": "xstandd", "belly": "fall", "bullref": "xstandd", "celfall": "fall", "collair": "fall",
-	"dummyrf": "run", "fwdstnd": "xstandd", "getup": "up_front", "gguball": "gmdctch", "ggus": "xstandd",
+	"dummyrf": "sprint", "fwdstnd": "xstandd", "getup": "up_front", "gguball": "gmdctch", "ggus": "xstandd",
 	"gguthit": "xstandd", "ghdball": "gmdctch", "ghithw": "glwthrw", "gldball": "gldsa", "gmoveon": "walk",
 	"gpunchsa": "gpunchu", "gpunchsb": "gpunchu", "groin": "fall", "gsidest": "walk", "gstand": "xstandd",
 	"gstball": "gmdctch", "gwkball": "walk", "injankl": "fall", "injured": "fall", "kneesld": "slide",
@@ -62,22 +67,22 @@ const NEAREST := {
 	"tphyrun": "victrun", "tphystb": "celdnce", "tphystd": "xstandd", "xcupfac": "xstandd",
 	"xnswipe": "xstandd", "xrready": "xstandd", "xstand6": "xstandd", "xstand7": "xstandd",
 	"xstand9": "xstandd", "xstanda": "xstandd",
-	"ref_run": "run", "ref_idle": "xstandd",
+	"ref_run": "sprint", "ref_idle": "xstandd",
 }
 
 static var _scene: PackedScene
+static var _library: Array = []  # the model's animations: the same for every body
 
 static var ball := Vector3.INF  # where the ball is shown, in metres: they watch it
 
 var keeper := false
 var _body: Node3D  # the model; turned to face, spun and lifted for Chaos
 var _player: AnimationPlayer
-var _library: Array = []
+var _card: MeshInstance3D  # the referee's, in his right hand (give_card)
+var _card_art: ShaderMaterial  # the sprite's material: its card's colour
 var _own := 0.0  # 0..1, his own place in the cycles
-var _joints: Array[Node3D] = []
-var _pelvis: Node3D
-var _torso: Node3D
-var _head: Node3D
+var _skeleton: Skeleton3D
+var _joints: Array[int] = []  # JOINTS' bones
 var _shown: Array[Quaternion] = []  # each joint as last posed, without the lean and the look
 var _shown_at := Vector3.ZERO  # and the pelvis
 var _off: Array[Quaternion] = []  # how far each was from the animation when it began: fades out
@@ -112,16 +117,16 @@ func _init(kit: ShaderMaterial) -> void:
 	add_child(_body)
 	_player = _body.find_child("AnimationPlayer", true, false)
 	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-	_fill_rest(_player)
+	if _library.is_empty():
+		_library = animations()
+		for n in _library:  # show_look() goes round; the import loops any name that ends in "cycle" (bicycle)
+			_player.get_animation(n).loop_mode = Animation.LOOP_NONE
 	_dress(kit)
+	_skeleton = _body.find_child("Skeleton3D", true, false)
 	for n in JOINTS:
-		_joints.append(_body.find_child(n, true, false))
-	_pelvis = _joints[0]
-	_torso = _joints[1]
-	_head = _joints[2]
+		_joints.append(_skeleton.find_bone(n))
 	_off.resize(_joints.size())
 	_off.fill(Quaternion.IDENTITY)
-	_library = animations()
 	_own = fposmod(get_instance_id() * 0.618034, 1.0)  # not randf(): the match's dice are its own
 	_stride = _own
 
@@ -134,6 +139,20 @@ static func pose_for(anim: String, library: Array) -> String:
 
 func animations() -> Array:
 	return Array(_player.get_animation_list())
+
+
+## How `joint` (of JOINTS) is turned now, on the one it hangs from; and turning it.
+func turned(joint: String) -> Quaternion:
+	return _skeleton.get_bone_pose_rotation(_joints[JOINTS.find(joint)])
+
+
+func _turn_joint(joint: String, q: Quaternion) -> void:
+	_skeleton.set_bone_pose_rotation(_joints[JOINTS.find(joint)], q)
+
+
+## Where `joint` is, in metres in the stadium; or `at` from it.
+func place(joint: String, at := Vector3.ZERO) -> Vector3:
+	return _skeleton.global_transform * (_skeleton.get_bone_global_pose(_joints[JOINTS.find(joint)]) * at)
 
 
 ## Posed as `l` (Footballer.look()) shows him; `giant` scales him up as the sprite.
@@ -177,6 +196,10 @@ func show_look(l: Array, giant: float) -> void:
 	_turn(l, moved, delta, jumped)
 	_carry(name, l, delta)
 	_close_arms(l, delta)
+	if _card:
+		_card.visible = name == "ref_card"
+		if _card.visible:
+			_card.material_override.albedo_color = _card_art.get_shader_parameter("card")
 	position = at
 	scale = Vector3.ONE * giant
 	# the Chaos spin is in the screen's plane, the camera's side-on: about the world's z
@@ -264,20 +287,21 @@ func _pose(name: String, t: float, loops: bool, step: float, jumped: bool) -> vo
 			_blend = BLEND_UP
 		_blended = 0.0
 		for i in _joints.size():
-			_off[i] = _joints[i].quaternion.inverse() * _shown[i]
-		_off_at = _shown_at - _pelvis.position
+			_off[i] = _skeleton.get_bone_pose_rotation(_joints[i]).inverse() * _shown[i]
+		_off_at = _shown_at - _skeleton.get_bone_pose_position(_joints[0])
 	elif jumped:
 		_blended = 1.0
 	if _blended < 1.0:
 		var left := 1.0 - smoothstep(0.0, 1.0, _blended)
 		for i in _joints.size():
-			_joints[i].quaternion *= Quaternion.IDENTITY.slerp(_off[i], left)
-		_pelvis.position += _off_at * left
+			_skeleton.set_bone_pose_rotation(_joints[i],
+				_skeleton.get_bone_pose_rotation(_joints[i]) * Quaternion.IDENTITY.slerp(_off[i], left))
+		_skeleton.set_bone_pose_position(_joints[0], _skeleton.get_bone_pose_position(_joints[0]) + _off_at * left)
 		_blended += step / _blend
 	_shown.resize(_joints.size())
 	for i in _joints.size():
-		_shown[i] = _joints[i].quaternion
-	_shown_at = _pelvis.position
+		_shown[i] = _skeleton.get_bone_pose_rotation(_joints[i])
+	_shown_at = _skeleton.get_bone_pose_position(_joints[0])
 
 
 ## Turned to where he's really going when he runs, not to the nearest of the eight directions
@@ -309,8 +333,8 @@ func _carry(name: String, l: Array, delta: float) -> void:
 				want.x = clampf(side, -LOOK.x, LOOK.x) * (0.6 if name == "sprint" else 1.0)
 			want.y = clampf(atan2(to.y - 1.6 * SIZE, far), -LOOK.y, LOOK.y)
 	_look = _look.lerp(want, 1.0 - exp(-LOOK_RATE * delta))
-	_torso.quaternion = Quaternion(Vector3.UP, _look.x * 0.25) * _torso.quaternion
-	_head.quaternion = Quaternion(Vector3.UP, _look.x * 0.75) * _head.quaternion * Quaternion(Vector3.RIGHT, _look.y * 0.7)
+	_turn_joint("torso", Quaternion(Vector3.UP, _look.x * 0.25) * turned("torso"))
+	_turn_joint("head", Quaternion(Vector3.UP, _look.x * 0.75) * turned("head") * Quaternion(Vector3.RIGHT, _look.y * 0.7))
 
 
 ## His arms round the ball he holds, but for a throw, a catch or a dive, which have their own.
@@ -321,16 +345,13 @@ func _close_arms(l: Array, delta: float) -> void:
 		return
 	var w := smoothstep(0.0, 1.0, _carrying)
 	for c in CARRY:
-		var joint: Node3D = _joints[JOINTS.find(c[0])]
-		joint.quaternion = joint.quaternion.slerp(Quaternion(Vector3.BACK, c[2]) * Quaternion(Vector3.RIGHT, c[1]), w)
+		_turn_joint(c[0], turned(c[0]).slerp(Quaternion(Vector3.BACK, c[2]) * Quaternion(Vector3.RIGHT, c[1]), w))
 
 
 ## Where the ball is when it's in his hands (metres, in the stadium): between them, or in the
 ## right one as he bowls it out.
 func hands() -> Vector3:
-	var left: Vector3 = _joints[JOINTS.find("elbowL")].global_transform * HAND
-	var right: Vector3 = _joints[JOINTS.find("elbowR")].global_transform * HAND
-	return left.lerp(right, 0.5 if _anim != "glwthrw" else lerpf(0.5, 1.0, smoothstep(0.1, 0.3, _time)))
+	return place("elbowL", HAND).lerp(place("elbowR", HAND), 0.5 if _anim != "glwthrw" else lerpf(0.5, 1.0, smoothstep(0.1, 0.3, _time)))
 
 
 ## How much the ball is in his hands: 1, but less as he punts it: dropped onto his foot, at the knee.
@@ -338,57 +359,45 @@ func grip() -> float:
 	return 1.0 - 0.75 * smoothstep(0.0, 1.0, _time / Footballer.KICK_CONTACT) if _punt else 1.0
 
 
-## Each part's material is named after its kit slot (footballer_gltf.py); coloured from `kit`.
+## Out of sight (the 2D editions). Back in it he stands as he then is: no turning or blending from
+## where he was before.
+func put_away() -> void:
+	visible = false
+	_was = Vector3.INF
+	_last = []
+
+
+## The referee's card, facing the camera in his right hand while he holds one up, in the colour his
+## sprite's (`art`, referee_card.gdshader) has now.
+func give_card(art: ShaderMaterial) -> void:
+	_card_art = art
+	var hand := BoneAttachment3D.new()
+	hand.bone_name = "elbowR"
+	_skeleton.add_child(hand)
+	_card = MeshInstance3D.new()
+	_card.mesh = QuadMesh.new()
+	_card.mesh.size = CARD
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	_card.material_override = m
+	_card.position = CARD_AT
+	_card.visible = false
+	hand.add_child(_card)
+
+
+## One material for the whole mesh, with `kit`'s colours by slot.
 func _dress(kit: ShaderMaterial) -> void:
-	var colours := {}
-	for part in ["shirt", "shirt2", "shorts", "socks", "boots"]:
-		colours[part] = _colour(kit, part, Color.WHITE)
-	colours.skin = _colour(kit, "skin", Color(0.85, 0.66, 0.48)) if kit.get_shader_parameter("has_skin") else Color(0.85, 0.66, 0.48)
-	colours.hair = _colour(kit, "hair", Color(0.2, 0.15, 0.1)) if kit.get_shader_parameter("has_hair") else Color(0.2, 0.15, 0.1)
-	var made := {}
-	for mesh: MeshInstance3D in _body.find_children("*", "MeshInstance3D", true, false):
-		for i in mesh.mesh.get_surface_count():
-			var slot := mesh.mesh.surface_get_material(i).resource_name
-			if not made.has(slot):
-				var m := ShaderMaterial.new()
-				m.shader = KIT_SHADER
-				m.set_shader_parameter("colour", colours.get("shirt" if slot == "striped" else slot, Color.MAGENTA))
-				if slot == "striped":
-					m.set_shader_parameter("colour2", colours.shirt2)
-					m.set_shader_parameter("stripe", STRIPE)
-				made[slot] = m
-			mesh.set_surface_override_material(i, made[slot])
+	var colours := PackedColorArray()
+	for s in SLOTS:
+		var given: bool = not s[0] in ["skin", "hair"] or kit.get_shader_parameter("has_" + s[0])
+		colours.append(_colour(kit, s[0], s[1]) if given else s[1])
+	var m := ShaderMaterial.new()
+	m.shader = KIT_SHADER
+	m.set_shader_parameter("colours", colours)
+	_body.find_children("*", "MeshInstance3D", true, false)[0].material_override = m
 
 
 static func _colour(kit: ShaderMaterial, part: String, otherwise: Color) -> Color:
 	var v = kit.get_shader_parameter(part)
 	return Color(v.x, v.y, v.z) if v is Vector3 else otherwise
-
-
-## A joint an animation leaves alone (the exporter drops a joint that doesn't move in it) is
-## keyed at its rest pose, so nothing carries over from the animation before. Once: the
-## animations are shared by every puppet.
-static func _fill_rest(player: AnimationPlayer) -> void:
-	var lib := player.get_animation_library("")
-	if lib.has_meta("filled"):
-		return
-	var tracks := {}
-	for n in lib.get_animation_list():
-		var a := lib.get_animation(n)
-		a.loop_mode = Animation.LOOP_NONE  # show_look() goes round; the import loops any name that ends in "cycle" (bicycle)
-		for t in a.get_track_count():
-			tracks[[a.track_get_path(t), a.track_get_type(t)]] = true
-	var base: Node = player.get_node(player.root_node)
-	for n in lib.get_animation_list():
-		var a := lib.get_animation(n)
-		for k in tracks:
-			if a.find_track(k[0], k[1]) != -1:
-				continue
-			var joint: Node3D = base.get_node(NodePath(str(k[0])))
-			var t := a.add_track(k[1])
-			a.track_set_path(t, k[0])
-			if k[1] == Animation.TYPE_ROTATION_3D:
-				a.rotation_track_insert_key(t, 0.0, joint.quaternion)
-			else:
-				a.position_track_insert_key(t, 0.0, joint.position)
-	lib.set_meta("filled", true)

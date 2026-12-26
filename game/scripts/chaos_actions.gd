@@ -75,15 +75,22 @@ func _ready() -> void:
 		label.scroll_active = false
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var two := match_game.humans.size() == 2  # each half the width, over his prompts (ControlHints)
-		label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+		label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT if two else Control.PRESET_CENTER_BOTTOM)
 		label.grow_vertical = Control.GROW_DIRECTION_BEGIN
-		label.offset_left = 12.0 + (h.index * 640.0 if two else 0.0)
-		label.offset_right = label.offset_left + (616.0 if two else 1256.0)
+		if two:
+			label.offset_left = 12.0 + h.index * 640.0
+			label.offset_right = label.offset_left + 616.0
+			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		else:
+			label.autowrap_mode = TextServer.AUTOWRAP_OFF  # as wide as its text, and so is the strip behind it
+			label.grow_horizontal = Control.GROW_DIRECTION_BOTH
 		label.offset_bottom = -48.0 if two else -34.0  # his prompts can take two lines there
 		label.offset_top = label.offset_bottom
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label.add_theme_font_size_override("normal_font_size", 15)
-		label.add_theme_font_size_override("bold_font_size", 15)
+		var strip := StyleBoxFlat.new()
+		strip.bg_color = Color(0, 0, 0, 0.65)
+		strip.set_content_margin_all(4)
+		label.add_theme_stylebox_override("normal", strip)
+		label.add_theme_font_size_override("normal_font_size", 16 if two else 19)
 		label.add_theme_color_override("font_outline_color", Color.BLACK)
 		label.add_theme_constant_override("outline_size", 5)
 		layer.add_child(label)
@@ -506,8 +513,10 @@ func ai_dive_pays(p: Footballer) -> bool:
 	return Match.fouls_on and attacking_half and match_game.referee_sees(p.position) and match_game.dive_odds(p) >= AI_DIVE_ODDS
 
 ## Each human's specials: what holding special and pressing each button would do now, in his
-## keys; yellow when ready, grey when the bar or the play doesn't allow it yet.
+## keys; yellow when ready, grey when the bar or the play doesn't allow it yet. With two players
+## each has half the width: "Hold Comma +" once, in front.
 func update_labels() -> void:
+	var two := labels.size() == 2
 	for i in labels.size():
 		var h := match_game.humans[i]
 		var pad: bool = match_game.control_hints != null and match_game.control_hints._pad[i]
@@ -519,15 +528,21 @@ func update_labels() -> void:
 			var move := {"name": MOVES[id].name, "cost": MOVES[id].cost} if id != "line" else ControlHints.line_move(h.controlled)
 			var ready: bool = h.team.energy >= move.cost and not h.controlled.busy() if id == "line" \
 				else unavailable(actor(h, id), id) == ""
-			var text := "%s %s [color=%s]%d[/color]" % [MoveList.input_bbcode(input(button), i, pad), move.name,
+			var keys: String = MoveList.input_bbcode(input(button), i, pad) if not two \
+				else MoveList.input_bbcode(["@" + button], i, pad) if button != "" else "alone"
+			var text := "%s %s [color=%s]%d[/color]" % [keys, move.name,
 				"#8fd8ff" if h.team.energy >= move.cost else "#ff8a6b", int(move.cost)]
-			parts.append("[b][color=#ffe34d]%s[/color][/b]" % text if ready
-				else "[color=#8a8a8a]%s[/color]" % text)
-		var text := "  ·  ".join(parts) if not parts.is_empty() \
-			else "[color=#bbbbbb]Hold %s + shoot, pass or switch: specials[/color]" % MoveList.input_bbcode(["@special"], i, pad)
+			parts.append("[color=%s]%s[/color]" % ["#ffe34d" if ready else "#c4c4c4", text])
+		var hold := "[color=#e0e0e0]Hold %s +[/color]" % MoveList.input_bbcode(["@special"], i, pad)
+		var none := parts.is_empty()
+		if none:
+			parts.append("[color=#e0e0e0]shoot, pass or switch: specials[/color]")
+		if none or two:
+			parts[0] = hold + " " + parts[0]
+		var text := "  ·  ".join(parts)
 		if labels[i].text != text:
 			labels[i].text = text
-		labels[i].visible = Match.chaos and not match_game.autoplay
+		labels[i].visible = visible and Match.chaos and not match_game.autoplay and match_game.state != Match.State.FULL_TIME
 
 func screen(at: Vector2, height := 0.0) -> Vector2:
 	var v := match_game.stadium.to_screen(at, height)

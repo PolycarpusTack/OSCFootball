@@ -72,6 +72,21 @@ func _initialize() -> void:
 	ok = ok and stayed == 8 and (lineup.entries(left, [patched.xi[0]])[0].position == "GK") == keeper_left and patched.bench.size() == 7 \
 		and _unique(patched.xi + patched.bench)
 
+	# and so at every club, without its keeper, its right back or its first striker: a keeper for a
+	# keeper, and nobody else moves
+	var misplaced := []
+	var all: Dictionary = lineup.squads()
+	for name in all:
+		for slot in [0, 1, 9]:
+			var usual: Array = lineup.auto_pick(all[name], "4-4-2").xi
+			var there: Array = all[name].filter(func(e): return int(e.id) != usual[slot])
+			var xi: Array = lineup.checked(there, "4-4-2", {"xi": usual, "bench": []}).xi
+			for i in 11:
+				if (i != slot and xi[i] != usual[i]) or (i == slot and (xi[i] == usual[i] or (lineup.entries(there, [xi[i]])[0].position == "GK") != (slot == 0))):
+					misplaced.append("%s without #%d, slot %d" % [name, slot, i])
+	print("a missing man replaced in his slot at all %d clubs: %s %s" % [all.size(), misplaced.is_empty(), misplaced.slice(0, 3)])
+	ok = ok and misplaced.is_empty()
+
 	# the screen: swap the first reserve with the right back, then look at every page and view
 	lineup.path = "user://lineups_test.json"  # not the player's own sheets
 	DirAccess.remove_absolute(lineup.path)

@@ -120,7 +120,7 @@ func _refresh() -> void:
 
 func _choose(id: String) -> void:
 	start_on = id if id != "continue" else ""
-	Match.leave_competition()  # a competition left halfway (pause menu → title) comes back from its save
+	Match.leave_competition()  # one left from the pause menu comes back from its save
 	match id:
 		"competitions": _go(CompetitionMenu.SCENE)
 		"settings": _settings.open()

@@ -38,6 +38,7 @@ const CAM_FOLLOW := 3.0  # how quickly the camera catches up, 1/s
 var camera := Camera3D.new()
 var nearer := 0.0  # metres the camera looks this side of the play, when something covers the bottom of the screen
 var _sun: DirectionalLight3D  # the 3D edition's light (light_bodies), made when first needed
+var _shadows: MeshInstance3D  # ... and the sheet over the ground its shadows fall on
 var _env := Environment.new()
 var shake := 0.0  # seconds of camera shake left; set by the match
 var club_boards: Array[Texture2D] = []  # the two clubs' boards, mixed in with the originals; set before adding
@@ -81,9 +82,13 @@ func _ready() -> void:
 
 ## The 3D edition's light (Puppet, ADR-005), from where the Rendered sprites' light comes (up,
 ## from the left, toward the camera), and a sheet over the ground that shows only the shadows
-## on it: the stadium itself is unshaded, so it takes none. Once.
-func light_bodies() -> void:
+## on it: the stadium itself is unshaded, so it takes none. Made when first `on`; off, the 2D
+## editions neither show nor pay for them.
+func light_bodies(on: bool) -> void:
 	if _sun:
+		_sun.visible = on
+		_shadows.visible = on
+	if _sun or not on:
 		return
 	_sun = DirectionalLight3D.new()
 	add_child(_sun)
@@ -96,18 +101,18 @@ func light_bodies() -> void:
 	_sun.shadow_enabled = true
 	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	_sun.directional_shadow_max_distance = 80.0
-	var sheet := MeshInstance3D.new()
+	_shadows = MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	var outer := Pitch.field_rect().grow(Pitch.m(Pitch.margin_m()))
 	plane.size = outer.size / Pitch.PX_PER_M
-	sheet.mesh = plane
-	sheet.position = Vector3(outer.get_center().x / Pitch.PX_PER_M, 0.01, outer.get_center().y / Pitch.PX_PER_M)
+	_shadows.mesh = plane
+	_shadows.position = Vector3(outer.get_center().x / Pitch.PX_PER_M, 0.01, outer.get_center().y / Pitch.PX_PER_M)
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://scripts/shadow_sheet.gdshader")
 	m.set_shader_parameter("strength", SHADOW)
-	sheet.material_override = m
-	sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(sheet)
+	_shadows.material_override = m
+	_shadows.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_shadows)
 
 
 ## Screen position of a pitch point (pixels) at `height_px` above the grass, plus how

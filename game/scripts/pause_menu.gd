@@ -4,6 +4,7 @@ extends CanvasLayer
 ## while this layer keeps running. Resume on top, in gold; what you'd look up or change under it (the
 ## substitutions, SubsMenu; the players' jobs, JobsMenu; every move, MoveList; the last 10 s, Replay, stepped; SettingsMenu), each
 ## over this menu and back to it; apart at the bottom what ends the match. Esc / Start (B) resumes.
+## Restart isn't there in a cup tie or a season's match: no second try at a defeat.
 
 const TITLE := "res://scenes/title.tscn"
 
@@ -27,6 +28,7 @@ func _ready() -> void:
 	_box.add_child(_list)
 	_list.chosen.connect(_choose)
 	_settings.mid_match = true
+	_settings.art_changed.connect(func(): get_parent().redraw())
 	for c in [_box, _moves, _settings]:
 		add_child(c)
 
@@ -43,12 +45,14 @@ func _refresh() -> void:
 		MenuList.link("moves", "Moves"),
 		MenuList.link("replay", "Replay", "Last %d seconds" % int(Replay.SECONDS)),
 		MenuList.link("settings", "Settings"),
-		MenuList.link("restart", "Restart match"),
-		MenuList.link("quit", "Quit to title"),
 	]
+	var quit := MenuList.link("quit", "Quit to title")
+	if Match.competition == null:
+		rows.append(MenuList.link("restart", "Restart match"))
+	elif m.state != Match.State.FULL_TIME:  # Match.leave
+		quit.value = "This %s is lost" % ("tie" if Match.competition is Cup else "match")
+	rows.append(quit)
 	rows[6].gap = 24.0
-	if Match.competition:  # it's saved as it was before this one
-		rows[7].value = "This %s is lost" % ("tie" if Match.competition is Cup else "match")
 	_list.fill(Vector2(MenuFrame.LEFT, 100), 560.0, rows)
 
 
@@ -131,6 +135,7 @@ func _choose(id: String) -> void:
 			get_tree().paused = false
 			get_tree().reload_current_scene()
 		"quit":
+			get_parent().leave()
 			get_tree().paused = false
 			get_tree().change_scene_to_file(TITLE)
 

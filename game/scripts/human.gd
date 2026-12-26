@@ -26,12 +26,15 @@ const PAD_BUTTONS := {
 	"move_left": [JOY_BUTTON_DPAD_LEFT], "move_right": [JOY_BUTTON_DPAD_RIGHT],
 	"shoot": [JOY_BUTTON_B], "pass": [JOY_BUTTON_A], "switch": [JOY_BUTTON_X, JOY_BUTTON_LEFT_SHOULDER],
 	"special": [JOY_BUTTON_Y],
-	"tactic_1": [], "tactic_2": [], "tactic_3": [], "tactic_4": [],  # keyboard only: the d-pad moves
+	"tactic_1": [], "tactic_2": [], "tactic_3": [], "tactic_4": [],  # the right stick: PAD_STICK
 }
-const PAD_STICK := {  # left stick: [axis, direction]
+const PAD_STICK := {  # the left stick moves, the right one switches Tactic Slot: [axis, direction]
 	"move_up": [JOY_AXIS_LEFT_Y, -1.0], "move_down": [JOY_AXIS_LEFT_Y, 1.0],
 	"move_left": [JOY_AXIS_LEFT_X, -1.0], "move_right": [JOY_AXIS_LEFT_X, 1.0],
+	"tactic_1": [JOY_AXIS_RIGHT_X, -1.0], "tactic_2": [JOY_AXIS_RIGHT_Y, -1.0],
+	"tactic_3": [JOY_AXIS_RIGHT_Y, 1.0], "tactic_4": [JOY_AXIS_RIGHT_X, 1.0],
 }
+const TACTIC_PUSH := 0.75  # how far the right stick must go for a tactic: between two ways (0.71 each), neither
 const PAD_NAMES := {JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y",
 	JOY_BUTTON_LEFT_SHOULDER: "LB", JOY_BUTTON_RIGHT_SHOULDER: "RB"}
 const MARKERS := [Footballer.MARKER, Color(0.3, 0.95, 1.0)]  # control ring: yellow, cyan
@@ -88,9 +91,11 @@ func owns(event: InputEvent) -> bool:
 	return false
 
 
-## (Re)bind both players' actions for `players` people (1 or 2). Alone, player 1 has
-## WASD and the arrows and every gamepad. Two players: player 1 has WASD, player 2
-## the arrows; with one gamepad it goes to player 2, with two the first is player 1's.
+## (Re)bind both players' actions for `players` people (1 or 2). Alone, player 1 has WASD, every
+## gamepad and the arrows, but for an arrow he has something else on. (Not whatever keys player 2
+## has: one can be his own old key, swapped, and would send him the wrong way.) Two players:
+## player 1 has WASD, player 2 the arrows; with one gamepad it goes to player 2, with two the
+## first is player 1's.
 static func bind_inputs(players: int) -> void:
 	var pads := Input.get_connected_joypads()
 	for i in 2:
@@ -104,11 +109,11 @@ static func bind_inputs(players: int) -> void:
 		for name: String in ACTIONS:
 			var a: String = name if i == 0 else "p2_" + name
 			if not InputMap.has_action(a):
-				InputMap.add_action(a, 0.25)
+				InputMap.add_action(a, TACTIC_PUSH if name.begins_with("tactic") else 0.25)
 			InputMap.action_erase_events(a)
 			var bound: Array = keys()[i][name].duplicate()
 			if players == 1 and i == 0 and name.begins_with("move"):
-				bound += keys()[1][name]
+				bound += KEYS[1][name].filter(func(k): return not keys()[0].values().any(func(his): return k in his))
 			for k in bound:
 				var e := InputEventKey.new()
 				e.physical_keycode = k

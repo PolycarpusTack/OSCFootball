@@ -59,6 +59,8 @@ func give(id: String) -> void:
 
 func _initialize() -> void:
 	M = load("res://scripts/main.gd")
+	load("res://scripts/lineup.gd").path = "user://lineups_manager_test.json"  # there is none: not the player's own sheet
+	load("res://scripts/game_settings.gd").path = "user://settings_manager_test.cfg"  # nor his settings
 	M.replays_on = false
 	M.injuries_on = false
 	M.modifiers.clear()

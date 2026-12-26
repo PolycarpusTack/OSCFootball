@@ -10,6 +10,7 @@ func _initialize() -> void:
 	var screen: GDScript = load("res://scripts/season_screen.gd")
 	var save: GDScript = load("res://scripts/save_game.gd")
 	save.dir = "user://saves_season_smoke_test"  # the screen saves each time it shows: not into the real slots
+	load("res://scripts/lineup.gd").path = "user://lineups_season_smoke_test.json"  # nor the player's own sheet
 	var season = load("res://scripts/season.gd").create(["Club Brugge", "Anderlecht", "KRC Genk", "Union"], ["Club Brugge"], 8)
 	match_script.half_minutes = 2
 	var ok := true
@@ -27,7 +28,12 @@ func _initialize() -> void:
 		var left_out = null
 		while m.state != 6 and waited < 200.0:  # 6: full time
 			if left_out == null and m.home:
-				left_out = not (m.away if match_script.human_away else m.home).players.any(func(p): return p.display_name == banned)
+				var side = m.away if match_script.human_away else m.home
+				left_out = not side.players.any(func(p): return p.display_name == banned)
+				if played == 0:  # another keeper in goal, the other ten where they always play
+					var lined_up: Array = side.players.map(func(p): return p.entry)
+					print("without him: %s in goal (%s)" % [lined_up[0].name, lined_up[0].position])
+					ok = ok and lined_up[0].position == "GK" and lined_up.slice(1) == squad.slice(1, 11)
 			if m.state == 1:
 				m.clock = maxf(m.clock, m.half_end() - 0.5)
 			if m._banner.text.begins_with("LATEST") and not m._banner.text in latest:

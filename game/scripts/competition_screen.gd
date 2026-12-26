@@ -3,8 +3,8 @@ extends Control
 ## What the season's and the cup's screens have in common: pages (Tab), the first your next match
 ## with one gold button, how you stand and who can't play. At full time the match hands its result
 ## back (Competition.finish, from Match._leave_full_time) and the screen shows the next round.
-## Saved every time it shows, so quitting anywhere keeps it as it was before the match being
-## played. Esc goes back to the title.
+## Saved every time it shows, and when a match is left before its end, which loses it (Match.leave).
+## Esc goes back to the title.
 
 const TITLE := "res://scenes/title.tscn"
 const MATCH := "res://scenes/main.tscn"

@@ -2,7 +2,10 @@ extends SceneTree
 ## The season's and the cup's screens, by keys: a new one from Cup and season in the slot chosen
 ## (which says what it replaces), the pages, the line-up from there and back, a match simulated,
 ## the results round by round, played to the end, loaded again. The line-up shows who can't play,
-## saves a swap at once and can be reset; the substitutions ask for one and call it off.
+## saves a swap at once and can be reset; the substitutions ask for one and call it off. A match plays by
+## the competition's rules (outdoors, everything normal, the half length picked with it and saved),
+## not by the last friendly's, which come back afterwards; Start on a slot in use asks before it
+## replaces the save; a season's match left before its end is lost 0-3.
 ## godot --headless --path game -s res://tests/competition_screens_test.gd
 
 const DIR := "user://saves_screens_test"
@@ -37,6 +40,12 @@ func pick(id: String) -> void:
 	await key(KEY_SPACE)
 
 
+func open(scene: String) -> void:
+	change_scene_to_file("res://scenes/%s.tscn" % scene)
+	await process_frame
+	await process_frame
+
+
 ## Every text on the screen.
 func texts(node: Node = current_scene) -> String:
 	var out := ""
@@ -66,7 +75,19 @@ func _initialize() -> void:
 	current_scene._list.choose_row("slot")
 	await key(KEY_LEFT)
 	check(current_scene._list.value_of("slot") == "Slot 3, replaces Union", current_scene._list.value_of("slot"))
+	var union := FileAccess.get_file_as_string(save.path(3))
+	var kept := func() -> bool: return at() == "competitions" and M.competition == null and FileAccess.get_file_as_string(save.path(3)) == union
 	await pick("start")
+	check(kept.call() and "Replace it?" in current_scene._frame.where.text and "Union" in current_scene._list.value_of("replace"),
+		"a slot in use: %s" % current_scene._frame.where.text)
+	await key(KEY_SPACE)
+	check(kept.call() and current_scene._list.picked() == "slot", "Space twice: no, and on the slot")
+	await pick("start")
+	await key(KEY_DOWN)
+	await key(KEY_ESCAPE)
+	check(kept.call() and current_scene._list.value_of("start") == "", "Esc: no")
+	await pick("start")
+	await pick("replace")
 	var season = M.competition
 	check(at() == "season" and season.humans == ["Club Brugge"] and save.load_slot(3).humans == ["Club Brugge"], "the season, saved in slot 3")
 	check("Everybody can" in texts() and "Next match" in texts(), "its next match")
@@ -188,9 +209,80 @@ func _initialize() -> void:
 	await key(KEY_ESCAPE)
 	check(not is_instance_valid(menu), "Esc: closed")
 
+	for kind in ["cup", "season"]:
+		await _rules(M, save, kind)
+	_leave_season(M, save, m)
+
 	_clean(save)
 	print("COMPETITION SCREENS TEST PASSED" if ok else "COMPETITION SCREENS TEST FAILED")
 	quit(0 if ok else 1)
+
+
+## [indoor, half length, offside, fouls, cards, injuries, knockout, strictness, modifiers]
+func _rules_now(M: GDScript) -> Array:
+	return M.rules().values()
+
+
+func _rules(M: GDScript, save: GDScript, kind: String) -> void:
+	_clean(save)
+	var shipped: Dictionary = M.rules()
+	var odd := {"indoor": true, "half_minutes": 20, "offside": false, "fouls": false, "cards": false, "injuries": false,
+		"knockout": false, "strictness": 2, "modifiers": ["giant players"]}
+	M.set_rules(odd)
+	load("res://scripts/competition_menu.gd").page = 1 if kind == "cup" else 0
+	await open("competitions")
+	current_scene._list.choose_row("half")
+	await key(KEY_RIGHT)  # 3 to 5 minutes
+	await pick("start")
+	check(at() == kind and M.competition != null, "%s: an empty slot starts at once" % kind)
+	if kind == "cup":
+		load("res://scripts/cup_screen.gd").start_tie(M.competition)
+	else:
+		load("res://scripts/season_screen.gd").play_mine(M.competition)
+	check(_rules_now(M) == [false, 5, true, true, true, true, kind == "cup", 1, []], "%s: normal rules, 5 minutes a half: %s" % [kind, _rules_now(M)])
+	var saved = save.load_slot(1)
+	check(saved != null and saved.half_minutes == 5, "%s: the half length is saved" % kind)
+	var old: Dictionary = M.competition.to_dict()
+	old.erase("half_minutes")
+	check(load("res://scripts/competition.gd").from_dict(old).half_minutes == 3, "%s: a save from before has 3 minutes" % kind)
+	M.leave_competition()
+	check(M.rules() == odd, "%s: the friendly's rules are back: %s" % [kind, _rules_now(M)])
+	M.set_rules(shipped)
+
+
+func _leave_season(M: GDScript, save: GDScript, m: Node) -> void:
+	_clean(save)
+	var screen: GDScript = load("res://scripts/season_screen.gd")
+	screen.slot = 3
+	for how in ["menu", "window", "after the whistle"]:
+		var season = load("res://scripts/season.gd").create(["Club Brugge", "Anderlecht", "KRC Genk", "Union"], ["Club Brugge"], 8)
+		M.enter_competition(season)
+		screen.play_mine(season)
+		save.save(3, season)
+		var f: Dictionary = M.competition_fixture
+		m.home.name = f.home
+		m.away.name = f.away
+		var us = m.away if M.human_away else m.home
+		var them = m.home if M.human_away else m.away
+		us.score = 2
+		them.score = 1
+		m.stats.scorers = [[us.players[9], 10.0, false]]
+		m.stats.cards = [[us.players[4], "red", 20.0]]
+		m.state = 6 if how == "after the whistle" else 1  # FULL_TIME, PLAY
+		if how == "window":
+			m.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+		else:
+			m.leave()
+		m.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)  # once is enough
+		var saved = save.load_slot(3)
+		var row: Dictionary = saved.table().filter(func(r): return r.club == "Club Brugge")[0]
+		var line := [saved.round, row.won, row.lost, row.gf, row.ga, saved.scorers().any(func(s): return s.name == us.players[9].display_name and s.club == "Club Brugge"),
+			saved.ratings().size() > 0, saved.unavailable("Club Brugge")]
+		var banned := [us.players[4].display_name]
+		check(line == ([1, 1, 0, 2, 1, true, true, banned] if how == "after the whistle" else [1, 0, 1, 0, 3, false, false, banned]),
+			"a season's match left (%s) [round, won, lost, for, against, my scorer counts, ratings, banned]: %s" % [how, line])
+		check(saved.rounds[0].all(func(g): return not g.result.is_empty()) and not f.result.is_empty(), "the round is closed (%s)" % how)
+		M.leave_competition()
 
 
 func _clean(save: GDScript) -> void:

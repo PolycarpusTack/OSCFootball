@@ -1,9 +1,9 @@
 class_name ControlsMenu
 extends Control
 ## The Controls page of the settings: both players' keys, one per action.
-## ↑ / ↓ picks an action, ← / → the player, Enter / Space (or a click on a key) waits for the new
-## key (Esc: keep the old one). A key another action has is swapped over (Human.rebind). The last
-## row puts every key back. Esc / B closes. The gamepad's buttons are fixed and listed below.
+## ↑ / ↓ picks an action, ← / → the player, Enter / Space / A (or a click on a key) waits for the new
+## key and says so large, since any key then counts, the arrows too (Esc / B: keep the old one). A
+## key another action has is swapped over (Human.rebind). The last row puts every key back. Esc / B closes. The gamepad's buttons are fixed and listed below.
 
 const NAMES := {"move_up": "Up", "move_down": "Down", "move_left": "Left", "move_right": "Right",
 	"shoot": "Shoot / tackle", "pass": "Pass", "switch": "Switch / dodge / skill", "special": "Special (hold, + a button)",
@@ -19,6 +19,8 @@ var player := 0
 var waiting := false  # for the key to bind
 var _labels: Array = []  # per row: [name, player 1's key, player 2's]
 var _back := ColorRect.new()  # behind the picked row
+var _ask := ColorRect.new()  # over the list while waiting
+var _ask_text: RichTextLabel
 
 
 func _ready() -> void:
@@ -33,8 +35,22 @@ func _ready() -> void:
 	for i in Human.ACTIONS.size() + 1:
 		_labels.append(COLUMNS.map(func(x): return _add_label(Vector2(x, TOP + i * ROW + 2.0), 22, Color.WHITE)))
 	_add_label(Vector2(COLUMNS[0], TOP + (Human.ACTIONS.size() + 1) * ROW + 10.0), 16, MenuFrame.GREY).text = \
-		("Gamepad (fixed): d-pad or stick move, B shoot, A pass, X / LB switch, Y special; tactics on the keyboard only.\n"
-		+ "Playing alone, player 1 moves with player 2's keys too.")
+		("Gamepad (fixed): d-pad or stick move, B shoot, A pass, X / LB switch, Y special; right stick tactics: ← 1, ↑ 2, ↓ 3, → 4.\n"
+		+ "Playing alone, player 1 moves with the arrows too.")
+	_ask.color = MenuFrame.GOLD  # its edge
+	_ask.position = Vector2(190, 270)
+	_ask.size = Vector2(900, 180)
+	_ask.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_ask)
+	var inside := ColorRect.new()
+	inside.color = Color("070b14")
+	inside.position = Vector2(4, 4)
+	inside.size = _ask.size - Vector2(8, 8)
+	inside.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ask.add_child(inside)
+	_ask_text = _add_label(Vector2(190, 300), 40, Color.WHITE)
+	_ask_text.size.x = _ask.size.x
+	_ask_text.reparent(_ask)
 	visible = false
 
 
@@ -89,16 +105,16 @@ func handle(event: InputEvent) -> bool:
 	elif code in [KEY_LEFT, KEY_RIGHT, KEY_A, KEY_D] or pad in [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]:
 		player = 1 - player
 	elif (code in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE] and not event.echo) or pad == JOY_BUTTON_A:
-		_choose(key)
+		_choose()
 	_refresh()
 	return true
 
 
-## The picked key waits for another, or the last row resets them; `keyboard`: one is at hand to press.
-func _choose(keyboard: bool) -> void:
+## The picked key waits for another, or the last row resets them.
+func _choose() -> void:
 	if row == Human.ACTIONS.size():
 		Human.reset_keys()
-	elif keyboard:
+	else:
 		waiting = true
 
 
@@ -110,11 +126,15 @@ func _mouse(event: InputEventMouse) -> void:
 	if event.position.x >= COLUMNS[1]:
 		player = 0 if event.position.x < COLUMNS[2] else 1
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		_choose(true)
+		_choose()
 	_refresh()
 
 
 func _refresh() -> void:
+	_ask.visible = waiting
+	if waiting:
+		_ask_text.text = "[center][color=#ffd933]Press the new key[/color]\n[font_size=26]Player %d: %s[/font_size]\n[font_size=18][color=#aab3c5]%s[/color][/font_size][/center]" % [
+			player + 1, NAMES[Human.ACTIONS[row]], UiText.hint([["Esc / B", "keep %s" % Human.button_name(player, Human.ACTIONS[row], false)]])]
 	_back.position = Vector2(MenuFrame.LEFT, TOP + row * ROW)
 	for i in _labels.size():
 		var selected := i == row

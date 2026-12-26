@@ -11,7 +11,7 @@ animations.json for the game's kit shader.
 
 The renders aren't pictures but codes, unlit (emission), one sample a pixel so codes never
 blend: red is the kit slot of scripts/kit.gdshader (1 shirt, 2 its second colour, 3 shorts,
-4 socks, 5 boots, 6 skin, 7 hair) times SLOT_STEP, green how much the surface faces the
+4 socks, 5 boots, 6 skin, 7 hair, 8 the referee's card) times SLOT_STEP, green how much the surface faces the
 light (0.5 + 0.5 light . normal). The shirt is striped in slots 1 and 2 like FIFA 96's
 sprites, so a striped kit shows its stripes and a plain one (shirt2 = shirt) doesn't.
 """
@@ -31,7 +31,7 @@ ORTHO = 3.2  # metres across the render: 1.8 m tall comes out about 44 px at 80 
 ELEVATION = math.radians(24.0)  # the match camera looks down about this much
 DIRECTIONS = {0: 90.0, 2: 45.0, 4: 0.0, 6: -45.0, 8: -90.0}  # drawn dir: heading (deg, 0 = screen right)
 
-SLOTS = {"shirt": 1, "shirt2": 2, "shorts": 3, "socks": 4, "boots": 5, "skin": 6, "hair": 7}
+SLOTS = {"shirt": 1, "shirt2": 2, "shorts": 3, "socks": 4, "boots": 5, "skin": 6, "hair": 7, "card": 8}
 SLOT_STEP = 32  # red byte per slot; pack_sprites.py reads it back to the nearest
 LIGHT = (-0.45, -0.55, 0.7)  # toward the light: up, toward the camera, from the left
 STRIPE = 0.16  # metres from one stripe to the next across the shirt: 2 px each in the sprite
@@ -175,6 +175,12 @@ def build():
     return j
 
 
+def give_card(j):
+    """The referee's card in his right hand: as deep as it's wide, so it reads from every side, and
+    twice a real one's size, to be seen at the sprites'."""
+    return box(j["elbowR"], (0.16, 0.16, 0.22), "card", (0.0, 0.0, -0.38))
+
+
 def _rest(j):
     for name, o in j.items():
         if name != "root" and not name.startswith("boot"):
@@ -222,15 +228,17 @@ def jog(j, i, n):
 
 
 def stand(j, i, n):
-    """Weight on both feet a little apart, knees soft, arms hanging just off the body."""
+    """Weight on both feet a little apart, knees soft, arms hanging just off the body; over the
+    loop he breathes in and out: the chest and head come up and back, the arms rise with them."""
+    breath = 0.5 - 0.5 * math.cos(i / n * math.tau)  # 0 out, 1 in
     for side, x in (("L", -1.0), ("R", 1.0)):
         j["hip" + side].rotation_euler.y = 0.06 * -x
         j["hip" + side].rotation_euler.x = 0.05
         j["knee" + side].rotation_euler.x = -0.1
         j["ankle" + side].rotation_euler.x = 0.05
-        j["elbow" + side].rotation_euler.x = 0.25
-        _out(j, side, 0.12)
-    j["torso"].rotation_euler.x = 0.04
+        j["elbow" + side].rotation_euler.x = 0.25 + 0.15 * breath
+        _out(j, side, 0.12 + 0.08 * breath)
+    j["torso"].rotation_euler.x = 0.04 + 0.05 * breath
 
 
 # The right foot kicks: back-swing, coming through, contact, follow-through, recovering.
@@ -735,10 +743,35 @@ VCTFLIP = keyed([  # a front handspring, landed with both arms up
 
 # name in the game: pose, frames, start tick of each frame (FIFA 96's timing for the same
 # animation, so loops and the kick's contact time stay what the game is tuned to)
+# The referee's gestures, on the timing of his Pixel sprites (game/assets/sprites/oscf_roles/referee):
+# standing, a card out of the pocket and up (give_card; in 3D Puppet puts it in his hand), an arm
+# out to point, and the whistle to his mouth with the other arm up.
+_REF = {"hipL": (0.05, 0.06, None), "hipR": (0.05, -0.06, None), "kneeL": -0.1, "kneeR": -0.1,
+        "ankleL": 0.05, "ankleR": 0.05, "torso": 0.04, "elbowL": 0.25, "elbowR": 0.25}
+_WHISTLE = {**_REF, "shoulderL": 1.2, "elbowL": 2.2, "outL": -0.35}
+REF_CARD = keyed([
+    {**_REF, "shoulderR": 0.35, "elbowR": 1.9, "outR": -0.1},
+    {**_REF, "shoulderR": 1.0, "elbowR": 1.7},
+    {**_REF, "shoulderR": 2.2, "elbowR": 0.6},
+    {**_REF, "shoulderR": 2.95, "elbowR": 0.1, "torso": 0.08},
+])
+REF_POINT = keyed([
+    {**_REF, "shoulderR": 0.6, "elbowR": 1.6},
+    {**_REF, "shoulderR": 1.45, "elbowR": 0.3},
+    {**_REF, "shoulderR": 1.6, "elbowR": 0.05},
+])
+REF_WHISTLE = keyed([
+    {**_REF, "shoulderL": 0.6, "elbowL": 1.6, "shoulderR": 0.6, "elbowR": 1.4},
+    {**_WHISTLE, "shoulderR": 1.9, "elbowR": 0.6},
+    {**_WHISTLE, "shoulderR": 2.4, "elbowR": 0.1},
+    {**_WHISTLE, "shoulderR": 2.3, "elbowR": 0.2},
+])
+
+
 ANIMS = {
     "run": (run, 12, [1, 4, 6, 8, 11, 14, 16, 19, 21, 23, 26, 29]),
     "jog": (jog, 12, [1, 4, 6, 8, 11, 14, 16, 19, 21, 23, 26, 29]),
-    "xstandd": (stand, 1, [1]),
+    "xstandd": (stand, 8, [1, 9, 17, 25, 33, 41, 49, 57]),
     "kick": (kick, 5, [4, 7, 10, 13, 18]),
     "vollkck": (VOLLEY, 5, [6, 12, 16, 20, 25]),
     "bicycle": (BICYCLE, 7, [6, 16, 20, 26, 33, 37, 41]),
@@ -787,6 +820,10 @@ ANIMS = {
     "cannon_punt": (CANNON_PUNT, 6, [0, 4.5, 8.1, 10.5, 15, 18]),
     "rising_fist": (RISING_FIST, 6, [0, 4.5, 8.1, 10.5, 15, 18]),
     "stepover_storm": (STEPOVER_STORM, 6, [0, 4.5, 6.3, 8.1, 9.9, 11.7]),
+    # the referee's gestures; he walks, runs and stands as the players do
+    "ref_card": (REF_CARD, 4, [1, 4, 7, 10]),
+    "ref_point": (REF_POINT, 3, [1, 4, 7]),
+    "ref_whistle": (REF_WHISTLE, 4, [1, 4, 7, 10]),
 }
 
 
@@ -822,16 +859,21 @@ def main():
     o = world_to_camera_view(s, cam, Vector((0.0, 0.0, 0.0)))
     for anim in WANTED:
         pose, frames, ticks = ANIMS[anim]
+        card = give_card(j) if anim == "ref_card" else None  # only then: _ground() would count it
         out = os.path.join(OUT, anim)
         os.makedirs(out, exist_ok=True)
         for d, heading in DIRECTIONS.items():
             # the figure faces +Y (into the screen); turn it to face `heading`
             j["root"].rotation_euler.z = math.radians(heading - 90.0)
             for f in range(frames):
+                if card:
+                    card.hide_render = f == 0  # still in his pocket
                 _rest(j)
                 _ground(j, pose(j, f, frames) or 0.0)
                 s.render.filepath = os.path.join(out, "%d_%02d.png" % (d, f))
                 bpy.ops.render.render(write_still=True)
+        if card:
+            bpy.data.objects.remove(card)
         with open(os.path.join(out, "origin.json"), "w") as fh:
             json.dump({"cell": CELL, "x": o.x * CELL, "y": (1.0 - o.y) * CELL, "ticks": ticks}, fh)
 

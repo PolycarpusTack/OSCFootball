@@ -137,8 +137,7 @@ func _entry(row: int) -> Dictionary:
 
 
 func _back() -> void:
-	get_tree().change_scene_to_file(QuickMatch.SCENE if Match.competition == null
-		else SeasonScreen.SCENE if Match.competition is Season else CupScreen.SCENE)
+	get_tree().change_scene_to_file(QuickMatch.SCENE if Match.competition == null else Match.competition_screen())
 
 
 func _show_page(which: int) -> void:

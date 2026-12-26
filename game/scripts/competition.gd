@@ -13,6 +13,7 @@ var rounds: Array = []  # of Arrays of fixtures: a cup's last is the one being p
 var winner := ""
 var done := false
 var rng := RandomNumberGenerator.new()
+var half_minutes := Match.HALF_LENGTH  # real minutes per half, picked on the setup screen
 var injuries := {}  # club -> {player name: fixtures still to miss}
 
 

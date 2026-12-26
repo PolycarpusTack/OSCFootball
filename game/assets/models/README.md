@@ -12,5 +12,7 @@ or without Blender, with its Python module (`pip install bpy numpy`):
 
     python tools/blender/footballer_gltf.py -- game/assets/models/footballer.glb
 
-Rigid parts on empties, no armature. Each surface's material is named after its kit slot; the game
-colours them (`scripts/kit3d.gdshader`).
+One mesh on a skeleton, a bone for each joint; one animation for each pose, a key 30 times a second.
+There's one material: the UVs say which kit slot each vertex is and how far across the shirt, and
+the game colours them (`scripts/kit3d.gdshader`). Import it with `animation/remove_immutable_tracks`
+off, or a joint that stays still in an animation keeps the pose of the one before.

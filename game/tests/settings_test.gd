@@ -2,7 +2,8 @@ extends SceneTree
 ## The settings: each sound on its own volume (GameSettings' buses), 0 silent, 100 the mix as it was;
 ## kept on disk and read back, a file that makes no sense ignored; and over the pause menu, where
 ## the match stays paused, a new key works at once and the names can't change. With the pause
-## menu's own rows, by keys and mouse.
+## menu's own rows, by keys and mouse. The quick match's mode and rules and full screen are kept too: a cup's
+## rules never are, and a screen opened without the title writes nothing.
 ## godot --headless --path game -s res://tests/settings_test.gd
 
 const PATH := "user://settings_test.cfg"
@@ -51,6 +52,7 @@ func _initialize() -> void:
 	human.save_path = KEYS_PATH
 	human._keys = []
 	_clean()
+	await _kept_rules(settings, M)
 
 	# nothing kept yet: the mix as it was
 	settings.load_saved()
@@ -147,6 +149,74 @@ func _initialize() -> void:
 	_clean()
 	print("SETTINGS TEST PASSED" if ok else "SETTINGS TEST FAILED")
 	quit(0 if ok else 1)
+
+
+## The rules' rows and the mode, by RulesMenu and QuickMatch, over a relaunch.
+func _kept_rules(settings: GDScript, M: GDScript) -> void:
+	var shipped: Dictionary = M.rules()
+	var rules = load("res://scripts/rules_menu.gd").new()
+	root.add_child(rules)
+	await process_frame
+	var rows := func() -> Array: return (rules._rows(0) + rules._rows(1)).map(func(r): return [r.id, r.value])
+	var before: Array = rows.call()
+	rules._change("half", 1)
+	check(not FileAccess.file_exists(PATH), "nothing written before the file is read")
+	rules._change("half", -1)
+	settings.load_saved()  # as the title does
+	check(M.rules() == shipped and M.chaos and not settings.full_screen, "no file: as shipped")
+	for row in before:
+		rules._change(row[0], 1)
+	var changed: Array = rows.call()
+	check(before.size() >= 8 and range(before.size()).all(func(i): return before[i] != changed[i]), "every rule changed: %s" % [changed])
+	var kept: Dictionary = M.rules()
+	settings.toggle_full_screen()
+	settings.save()
+	var quick = load("res://scenes/quick_match.tscn").instantiate()
+	root.add_child(quick)
+	await process_frame
+	quick._change("mode", 1)
+	check(not M.chaos and _saved("game", "chaos") == false, "Classic, saved")
+	quick.free()
+	_relaunch(settings, M, shipped)
+	settings.load_saved()
+	check(rows.call() == changed and M.rules() == kept and settings.full_screen and not M.chaos, "read back: %s" % [M.rules()])
+
+	# in a cup its own rules are on, but the friendly's are what's saved
+	var cup = load("res://scripts/cup.gd").create(["Club Brugge", "Anderlecht", "KAA Gent", "Union"], ["Club Brugge"], 3)
+	M.play_fixture(cup, cup.current()[0], true)
+	settings.save()
+	check(M.rules() != kept and kept.keys().all(func(k): return _saved("rules", k) == kept[k]), "in a cup the friendly's rules are saved")
+	M.leave_competition()
+
+	# nonsense keeps what's there
+	_relaunch(settings, M, shipped)
+	var cfg := ConfigFile.new()
+	for bad in [["rules", "half_minutes", 7], ["rules", "strictness", 99], ["rules", "modifiers", ["hot potato", "flying pigs"]],
+			["rules", "fouls", "maybe"], ["game", "chaos", 3], ["game", "full_screen", "yes"]]:
+		cfg.set_value(bad[0], bad[1], bad[2])
+	cfg.save(PATH)
+	settings.load_saved()
+	var r: Dictionary = M.rules()
+	check(r.half_minutes == M.HALF_LENGTH and r.strictness == 2 and r.modifiers == ["hot potato"] and r.fouls == true and M.chaos and not settings.full_screen,
+		"nonsense left out: %s" % [r])
+	_relaunch(settings, M, shipped)
+	rules.free()
+	_clean()
+
+
+## Everything as shipped and unread, as when the game starts.
+func _relaunch(settings: GDScript, M: GDScript, shipped: Dictionary) -> void:
+	M.set_rules(shipped)
+	M.chaos = true
+	if settings.full_screen:
+		settings.toggle_full_screen()
+	settings._read = false
+
+
+func _saved(section: String, what: String):
+	var cfg := ConfigFile.new()
+	cfg.load(PATH)
+	return cfg.get_value(section, what)
 
 
 func _clean() -> void:

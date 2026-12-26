@@ -16,8 +16,10 @@ rounder body (figure()), and the motion is made for 60 pictures a second:
 - standing breathes and shifts its weight; the referee and a keeper on his line have their own.
 
 The parts are rigid and hang on empties, so an animation is the empties' own rotations (and the
-pelvis's place), no armature. Each surface's material is named after its kit slot (shirt, striped,
-shorts, socks, boots, skin, hair); the game colours them per kit.
+pelvis's place). They're written as one mesh on a skeleton, a bone for each empty and named as it, so
+the game draws a player in one go. The mesh has one material; its UVs aren't a picture but say what
+each vertex is, for scripts/kit3d.gdshader: U the kit slot (fb.SLOTS, 0 the striped shirt), V metres
+across its part, for the stripes.
 """
 import json
 import math
@@ -480,24 +482,83 @@ def poses(j, name):
     return out
 
 
-def animate(path, moves):
-    """Writes `moves` (name -> poses(), a tick apart) into the .glb at `path` as its animations.
-    Not with Blender's exporter: it gives an animation the last pose of the one before as its
-    first, and it's slow."""
+def parts(path):
+    """The .glb Blender wrote at `path`, taken apart: its asset, the joints (their nodes, parents
+    first), where each is at rest, and each part's surfaces: (joint, slot, vertices, normals, faces)."""
     with open(path, "rb") as f:
         raw = f.read()
     size = struct.unpack_from("<I", raw, 12)[0]
     doc = json.loads(raw[20:20 + size])
-    data = bytearray(raw[20 + size + 8:])
-    nodes = {n["name"]: i for i, n in enumerate(doc["nodes"])}
+    data = raw[20 + size + 8:]
+    nodes = doc["nodes"]
 
-    def accessor(rows, kind, **more):
-        a = np.array(rows, dtype="<f4")
+    def rows(i):
+        a = doc["accessors"][i]
+        kind = {5126: "<f4", 5125: "<u4", 5123: "<u2"}[a["componentType"]]
+        wide = {"SCALAR": 1, "VEC3": 3}[a["type"]]
+        at = doc["bufferViews"][a["bufferView"]].get("byteOffset", 0) + a.get("byteOffset", 0)
+        return np.frombuffer(data, kind, a["count"] * wide, at).reshape(-1, wide)
+
+    joints, places, surfaces = [], {}, []
+
+    def walk(i, parent, at):
+        n = nodes[i]
+        assert "rotation" not in n and "scale" not in n and "matrix" not in n, "%s isn't at rest" % n["name"]
+        at = at + np.array(n.get("translation", (0.0, 0.0, 0.0)))
+        if "mesh" not in n:
+            joints.append({"name": n["name"], "parent": parent, "translation": n.get("translation", [0.0, 0.0, 0.0])})
+            parent = n["name"]
+            places[parent] = at
+        else:
+            for p in doc["meshes"][n["mesh"]]["primitives"]:
+                name = doc["materials"][p["material"]]["name"]
+                surfaces.append((parent, 0 if name == "striped" else fb.SLOTS[name], rows(p["attributes"]["POSITION"]) + at - places[parent],
+                                 rows(p["attributes"]["NORMAL"]), rows(p["indices"])[:, 0]))
+        for c in n.get("children", []):
+            walk(c, parent, at)
+
+    for i in doc["scenes"][0]["nodes"]:
+        walk(i, None, np.zeros(3))
+    return doc["asset"], joints, places, surfaces
+
+
+def write(path, moves):
+    """Writes the .glb at `path` again: its parts as one mesh on a skeleton, each all its own joint's, and
+    `moves` (name -> poses(), a tick apart) as its animations. Not with Blender's exporter: it gives
+    an animation the last pose of the one before as its first, and it's slow."""
+    asset, joints, places, surfaces = parts(path)
+    nodes = {n["name"]: i for i, n in enumerate(joints)}
+    data = bytearray()
+    doc = {"asset": asset, "scene": 0, "bufferViews": [], "accessors": [], "buffers": [{}],
+           "materials": [{"name": "kit"}], "nodes": [{"name": n["name"], "translation": n["translation"]} for n in joints]}
+    for n in joints:
+        if n["parent"]:
+            doc["nodes"][nodes[n["parent"]]].setdefault("children", []).append(nodes[n["name"]])
+
+    def accessor(rows, kind, dtype="<f4", **more):
+        a = np.array(rows, dtype=dtype)
+        data.extend(b"\0" * (-len(data) % 4))
         doc["bufferViews"].append({"buffer": 0, "byteOffset": len(data), "byteLength": a.nbytes})
         data.extend(a.tobytes())
-        doc["accessors"].append({"bufferView": len(doc["bufferViews"]) - 1, "componentType": 5126,
+        doc["accessors"].append({"bufferView": len(doc["bufferViews"]) - 1,
+                                 "componentType": {"<f4": 5126, "<u2": 5123, "<u4": 5125}[dtype],
                                  "count": len(rows), "type": kind, **more})
         return len(doc["accessors"]) - 1
+
+    verts = np.concatenate([v + places[joint] for joint, _, v, _, _ in surfaces]).astype("<f4")
+    firsts = np.cumsum([0] + [len(s[2]) for s in surfaces])
+    doc["meshes"] = [{"name": "footballer", "primitives": [{"material": 0,
+        "attributes": {
+            "POSITION": accessor(verts, "VEC3", min=verts.min(axis=0).tolist(), max=verts.max(axis=0).tolist()),
+            "NORMAL": accessor(np.concatenate([s[3] for s in surfaces]), "VEC3"),
+            "TEXCOORD_0": accessor(np.concatenate([[(slot, x) for x in v[:, 0]] for _, slot, v, _, _ in surfaces]), "VEC2"),
+            "JOINTS_0": accessor(np.concatenate([[(nodes[joint], 0, 0, 0)] * len(v) for joint, _, v, _, _ in surfaces]), "VEC4", "<u2"),
+            "WEIGHTS_0": accessor([(1.0, 0.0, 0.0, 0.0)] * len(verts), "VEC4")},
+        "indices": accessor(np.concatenate([s[4] + first for s, first in zip(surfaces, firsts)]), "SCALAR", "<u4")}]}]
+    binds = [[1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, *(-places[n["name"]]), 1] for n in joints]  # column by column
+    doc["skins"] = [{"name": "body", "joints": list(range(len(joints))), "inverseBindMatrices": accessor(binds, "MAT4")}]
+    doc["nodes"].append({"name": "footballer", "mesh": 0, "skin": 0})
+    doc["scenes"] = [{"nodes": [nodes[n["name"]] for n in joints if not n["parent"]] + [len(joints)]}]
 
     doc["animations"] = []
     for name, poses_ in moves.items():
@@ -541,7 +602,7 @@ def main():
     moves = {name: poses(j, name) for name in wanted}
     rest(j)
     bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_animations=False, export_apply=True)
-    animate(out, moves)
+    write(out, moves)
 
 
 if __name__ == "__main__":  # tools can import the poses

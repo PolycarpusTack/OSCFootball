@@ -33,15 +33,17 @@ func _initialize() -> void:
 	print("jog for 0.1 s at 20 px/s: %s" % held)
 	ok = ok and held == "jog"
 
-	# S-2-AC1: a run turning into a jog keeps the cycle's place; standing after a kick starts it
+	# S-2-AC1: a run turning into a jog keeps the cycle's place; standing after a kick starts it,
+	# each player at his own point in the breathing (Footballer.BREATH)
 	p._play("run")
 	p._anim_time = 0.5
 	p._play("jog")
 	var kept: float = p._anim_time
 	p._play_action("kick")
+	p._anim_time = 0.3
 	p._play("xstandd")
-	print("run -> jog keeps %.2f s; after a kick %.2f s" % [kept, p._anim_time])
-	ok = ok and kept == 0.5 and p._anim_time == 0.0
+	print("run -> jog keeps %.2f s; after a kick, number %d stands from %.2f s" % [kept, p.number, p._anim_time])
+	ok = ok and kept == 0.5 and is_equal_approx(p._anim_time, p.number * p.BREATH)
 
 	# S-2-AC1: the pace follows the speed: twice the run's typical speed, faster; a crawl, slower
 	p._play("run")
@@ -62,5 +64,29 @@ func _initialize() -> void:
 	print("facing at 25 deg: %d free, %d held at up; 35 deg held: %d; -25 held: %d" % facings)
 	ok = ok and facings == [1, 0, 1, 0]
 
+	# ... nor when the heading swings over that line and straight back: the direction he's just
+	# left waits FACING_MIN; another one, or a turn of more than one direction, doesn't
+	p._action_left = 0.0  # done with that kick
+	var turns := []
+	for headings in [[0.0, 45.0, 0.0], [0.0, 45.0, 90.0], [0.0, 135.0, 0.0]]:
+		p.facing = 0
+		p._turned_for = 1.0
+		var seen := []
+		for deg in headings:
+			p.wish = at.call(deg)
+			p.velocity = at.call(deg) * 60.0
+			p._physics_process(0.05)
+			seen.append(p.facing)
+		turns.append(seen)
+	for i in 8:  # the first again, held long enough
+		p.velocity = at.call(45.0) * 60.0
+		p.wish = at.call(45.0)
+		p._physics_process(0.05)
+	p.velocity = at.call(0.0) * 60.0
+	p.wish = at.call(0.0)
+	p._physics_process(0.05)
+	print("over a line and back: %s, on: %s, about and back: %s; back after 0.4 s: %d" % (turns + [p.facing]))
+	ok = ok and turns == [[0, 1, 1], [0, 1, 2], [0, 3, 0]] and p.facing == 0
+
 	print("GAIT TEST %s" % ("PASSED" if ok else "FAILED"))
-	quit()
+	quit(0 if ok else 1)

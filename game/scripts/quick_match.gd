@@ -108,7 +108,9 @@ func _change(id: String, step: int) -> void:
 	match id:
 		"home": Match.home_club = _next(Match.home_club, step, Match.away_club)
 		"away": Match.away_club = _next(Match.away_club, step, Match.home_club)
-		"mode": Match.chaos = not Match.chaos
+		"mode":
+			Match.chaos = not Match.chaos
+			GameSettings.save()
 		"view": Match.view = posmod(Match.view + step, Match.VIEW_NAMES.size()) as Match.View
 		"players": Match.players = 3 - Match.players
 	_refresh()

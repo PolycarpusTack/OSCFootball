@@ -1,9 +1,10 @@
 extends SceneTree
 ## The 3D edition (slice 2, S-3 and S-4, ADR-005): PLAYERS cycles Pixel, Rendered and 3D; in 3D
 ## each player, the referee and the ball have a 3D body posed from what the sprite would show,
-## in ## in their kit, the sprite hidden; every animation the game plays has a pose; they turn
-## smoothly; a foot on the ground stays put, no joint jumps; replays pose them too.
-## godot --headless --path game -s res://tests/solid_test.gd
+## in their kit, the sprite hidden, drawn in one go; every animation the game plays has a pose and
+## says where every joint goes; they turn smoothly; a foot on the ground stays put, no joint jumps;
+## the referee holds up his card; replays pose them too.
+## godot --headless --path game --fixed-fps 60 -s res://tests/solid_test.gd
 
 
 func _initialize() -> void:
@@ -40,26 +41,56 @@ func _initialize() -> void:
 	print("bodies placed: %d of %d; the ball's %s" % [placed, actors.size(), ball_ok])
 	ok = ok and placed == actors.size() and ball_ok
 
-	# S-3-AC2: in the kit's colours, the shirt striped in its two
+	# S-3-AC2: in the kit's colours by slot; and drawn in one go: one mesh, one surface
 	var p0 = m.home.players[1]
-	var colours := {}
-	for mesh in p0.puppet.find_children("*", "MeshInstance3D", true, false):
-		for i in mesh.mesh.get_surface_count():
-			var mat: ShaderMaterial = mesh.get_surface_override_material(i)
-			colours[mesh.mesh.surface_get_material(i).resource_name] = [mat.get_shader_parameter("colour"), mat.get_shader_parameter("stripe")]
+	var meshes: Array = p0.puppet.find_children("*", "MeshInstance3D", true, false)
+	var colours: PackedColorArray = meshes[0].material_override.get_shader_parameter("colours")
 	var kit: ShaderMaterial = m.home.outfield_material
-	var shirt: Vector3 = kit.get_shader_parameter("shirt")
-	var shorts: Vector3 = kit.get_shader_parameter("shorts")
-	print("slots: %s" % [colours.keys()])
-	ok = ok and colours.size() == 7 and colours.striped[0] == Color(shirt.x, shirt.y, shirt.z) \
-		and colours.striped[1] > 0.0 and colours.shorts[0] == Color(shorts.x, shorts.y, shorts.z)
+	var in_kit := true
+	for i in range(1, 6):
+		var c: Vector3 = kit.get_shader_parameter(puppet_script.SLOTS[i][0])
+		in_kit = in_kit and colours[i].is_equal_approx(Color(c.x, c.y, c.z))
+	print("%d mesh of %d surface, in the kit's colours %s" % [meshes.size(), meshes[0].mesh.get_surface_count(), in_kit])
+	ok = ok and meshes.size() == 1 and meshes[0].mesh.get_surface_count() == 1 and in_kit and colours.size() == 8
+
+	# every animation says where every joint goes, from its first key on: one left out (the import can
+	# drop a joint that stays still) would keep the pose of the animation before
+	var skeleton: Skeleton3D = p0.puppet.find_child("Skeleton3D", true, false)
+	var bare := []
+	for n in p0.puppet.animations():
+		var a: Animation = p0.puppet._player.get_animation(n)
+		for joint in puppet_script.JOINTS:
+			var t := _track(a, joint)
+			if t == -1 or a.track_get_key_count(t) == 0 or a.track_get_key_time(t, 0) > 0.0 or a.loop_mode != Animation.LOOP_NONE:
+				bare.append("%s:%s" % [n, joint])
+	print("%d bones; not animated: %s" % [skeleton.get_bone_count(), bare])
+	ok = ok and bare.is_empty()
 
 	# S-4-AC4: every animation the game knows, and the referee's, has a pose the model has
 	var library: Array = p0.puppet.animations()
 	var names: Array = root.get_node("Anims").names() + m.referee.anim_names.values()
+	names.append_array(puppet_script.NEAREST.keys())  # FIFA 96's too when its files aren't here
 	var missing := names.filter(func(n): return puppet_script.pose_for(n, library) not in library)
 	print("%d poses for %d animations; without one: %s" % [library.size(), names.size(), missing])
 	ok = ok and missing.is_empty() and library.size() == 57
+
+	# the referee books a man: he holds the card up, in its colour, and puts it away after
+	var ref = m.referee
+	ref._action_left = 0.0
+	m.book(m.away.players[4], false)
+	ref.pose_puppet()
+	var card: MeshInstance3D = ref.puppet._card
+	var raised: bool = card.visible and card.material_override.albedo_color == match_script.YELLOW_CARD
+	var played: String = ref.puppet._player.assigned_animation
+	ref._action_left = 0.0
+	var put_away := false
+	for i in 300:  # he holds it up a while (Puppet.HOLD)
+		await process_frame
+		if not card.visible:
+			put_away = true
+			break
+	print("a booking: %s, the card up and yellow %s, away after %s" % [played, raised, put_away])
+	ok = ok and played == "ref_card" and raised and put_away
 
 	# S-4-AC3: a turn about is smooth, at Puppet.TURN
 	var q = p0.puppet
@@ -98,14 +129,13 @@ func _initialize() -> void:
 	kick[2] = 0.0
 	kick[3] = false
 	var anim: Animation = q._player.get_animation("kick")
-	var hip: Node3D = q.find_child("hipR", true, false)
-	var track := anim.find_track(q._player.get_node(q._player.root_node).get_path_to(hip), Animation.TYPE_ROTATION_3D)
+	var track := _track(anim, "hipR")
 	q.show_look(kick, 1.0)
-	var off_at_once := hip.quaternion.angle_to(anim.rotation_track_interpolate(track, q._at))
+	var off_at_once: float = q.turned("hipR").angle_to(anim.rotation_track_interpolate(track, q._at))
 	for i in 6:
 		kick[2] += 0.05
 		q.show_look(kick, 1.0)
-	var off_later := hip.quaternion.angle_to(anim.rotation_track_interpolate(track, q._at))
+	var off_later: float = q.turned("hipR").angle_to(anim.rotation_track_interpolate(track, q._at))
 	print("kick's hip: %.2f rad off it at once, %.3f after 0.3 s" % [off_at_once, off_later])
 	ok = ok and off_at_once > 0.05 and off_later < 0.01
 
@@ -117,13 +147,13 @@ func _initialize() -> void:
 	for gait in [["run", 9.0], ["jog", 4.5], ["walk", 1.5]]:
 		var slid := []
 		var was := Vector3.INF
-		var foot: Node3D = own.find_child("ankleL", true, false)
 		for i in 240:
 			await process_frame
 			own.show_look([Vector2(i * gait[1] / 60.0 * px, 0), gait[0], i / 60.0, true, 2, 0.0, 0.0, true], 1.0)
-			if i > 90 and foot.global_position.y < 0.1 and was.y < 0.1:
-				slid.append(Vector2(foot.global_position.x - was.x, foot.global_position.z - was.z).length() * 60.0)
-			was = foot.global_position
+			var foot: Vector3 = own.place("ankleL")
+			if i > 90 and foot.y < 0.1 and was.y < 0.1:
+				slid.append(Vector2(foot.x - was.x, foot.z - was.z).length() * 60.0)
+			was = foot
 		slid.sort()
 		var usual: float = slid[slid.size() / 2] if slid else INF
 		print("%s at %.1f m/s: a flat foot slides %.2f m/s" % [gait[0], gait[1], usual])
@@ -140,7 +170,7 @@ func _initialize() -> void:
 			over[2] = i / 60.0
 			over[3] = i > 98  # the frame he's free again, before he's running
 			own.show_look(over, 1.0)
-			seen.append(own._pelvis.quaternion * own._joints[8].quaternion)
+			seen.append(own.turned("pelvis") * own.turned("hipR"))
 		held = held and seen[99].angle_to(seen[90]) < 0.01
 	print("actions held to the end: %s" % held)
 	ok = ok and held
@@ -158,12 +188,12 @@ func _initialize() -> void:
 			down[2] = i / 60.0
 			down[3] = i / 60.0 >= long
 			own.show_look(down, 1.0)
-			low = minf(low, own._head.global_position.y)
-			var js: Array = own._joints.map(func(x): return x.quaternion)
+			low = minf(low, own.place("head").y)
+			var js: Array = puppet_script.JOINTS.map(own.turned)
 			for k in js.size():
 				jumpy = maxf(jumpy, js[k].angle_to(prior[k]) if prior else 0.0)
 			prior = js
-		var up: float = own._head.global_position.y
+		var up: float = own.place("head").y
 		print("%s: head down to %.2f m, then up to %.2f; the most a joint turns in a picture %.2f" % [n, low, up, jumpy])
 		ok = ok and low < 0.7 and up > 1.7 and jumpy < 0.8
 
@@ -188,7 +218,7 @@ func _initialize() -> void:
 	for i in 600:
 		await process_frame
 		for p in actors:
-			var now: Array = p.puppet._joints.map(func(x): return x.quaternion)
+			var now: Array = puppet_script.JOINTS.map(p.puppet.turned)
 			if stood.has(p) and p.puppet.visible:
 				pictures += 1
 				if range(now.size()).any(func(k): return now[k].angle_to(stood[p][k]) > 0.8):
@@ -222,7 +252,7 @@ func _initialize() -> void:
 	var places: Array[Vector3] = [place.call(), place.call(), place.call()]
 	for i in 20:
 		await process_frame
-		at_foot = minf(at_foot, m.ball.puppet.position.distance_to(k.puppet.find_child("ankleR", true, false).global_position))
+		at_foot = minf(at_foot, m.ball.puppet.position.distance_to(k.puppet.place("ankleR")))
 		var flown := maxf(places[2].distance_to(places[1]), places[1].distance_to(places[0]))
 		jump = maxf(jump, m.ball.puppet.position.distance_to(shown) - flown)
 		shown = m.ball.puppet.position
@@ -266,4 +296,12 @@ func _initialize() -> void:
 	ok = ok and hidden
 
 	print("SOLID TEST %s" % ("PASSED" if ok else "FAILED"))
-	quit()
+	quit(0 if ok else 1)
+
+
+## The track that turns `joint` in `a`, or -1.
+func _track(a: Animation, joint: String) -> int:
+	for t in a.get_track_count():
+		if str(a.track_get_path(t)).ends_with(":" + joint) and a.track_get_type(t) == Animation.TYPE_ROTATION_3D:
+			return t
+	return -1

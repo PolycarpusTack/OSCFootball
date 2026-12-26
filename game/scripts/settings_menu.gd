@@ -1,8 +1,10 @@
 class_name SettingsMenu
 extends Control
 ## What you set once and not per match, over the title screen and the pause menu, a page each: the
-## picture and sound (GameSettings), the keys (ControlsMenu) and the players' names (NamesMenu: only
+## picture and sound (GameSettings: the match shows new player art at once), the keys (ControlsMenu) and the players' names (NamesMenu: only
 ## when they're made up, and not halfway a match). Tab (LB/RB) or a click turns the page, Esc / B closes.
+
+signal art_changed
 
 const SAMPLE_SECONDS := 1.6
 
@@ -54,17 +56,21 @@ func refresh() -> void:
 	var rows := [
 		MenuList.choice("art", "Player art", Match.PLAYER_ART[Match.player_art()]),
 		MenuList.choice("replays", "Replay after a goal", "On" if Match.replays_on else "Off"),
+		MenuList.choice("screen", "Screen", "Full screen" if GameSettings.full_screen else "Window"),
 	]
 	for b: String in GameSettings.BUSES:
 		rows.append(MenuList.level(b, "%s volume" % b, GameSettings.volumes[b]))
-	rows[2].gap = 24.0  # the sound under the picture
+	rows[3].gap = 24.0  # the sound under the picture
 	_list.fill(Vector2(MenuFrame.LEFT, 112), 760.0, rows)
 
 
 func _change(id: String, step: int) -> void:
 	match id:
-		"art": Match.change_player_art(step)
+		"art":
+			Match.change_player_art(step)
+			art_changed.emit()
 		"replays": Match.replays_on = not Match.replays_on
+		"screen": GameSettings.toggle_full_screen()
 		_:
 			GameSettings.set_volume(id, GameSettings.volumes[id] + step * GameSettings.STEP)
 			_play_sample(id)

@@ -3,6 +3,8 @@ extends RefCounted
 ## A side in the match: name, kits, formation and its players.
 
 const KIT_SHADER := preload("res://scripts/kit.gdshader")
+const NEAR_BLACK := 0.25  # a colour this short (as r, g, b from 0 to 1) is near-black: 1a1a1e is 0.18
+const BLACK_LIFT := 0.35  # how much of the shirt's own colour goes into its black stripes in Pixel
 const PALETTE := "res://assets/sprites/players/palette.png"  # FIFA 96's: not in the repository
 const RENDERED_PALETTE := preload("res://assets/sprites/oscf_rendered/palette.png")  # tools/blender
 const LEAGUE := "res://data/league.json"
@@ -163,6 +165,21 @@ static func own_art_material(kit: ShaderMaterial, keeper: bool) -> ShaderMateria
 	var m := kit.duplicate() as ShaderMaterial
 	m.set_shader_parameter("own_art", true)
 	m.set_shader_parameter("white_is_kit", not keeper)
+	return m
+
+
+## `kit` for FIFA 96's frames, which draw the sleeves and sides in the shirt's second colour. A
+## near-black one there (Club Brugge, Cercle, Charleroi) makes the whole man look black, like the
+## referee: the club's own colour goes there instead, and the black, lifted, on the chest. Any other
+## kit as it is.
+static func pixel_material(kit: ShaderMaterial) -> ShaderMaterial:
+	var main: Vector3 = kit.get_shader_parameter("shirt")
+	var second: Vector3 = kit.get_shader_parameter("shirt2")
+	if second.length() > NEAR_BLACK or main.length() <= NEAR_BLACK:
+		return kit
+	var m := kit.duplicate() as ShaderMaterial
+	m.set_shader_parameter("shirt", second.lerp(main, BLACK_LIFT))
+	m.set_shader_parameter("shirt2", main)
 	return m
 
 

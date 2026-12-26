@@ -32,6 +32,7 @@ SLOTS = {
     1: ((242, 242, 242), KIT_SHADES), 2: ((242, 242, 242), KIT_SHADES), 3: ((26, 56, 204), KIT_SHADES),
     4: ((242, 242, 242), KIT_SHADES), 5: ((26, 26, 26), KIT_SHADES),
     6: ((235, 173, 128), BODY_SHADES), 7: ((77, 51, 26), BODY_SHADES),
+    8: ((255, 212, 0), [1.0] * 4),  # the referee's card: flat, in the colour he shows (kit.gdshader)
 }
 
 
