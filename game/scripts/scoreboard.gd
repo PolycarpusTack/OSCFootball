@@ -14,6 +14,7 @@ const GOLD := Color("ffd933")
 
 var match_game: Match
 var tactics := Label.new()
+var then: Array = []  # in a replay: both scores and the minute as they were (Match.hud); else now's
 var _crests: Array[Texture2D] = []
 
 
@@ -53,8 +54,8 @@ func _draw() -> void:
 			_text(sides[i].short, Rect2(x + (32.0 if i == 0 else 4.0), 0, 50, H), 20)
 		else:
 			_text(sides[i].short, Rect2(x + 7.0 * (1 - i), 0, TEAM - 7.0, H), 22)
-	_text("%d – %d" % [m.home.score, m.away.score], Rect2(TEAM, 0, GOALS, H), 28)
-	var minutes := m.minute()
+	_text("%d – %d" % ([then[0], then[1]] if then else [m.home.score, m.away.score]), Rect2(TEAM, 0, GOALS, H), 28)
+	var minutes: float = then[2] if then else m.minute()
 	draw_rect(Rect2(whole + 4.0, 0, CLOCK, H), BACK)
 	_text("%02d:%02d" % [int(minutes), int(fmod(minutes, 1.0) * 60.0)], Rect2(whole + 4.0, 0, CLOCK, H), 22, Color("d8dce6"))
 	if Match.chaos:

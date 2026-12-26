@@ -87,7 +87,9 @@ func _menus() -> void:
 	var list = current_scene._list
 	check(M.managed and list.value_of("view") == "On the pitch" and list.value_of("players") == "", "title: Manager match, on the pitch")
 	current_scene._change("view", 1)
-	check(M.text_view and current_scene._list.value_of("view") == "In words", "or in words")
+	check(M.view == M.View.TEXT and current_scene._list.value_of("view") == "In words", "or in words")
+	current_scene._change("view", 1)
+	check(M.view == M.View.HIGHLIGHTS and current_scene._list.value_of("view") == "Highlights only", "or the highlights")
 	current_scene._change("view", 1)
 	current_scene._choose("go")
 	await process_frame
@@ -322,7 +324,7 @@ func _take_over() -> void:
 
 
 func _text() -> void:
-	M.text_view = true
+	M.view = M.View.TEXT
 	start()
 	await process_frame
 	await process_frame
@@ -332,6 +334,8 @@ func _text() -> void:
 	print(m.commentary.log.slice(0, 6))
 	check(m.commentary.log.size() >= 6, "the commentary keeps coming")
 	await press(KEY_V)
+	check(m.skimming(), "V: the highlights (manager_highlights_test)")
+	await press(KEY_V)
 	await physics_frame
 	await process_frame
-	check(not M.text_view and not m._match_text.visible and m._banner.visible, "V: the pitch again")
+	check(M.view == M.View.PITCH and m.speed == 1 and not m._match_text.visible and m._banner.visible, "V: the pitch again")

@@ -44,6 +44,9 @@ const WORN_OUT := 0.25  # condition below which a human is told a man may need s
 const TICKS := 60  # physics steps a second; more in a manager match at speed, so each stays as long
 const BAR_SHIFT_M := 7.0  # how far the camera looks nearer, with the manager's bar over the bottom of the screen
 const SPEEDS := [1, 2, 4]
+const SKIM_SPEED := 8  # between two highlights
+enum View { PITCH, TEXT, HIGHLIGHTS }  # how a manager match is shown: all of it, told (MatchText), or told fast and the chances shown (Replay)
+const VIEW_NAMES := ["On the pitch", "In words", "Highlights only"]
 const GIANT_STRENGTH := 2.0  # a man grown by his manager wins the ball, and keeps it, this much better
 const OFF_PITCH := Vector2(-500.0, -500.0)  # where a sent-off player waits out the match
 const TACTIC_COOLDOWN := 5.0  # seconds before a side can switch Tactic Slot again
@@ -116,7 +119,7 @@ const RED_CARD := Color("e3102b")
 ## same players, ball and AI. Chosen on the quick match screen; kept between matches.
 static var chaos := true
 static var managed := false  # player 1 is the manager: the AI plays his side too (Dugout, ManagerBar); from the title
-static var text_view := false  # a manager match told instead of shown (MatchText)
+static var view := View.PITCH  # of a manager match
 static var players := 1  # people playing: 1 (vs the AI) or 2 (home vs away); quick match screen
 static var home_club := "Club Brugge"  # player 1's club (data/league.json); quick match screen
 static var away_club := "Anderlecht"  # the AI's or player 2's club
@@ -328,6 +331,8 @@ func _ready() -> void:
 	line_moves = LineMoves.new(self)
 	kickoff(away)
 	stadium.follow(ball.position, 0.0)
+	if not dugouts.is_empty():
+		set_view(view)
 
 
 ## A gamepad was plugged in or out: hand the pads out again.
@@ -650,7 +655,7 @@ func _physics_process(delta: float) -> void:
 				for p in t.players:
 					if not p.busy():
 						p.wish = Vector2.ZERO
-			if _state_left <= 0.0 and not _replayed and replays_on and (not autoplay or not dugouts.is_empty() and not text_view):
+			if _state_left <= 0.0 and not _replayed and replays_on and (not autoplay or not dugouts.is_empty() and view == View.PITCH):
 				_replayed = true
 				replay.play_clip(replay.highlights[-1] if not replay.highlights.is_empty() else replay.frames.slice(-180), 0.5, true)
 				return
@@ -725,6 +730,8 @@ func _physics_process(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	if skimming():  # nothing of the pitch shows
+		return
 	stadium.nearer = BAR_SHIFT_M if manager_bar and manager_bar.open() else 0.0
 	stadium.follow(camera_focus(), delta)
 	for t in [home, away]:
@@ -799,7 +806,57 @@ func camera_focus() -> Vector2:
 
 ## A manager match shown as text now?
 func in_text() -> bool:
-	return text_view and not dugouts.is_empty()
+	return view != View.PITCH and not dugouts.is_empty() and not (replay and replay.playing)
+
+
+## Only the highlights to be shown?
+func highlights_only() -> bool:
+	return view == View.HIGHLIGHTS and autoplay and not dugouts.is_empty()
+
+
+## ... and now on the way to the next, fast and unseen.
+func skimming() -> bool:
+	return highlights_only() and state != State.FULL_TIME
+
+
+func set_view(v: View) -> void:
+	view = v
+	if skimming():
+		set_speed(SKIM_SPEED)
+	elif speed == SKIM_SPEED:
+		set_speed(1)
+	stadium.visible = not skimming()
+
+
+## A replay starts (`on`) or ends: the pitch in view, without the manager's text and bar; with `heard`
+## its sounds too, though the match stands still.
+func show_replay(on: bool, heard: bool) -> void:
+	if not dugouts.is_empty():
+		_match_text.visible = in_text()
+		manager_bar.visible = not on
+	stadium.visible = on or not skimming()
+	_mood_meter.visible = not on  # these are over the men where they are now
+	_aim_arrows.visible = not on
+	if on:
+		stadium.nearer = 0.0
+		_make_puppets()  # somebody may have come on unseen
+	for p in _sfx_players + [_crowd]:
+		p.process_mode = Node.PROCESS_MODE_ALWAYS if on and heard else Node.PROCESS_MODE_INHERIT
+
+
+## What's written over the pitch, for a replay to show again: both scores, the minute, the banner and
+## the commentary.
+func hud() -> Array:
+	return [home.score, away.score, minute(), _banner.text, commentary.line]
+
+
+## ... written as it was `then`; `live`: that's now, and it goes on from here.
+func show_hud(then: Array, live: bool) -> void:
+	_scoreboard.then = [] if live else then
+	_banner.text = then[3]
+	_ticker.text = then[4]
+	_ticker.visible = then[4] != "" and not in_text()
+	_banner.visible = not in_text()
 
 
 ## The bar of `t` is its manager's to spend: his players leave it alone.
@@ -826,7 +883,7 @@ func take_over(on: bool) -> void:
 		return
 	autoplay = not on
 	if on:
-		text_view = false
+		set_view(View.PITCH)
 		set_speed(1)
 	else:
 		var h := humans[0]
@@ -2116,6 +2173,7 @@ func _full_time(heading: String) -> void:
 	state = State.FULL_TIME
 	if speed != 1:
 		set_speed(1)
+	stadium.visible = true
 	var winner := match_winner()
 	var line := "%s %d - %d %s" % [home.short, home.score, away.score, away.short]
 	if not shootout.is_empty():
@@ -2180,8 +2238,7 @@ func _shootout(delta: float) -> void:
 	shootout[_shootout_team].append(scored)
 	if scored:
 		play_sfx("roar")
-		stadium.hit_net(ball.position, ball.z, ball.velocity)
-		stadium.cheer(0 if _shootout_team == home else 1)
+		_net_and_cheer(_shootout_team)
 	_state_left = 2.0
 	var h: Array = shootout[home]
 	var a: Array = shootout[away]
@@ -2549,8 +2606,7 @@ func _check_goal() -> void:
 	var x := ball.position.x
 	scorers.score += 1
 	_conceded = opponent(scorers)
-	stadium.hit_net(ball.position, ball.z, ball.velocity)
-	stadium.cheer(0 if scorers == home else 1)
+	_net_and_cheer(scorers)
 	ball.stop_at(Vector2(clampf(x, -14.0, field.size.x + 14.0), ball.position.y))
 	state = State.GOAL
 	_state_left = 3.5
@@ -2570,22 +2626,36 @@ func _check_goal() -> void:
 	tween.tween_property(_crowd, "volume_db", -8.0, 1.0)
 
 
+## The ball in the net, and `scorers`' supporters: now, and again when it's replayed.
+func _net_and_cheer(scorers: Team) -> void:
+	for f in [stadium.hit_net.bind(ball.position, ball.z, ball.velocity), stadium.cheer.bind(0 if scorers == home else 1)]:
+		f.call()
+		replay.note(f)
+
+
 func _portrait(entry: Dictionary) -> Texture2D:
 	var path := PORTRAITS + ("%d.png" % entry.id if entry.get("portrait", false) else "unknown.png")
 	return load(path) if ResourceLoader.exists(path) else null
 
 
 func play_sfx(key: String, volume_db := 0.0) -> void:
+	if replay:
+		replay.note(_sound_out.bind(key, volume_db))
+	if not skimming():
+		_sound_out(key, volume_db)
+	if key.ends_with("whistle") and referee and not referee.busy():  # he's the one blowing it
+		referee.perform("ref_whistle")
+		if effects:
+			effects.play("whistle_ring", referee.position, Pitch.m(1.7), 0.6)
+
+
+func _sound_out(key: String, volume_db: float) -> void:
 	var p := _sfx_players[_sfx_next]
 	_sfx_next = (_sfx_next + 1) % _sfx_players.size()
 	p.stream = _sound("res://assets/audio/sfx/%s.wav" % SFX[key], key)
 	p.volume_db = volume_db
 	p.bus = GameSettings.bus("Crowd" if key in CROWD_VOICES else "Effects")
 	p.play()
-	if key.ends_with("whistle") and referee and not referee.busy():  # he's the one blowing it
-		referee.perform("ref_whistle")
-		if effects:
-			effects.play("whistle_ring", referee.position, Pitch.m(1.7), 0.6)
 
 
 ## FIFA 96's sound at `original` when it's there, else our own `key`.
@@ -2729,7 +2799,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		for h in replay.highlights:
 			all.append_array(h)
 		_full_time_panel.visible = false  # the pitch, under it, is where they play
-		replay.play_clip(all, 1.0, true, func(): _full_time_panel.visible = true)
+		replay.play_clip(all, 1.0, true, func(): _full_time_panel.visible = true, true)
 	if event.is_action_pressed("anim_viewer"):
 		get_tree().change_scene_to_file("res://scenes/anim_viewer.tscn")
 

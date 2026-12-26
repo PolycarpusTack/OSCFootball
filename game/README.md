@@ -67,7 +67,7 @@ as does every fifth yellow.
 - Every goal and save is kept as a highlight. H on the full-time screen plays them in order.
 
 **Manager match** (from the title): one match in which the AI plays your side too, and you run things
-from the touchline. The set-up is Quick match's screen, with "Shown" (on the pitch, or in words) in
+from the touchline. The set-up is Quick match's screen, with "Shown" (on the pitch, in words, or highlights only) in
 place of the players. It isn't part of a cup or season. Nothing changes in the other matches.
 - **The bar** along the bottom has a tab for each kind of thing (↑/↓), ←/→ picks, Space does it, and so
   does its number or a click. Under it stands what the picked one does.
@@ -79,7 +79,11 @@ place of the players. It isn't part of a cup or season. Nothing changes in the o
   and hard tackling for 15 minutes), or in Chaos Do it for the fans (a segment of energy).
 - **- and +**: 1, 2 or 4 times as fast. More physics steps, each as long as ever, so it's the same match.
 - **V**: the match in words: the commentary minute by minute, a small pitch with everybody on it, and
-  the numbers. V again: the pitch.
+  the numbers. V again: highlights only; once more: the pitch.
+- **Highlights only**: the match runs unseen at 8 times the speed, in words, and stops to show every goal,
+  save, shot on the frame and penalty on the pitch, from the build-up on, with the sounds, clock and score of
+  that moment. Any key goes on with the match. With halves of 3 minutes it takes about a minute and a half.
+  The half-time talk and everything on the bar are there as ever; the match is the one it would have been.
 - **T**: play yourself from here, as in any match; T again: back to the touchline.
 - **Gamepad**: d-pad and A; LB/RB the speed, Y the text, Back to take over.
 
@@ -221,6 +225,7 @@ godot --headless --path game -s res://tests/injury_test.gd                      
 godot --headless --path game -s res://tests/replay_test.gd                       # replays: 10 s buffer, instant replay after a goal, pause-menu replay, highlights
 godot --headless --path game --fixed-fps 60 -s res://tests/jobs_test.gd              # player jobs and man-marking: spots, open play, line-up, in the match
 godot --headless --path game --fixed-fps 60 -s res://tests/manager_match_test.gd     # manager match: shouts, calls, dirty tricks, rows, speed, taking over, text view
+godot --headless --path game --fixed-fps 60 -s res://tests/manager_highlights_test.gd # manager match, highlights only: what is shown, once, as it was; the same match
 godot --headless --path game --fixed-fps 60 -s res://tests/manager_full_time_test.gd # manager match to full time, Chaos and Classic, half-time talk
 godot --headless --path game -s res://tests/tactics_test.gd                      # Tactic Slots: defaults, editing, saving, switching in play, cooldown, HUD
 godot --headless --path game -s res://tests/save_test.gd                         # cup saves: same cup back, a failed write keeps the old one, bad files refused, CONTINUE

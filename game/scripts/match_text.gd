@@ -1,6 +1,6 @@
 class_name MatchText
 extends Control
-## A manager match in words (Match.text_view): what the commentary said, minute by minute, the
+## A manager match in words (Match.view), and between its highlights when only those are shown: what the commentary said, minute by minute, the
 ## newest on top; beside it a small pitch with everybody on it, who has the ball, and the numbers so far.
 
 const FEED := Rect2(24, 132, 640, 446)

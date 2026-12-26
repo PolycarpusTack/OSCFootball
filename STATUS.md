@@ -11,7 +11,7 @@
     Instructions, league season, injuries, replays, Tactic Slots;
   - polish slice 1, menus, fonts, commentary (`docs/gpm/backlog-polish.md`);
   - polish slice 2, the match engine for Pixel and 3D (`docs/gpm/backlog-polish.md`, ADR-005).
-- **Tests:** 56 tests in `game/tests/*_test.gd`. On `main` with the real files the last full run
+- **Tests:** 57 tests in `game/tests/*_test.gd`. On `main` with the real files the last full run
   passed 44 of 45; the failure, `chaos_actions_test`, is a random check that passed 3 times alone
   (TD-S3). On this branch, without FIFA 96's files, the last full run passed 55 of 55: 53 in
   one go, `frame_rate_test` alone afterwards, and `pause_test` after a fix to the test itself (it took a
@@ -22,6 +22,7 @@
   With the player jobs 55 of 56 passed in one go (`pause_test` and `move_list_test` after their keys followed
   the new row in the pause menu). The other, `air_test`, fails about 1 time in 25: its winger may pass
   instead of cross. Not new: with the same random seed it fails the same way before the manager match. Not mended yet.
+  With highlights only all 57 passed (56 in one go, `frame_rate_test` alone).
   `frame_rate_test` can't run under `--fixed-fps`, and wants the machine to itself.
   Run at most 2 Godot instances at a time (more has OOM-killed desktop apps).
 - **Builds**, both from `b53de87`:
@@ -45,7 +46,8 @@
 | A goal kick goes past the man in its way | The keeper drove it low, straight at a striker waiting outside the box, who shot it back. Now he turns it up to 40° to get it past an opponent within 20 m (`_past_the_nearest`); aimed with the stick, it goes where you aim. Guard: `smoke_test` |
 | Our own sound without FIFA 96's files | Kick, pass, bounce, whistles, roar, "ooh" and a 24 s crowd loop, made by `tools/make_sounds.py` into `game/brand/sounds/`: the ball and whistle worked out, the crowd mixed from three CC0 recordings (`tools/sounds/README.md`), after the worked-out one sounded like the sea. FIFA 96's still play when they're there. Guard: `sound_test`. The second crowd is not judged by ear yet: listen and say what to change |
 | Names from Wikidata, on request | Settings, Player names (`NamesMenu`, `WikidataNames`): made-up names stay the default, the import is kept in `user://names.json`. Tried for real on 2026-12-25: 224 of 414 names in a second. Guard: `names_test` (no network) |
-| Manager match, one match | From the title (`Match.managed`, `Dugout`, `ManagerBar`, `MatchText`): the AI plays your side, you shout, call specials, play dirty tricks, argue, talk at half-time, change speed, read it as text or take over. See `game/README.md`. Other matches are step for step what they were (two seeded matches compared). Not built: the career, the highlights-only and result-only ways to watch, scouting report. The prices, odds and times are first guesses: play it and say what's too strong. Guards: `manager_match_test`, `manager_full_time_test` |
+| Manager match, one match | From the title (`Match.managed`, `Dugout`, `ManagerBar`, `MatchText`): the AI plays your side, you shout, call specials, play dirty tricks, argue, talk at half-time, change speed, read it as text or take over. See `game/README.md`. Other matches are step for step what they were (two seeded matches compared). Not built: the career, the result-only way to watch, scouting report. The prices, odds and times are first guesses: play it and say what's too strong. Guards: `manager_match_test`, `manager_full_time_test` |
+| Highlights only (MA-3) | A manager match unseen at 8 times the speed, in words, with each goal, save, shot on the frame and penalty shown from its build-up (`Match.View`, `Replay`): 3 to 8 of them in four matches, about 1.5 minutes a match. Skipped or not, the match stays step for step the same. In every replay the captain's C, the referee's meters and the aim arrows no longer float about, and H at full time shows the clock and score of then, with sound. Nobody has listened to it yet. Guard: `manager_highlights_test` |
 | Player jobs (MC-1) | Per man: get forward, stay back or a free role (`Team.JOBS`), on the line-up (saved) and in any match (`JobsMenu`: pause menu, manager's bar), where he can also mark an opponent. In open play a right back told to get forward stands 7 m further up when his side has the ball, told to stay back 8 m deeper. The CPU's side gives no jobs yet. Without jobs a match is step for step what it was (two seeded matches). How it feels is for you to judge. Guard: `jobs_test` |
 | Grass, nets, stands | The pitch per pixel (`ground.gdshader`), supporters in rows that jump at a goal (`terrace.gdshader`), a net on a frame that bulges, boards with the clubs' names. FIFA 96's grass, net and stand textures aren't used any more, its boards are. Costs about a third more than before on a software renderer (25 against 18 ms a frame); not measured on a graphics card. Guard: `stadium_test` |
 | UX round: match and menus | `Scoreboard`; prompts and specials together at the bottom; the referee's view fades out. Every menu on `MenuFrame`: same place for name and keys, options in rows. |

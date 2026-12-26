@@ -45,7 +45,7 @@ func _refresh() -> void:
 	_list.fill(Vector2(RIGHT, TOP), 1280.0 - RIGHT - MenuFrame.LEFT, cards + [
 		MenuList.go("go", "Kick off"),
 		MenuList.choice("mode", "Mode", "Chaos football" if Match.chaos else "Classic football"),
-		MenuList.choice("view", "Shown", "In words" if Match.text_view else "On the pitch") if Match.managed \
+		MenuList.choice("view", "Shown", Match.VIEW_NAMES[Match.view]) if Match.managed \
 			else MenuList.choice("players", "Players", "1 player" if Match.players == 1 else "2 players"),
 	] + _line_ups() + [MenuList.link("rules", "Rules", RulesMenu.summary())])
 
@@ -109,7 +109,7 @@ func _change(id: String, step: int) -> void:
 		"home": Match.home_club = _next(Match.home_club, step, Match.away_club)
 		"away": Match.away_club = _next(Match.away_club, step, Match.home_club)
 		"mode": Match.chaos = not Match.chaos
-		"view": Match.text_view = not Match.text_view
+		"view": Match.view = posmod(Match.view + step, Match.VIEW_NAMES.size()) as Match.View
 		"players": Match.players = 3 - Match.players
 	_refresh()
 

@@ -3,7 +3,7 @@ extends Control
 ## A manager match's controls (Dugout): along the bottom what the manager can do, a tab at a time,
 ## with what the picked one does under it; top right the speed and both managers' tempers. ←/→
 ## pick, ↑/↓ the tab, Space does it, and so does its number or a click. - and + are the speed, V
-## the text view (MatchText), T takes the players over and gives them back. On a gamepad the d-pad
+## how it's shown (Match.View), T takes the players over and gives them back. On a gamepad the d-pad
 ## and A, LB/RB, Y, and Back.
 
 const TOP := 590.0
@@ -79,7 +79,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif key in [KEY_MINUS, KEY_KP_SUBTRACT] or pad == JOY_BUTTON_LEFT_SHOULDER:
 		_faster(-1)
 	elif match_game.autoplay and (key == KEY_V or pad == JOY_BUTTON_Y):
-		Match.text_view = not Match.text_view
+		match_game.set_view(_next_view())
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -108,8 +108,12 @@ func _turn(step: int) -> void:
 	pick = 0
 
 
+func _next_view() -> Match.View:
+	return ((Match.view + 1) % Match.VIEW_NAMES.size()) as Match.View
+
+
 func _faster(step: int) -> void:
-	if match_game.autoplay:
+	if match_game.autoplay and not match_game.skimming():
 		match_game.set_speed(Match.SPEEDS[clampi(Match.SPEEDS.find(match_game.speed) + step, 0, Match.SPEEDS.size() - 1)])
 
 
@@ -157,7 +161,7 @@ func _draw() -> void:
 		_card(items[i], card, i)
 	var y := TOP + 118.0
 	_text(items[pick].does, Vector2(LEFT, y), 17, Color.WHITE)
-	var keys := UiText.hint([["Space", "do it"], ["- / +", "speed"], ["V", "pitch" if match_game.in_text() else "text"], ["T", "play yourself"]])
+	var keys := UiText.hint([["Space", "do it"], ["- / +", "speed"]].filter(func(k): return k[1] != "speed" or not match_game.skimming()) + [["V", ["pitch", "text", "highlights only"][_next_view()]], ["T", "play yourself"]])
 	_text(keys, Vector2(size.x - LEFT - _width(keys, 15), y), 15, MenuFrame.GREY)
 
 
@@ -186,8 +190,8 @@ func _draw_status() -> void:
 		_text("T: back to the touchline", PANEL.position + Vector2(10, 21), 15, MenuFrame.GREY)
 		return
 	draw_rect(PANEL if Match.chaos else Rect2(PANEL.position, Vector2(PANEL.size.x, 30)), BACK)
-	_text("Speed", PANEL.position + Vector2(10, 21), 16, MenuFrame.GREY)
-	for i in Match.SPEEDS.size():
+	_text("Highlights only" if m.skimming() else "Speed", PANEL.position + Vector2(10, 21), 16, MenuFrame.GREY)
+	for i in Match.SPEEDS.size() if not m.skimming() else 0:
 		_text("%d×" % Match.SPEEDS[i], PANEL.position + Vector2(86 + i * 38, 21), 18 if Match.SPEEDS[i] == m.speed else 15,
 			MenuFrame.GOLD if Match.SPEEDS[i] == m.speed else MenuFrame.GREY)
 	if not Match.chaos:
