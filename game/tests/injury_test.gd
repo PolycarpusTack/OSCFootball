@@ -69,12 +69,15 @@ func _initialize() -> void:
 	m._stoppage_news()
 	print("AI side: %s off %s, subs left %d" % [hurt_ai.display_name, not hurt_ai in m.away.players, m.away.subs_left])
 	ok = ok and not hurt_ai in m.away.players and m.away.subs_left == subs - 1
-	# ... and on the human's side the substitutions screen opens
+	# ... and on the human's side the substitutions screen opens, once for two men hurt at one time
 	victim.injury = 2
+	m.home.players[4].injury = 2
 	m._stoppage_news()
 	var opened: bool = m._pause._subs_open and paused
-	print("human side: substitutions screen open %s" % opened)
-	ok = ok and opened
+	var subs_menu: GDScript = load("res://scripts/subs_menu.gd")
+	var screens: int = m.get_children().filter(func(n): return n.get_script() == subs_menu).size()
+	print("human side, two hurt: substitutions screen open %s, %d of them" % [opened, screens])
+	ok = ok and opened and screens == 1
 	paused = false
 	# E-2-AC2: no subs left: he plays on, limping
 	var stays = m.away.players[3]

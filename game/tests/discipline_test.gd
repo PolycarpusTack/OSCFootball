@@ -207,6 +207,57 @@ func _initialize() -> void:
 	ok = ok and is_equal_approx(filled[0], filled[1] * 0.6) and is_equal_approx(filled[2], filled[1] * 1.5) \
 		and yellows[1] > yellows[0] * 1.6
 
+	# a second foul with advantage while the first one's is on: both are judged at the stoppage
+	var other = m.away.players[4]
+	await _play()
+	_clear()
+	hacker.fouls = 0
+	other.fouls = 0
+	for by in [hacker, other]:
+		_set_up_foul(by, victim, mate, c)
+		m._foul(by, victim, false)
+	var advantages: int = events.count("advantage:BRU")
+	m._award_restart("throw-in", m.home, Vector2(400, 0))
+	print("advantage %d times running: fouls judged at the stoppage %d and %d" % [advantages, hacker.fouls, other.fouls])
+	ok = ok and advantages == 2 and hacker.fouls == 1 and other.fouls == 1
+
+	# a penalty ends an advantage: that foul is judged now, and not brought back once the keeper has the ball
+	await _play()
+	_clear()
+	hacker.fouls = 0
+	_set_up_foul(hacker, victim, mate, c)
+	m._foul(hacker, victim, false)
+	m.award_penalty(m.home)
+	var judged: int = hacker.fouls
+	while m.state == 3:
+		await physics_frame
+	m.ball.stop_at(m.away.keeper().position)
+	m.ball.take(m.away.keeper())
+	await physics_frame
+	await physics_frame
+	print("a penalty during an advantage: judged %d, brought back after it %s" % [judged, events.has("brought back:BRU")])
+	ok = ok and judged == 1 and not events.has("brought back:BRU")
+
+	# the match ends with a card held back: it's shown, a human's man's too (no time left for "Sorry, ref!")
+	var late_man = m.home.players[5]
+	match_script.knockout = false
+	m.autoplay = false
+	for ending in [["full time", 1, 2], ["golden goal", 2, 3], ["shoot-out", 1, 4]]:  # what, the state before it, the half
+		_clear()
+		m.state = ending[1]
+		m.half = ending[2]
+		late_man.sent_off = false
+		late_man.yellow = false
+		late_man.discipline = m.DISCIPLINE_FULL
+		m._late_cards.append({"by": late_man, "victim": m.away.players[8], "from_behind": false, "spot": c, "left": 0.0})
+		if ending[0] == "golden goal":
+			m._full_time("GOLDEN GOAL")
+		else:
+			m._end_half()
+		var shown: Array = events.filter(func(e): return "card:" in e)
+		print("%s with a card held back: state %d, %s" % [ending[0], m.state, shown])
+		ok = ok and shown.size() == 1 and m.state == (7 if ending[0] == "shoot-out" else 6)
+
 	print("DISCIPLINE TEST PASSED" if ok else "DISCIPLINE TEST FAILED")
 	quit(0 if ok else 1)
 

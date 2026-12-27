@@ -476,8 +476,8 @@ func _stoppage_news() -> String:
 	return "\n".join(lines)
 
 
-## At a stoppage: advantage still running is played, and the cards from advantage played
-## are shown now; a man fouled behind his back is up again.
+## At a stoppage, a penalty or the end: advantage still running is played, and the cards from advantage
+## played are shown now; a man fouled behind his back is up again.
 func _cards_held_over() -> void:
 	if not _advantage.is_empty():
 		_late_cards.append(_advantage)
@@ -561,6 +561,7 @@ func swap_slots(t: Team, a: int, b: int) -> void:
 ## (CpuManager._value); a human gets the substitutions screen. Once per injury; with no subs
 ## left he plays on, limping.
 func _injury_subs() -> void:
+	var ask := false  # one screen, however many are hurt
 	for t in [home, away]:
 		var slots: Array = Team.slots_of(t.formation)
 		for i in t.players.size():
@@ -569,7 +570,7 @@ func _injury_subs() -> void:
 				continue
 			p.injury_seen = true
 			if human_for(t) and (not autoplay or not dugouts.is_empty()):
-				_pause.open_subs()
+				ask = true
 				continue
 			var best: Dictionary = {}
 			for e in t.bench:
@@ -578,6 +579,8 @@ func _injury_subs() -> void:
 					best = e
 			if not best.is_empty():
 				request_sub(t, i, best)
+	if ask:
+		_pause.open_subs()
 
 
 ## Substitutions waiting for the next stoppage made: each sub takes his man's place (slot,
@@ -1631,6 +1634,8 @@ func _call_foul(by: Footballer, victim: Footballer, from_behind: bool) -> void:
 	if in_penalty_area(victim.position, by.team):
 		award_penalty(victim.team)
 	elif _advantage_on(by, victim):
+		if not _advantage.is_empty():  # the one before it is judged at the stoppage too
+			_late_cards.append(_advantage)
 		_advantage = a
 		flash("ADVANTAGE!", ADVANTAGE_TIME)
 		event.emit("advantage", victim.team)
@@ -1777,6 +1782,9 @@ func book(p: Footballer, red: bool) -> void:
 	p.velocity = Vector2.ZERO
 	p.wish = Vector2.ZERO
 	p.touch_cooldown = INF
+	if p in _wall:  # the others close up
+		_wall.erase(p)
+		_wall_spots.pop_back()
 	if ball.holder == p:
 		ball.release()
 	for h in humans:
@@ -1890,7 +1898,7 @@ func offence(p: Footballer, pos: Vector2, kind: String, seen := false) -> void:
 		flash("REF CALLS %s OVER" % p.display_name, 1.5)
 		detail = {"kind": "ref warning", "p1": p}
 		event.emit("ref warning", p.team)
-	if state != State.PLAY and not autoplay and human_for(p.team) != null:
+	if not state in [State.PLAY, State.FULL_TIME] and not autoplay and human_for(p.team) != null:
 		if not _parry.is_empty():  # the one before it is judged now
 			_judge(_parry.p)
 		_parry = {"p": p, "added": added, "left": PARRY_WINDOW}
@@ -2115,6 +2123,7 @@ func award_penalty(attacking: Team, taker: Footballer = null) -> void:
 	flash("PENALTY!", 2.0)
 	play_sfx("long_whistle")
 	event.emit("penalty", attacking)
+	_cards_held_over()  # before the taker's picked: it may be his
 	_penalty_taker = taker if taker else attacking.taker()
 	var box_edge := goal.x - attacking.side * (Pitch.box_depth() + 30.0)
 	for t in [home, away]:
@@ -2218,6 +2227,7 @@ func _full_time(heading: String) -> void:
 	if speed != 1:
 		set_speed(1)
 	stadium.visible = true
+	_cards_held_over()
 	var winner := match_winner()
 	var line := "%s %d - %d %s" % [home.short, home.score, away.score, away.short]
 	if not shootout.is_empty():
@@ -2242,6 +2252,7 @@ func match_winner() -> Team:
 
 
 func _start_shootout() -> void:
+	_cards_held_over()
 	shootout = {home: [], away: []}
 	_shootout_team = away  # the away side kicked off the match: home shoots first
 	state = State.SHOOTOUT

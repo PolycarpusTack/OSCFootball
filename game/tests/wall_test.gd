@@ -1,7 +1,7 @@
 extends SceneTree
 ## The free-kick wall: within 30 m of goal the defenders nearest the ball line up 9.15 m from
 ## it, across the line to the goal (four men from 18 m, two from 28 m), and stand there until
-## the kick; a low shot into it is blocked; from 40 m there's no wall.
+## the kick; a low shot into it is blocked; a man sent off leaves it; from 40 m there's no wall.
 ## godot --headless --path game -s res://tests/wall_test.gd
 
 var m: Node
@@ -57,6 +57,20 @@ func _initialize() -> void:
 			break
 	print("low shot into the wall: blocked %s, wall released %s" % [blocked, m._wall.is_empty()])
 	ok = ok and blocked and m._wall.is_empty()
+
+	# one of them sent off, for the foul that gave it: he's gone for good, and the others close up
+	await _play()
+	m._award_restart("free kick", m.home, spot)
+	var off = m._wall[1]
+	m.book(off, true)
+	await physics_frame
+	await physics_frame
+	var gone: bool = not Pitch.field_rect().has_point(off.position) and not off in m._wall
+	var gaps := []
+	for i in range(1, m._wall.size()):
+		gaps.append(snappedf(m._wall[i].position.distance_to(m._wall[i - 1].position) / m.WALL_GAP, 0.01))
+	print("one of the wall sent off: gone %s; the others stand %s gaps apart" % [gone, gaps])
+	ok = ok and gone and gaps == [1.0, 1.0]
 
 	# 28 m: two; 40 m: none
 	await _play()
