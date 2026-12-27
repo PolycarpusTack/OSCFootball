@@ -13,6 +13,7 @@ func _initialize() -> void:
 		m.get_script().chaos = true
 		m.autoplay = true
 		root.add_child(m)
+		await process_frame  # the teams are there from its _ready on
 		var uses := {}
 		var kept := {}
 		var pending := []

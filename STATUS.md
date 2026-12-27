@@ -203,7 +203,8 @@ features, so they need the pause lifted.
 - **Matches:** the best free-kick taker takes them (now the nearest man); indoors, smaller goals,
   rolling subs, a wall-pass special.
 - **Competitions:** group stages, qualifying rounds, the shoot-out as its own mode.
-- **Chaos:** C.9, a balance pass from playtests; C.8, own art for the moves that borrow standard
+- **Chaos:** C.9, a balance pass from playtests (`SEED=1 GAMES=1 godot --headless --path game --fixed-fps 60 -s res://balance.gd`
+  plays AI matches, about half a minute each, and counts what each move brings); C.8, own art for the moves that borrow standard
   animations (the prompts are ready in `game/brand/sprites/chaos_actions/`). Four drawn moves are unused: Elastic Save, Rubber Boot, Rising Steal, Flying Intercept.
 - **Atmosphere:** music beyond the title screen, fireworks and flags, more stadiums and pitches.
 - **Settings:** gamepad rebinding, HUD toggles, passing and shooting assists.
@@ -225,8 +226,6 @@ features, so they need the pause lifted.
 - `main.gd` is large (3,083 of the 14,374 lines of script).
 - `air_test` fails by chance about 1 time in 25: its winger may pass instead of cross. So does `solid_test`, about
   1 time in 30, with or without FIFA 96's files: its match isn't seeded, and now and then the ball isn't on the keeper's foot as he punts.
-- `game/balance.gd` (C.9: `SEED=1 GAMES=1 godot --headless --path game --fixed-fps 60 -s res://balance.gd`) stops at once:
-  it reads the teams a frame too early. An `await process_frame` after its `add_child` puts it right.
 - The engine probe's `DECISIONS` list lacks "through ball".
 
 ## How to work here
