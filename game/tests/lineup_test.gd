@@ -27,6 +27,22 @@ func _initialize() -> void:
 		club, sheet.xi == first_eleven, sheet.bench.size(), bench_keepers, overlap])
 	ok = ok and sheet.xi == first_eleven and sheet.bench.size() == 7 and bench_keepers == 1 and not overlap
 
+	# a club's players go by different names (bans, goals and cards are kept by name): two of one name
+	# by their full ones, the others as they were
+	var namesakes: Dictionary = lineup.tell_apart({"Club": [{"name": "Blokmans", "full_name": "Jan Blokmans"},
+		{"name": "Snofel", "full_name": "Bo Snofel"}, {"name": "Blokmans", "full_name": "Piet Blokmans"}]})
+	var called: Array = namesakes.Club.map(func(e): return e.name)
+	var clubs_with_two := []
+	var squads: Dictionary = lineup.squads()
+	for club_name in squads:
+		var names := {}
+		for e in squads[club_name]:
+			names[e.name] = true
+		if names.size() != squads[club_name].size():
+			clubs_with_two.append(club_name)
+	print("namesakes: %s; clubs with two of one name: %s" % [called, clubs_with_two])
+	ok = ok and called == ["Jan Blokmans", "Snofel", "Piet Blokmans"] and clubs_with_two.is_empty()
+
 	for f in ["4-3-3", "4-5-1", "5-3-2"]:
 		var xi: Array = lineup.refit(squad, sheet.xi, f)
 		var same := xi.duplicate()

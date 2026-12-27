@@ -43,7 +43,20 @@ static func squads() -> Dictionary:
 	if made_up():
 		return PlaceholderSquads.all()
 	var data = JSON.parse_string(FileAccess.get_file_as_string(SQUADS))
-	return data if data is Dictionary else {}
+	return tell_apart(data) if data is Dictionary else {}
+
+
+## Players of one club with the same name go by their full names: bans, injuries, goals and cards are
+## kept by name. (WikidataNames sees to it for the made-up players.)
+static func tell_apart(squads: Dictionary) -> Dictionary:
+	for club in squads:
+		var count := {}
+		for e in squads[club]:
+			count[e.name] = count.get(e.name, 0) + 1
+		for e in squads[club]:
+			if count[e.name] > 1:
+				e.name = e.full_name
+	return squads
 
 
 ## How well a player listed at `pos` suits a slot played at `slot_pos`, 0..1. Only keepers keep
