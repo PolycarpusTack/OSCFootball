@@ -2,14 +2,14 @@ class_name SaveGame
 extends RefCounted
 ## Saved competitions: three slots, one JSON file each in user://saves/ (ADR-002,
 ## docs/gpm/backlog-player.md): {version, saved (the date), competition (Competition.to_dict())}. A save
-## is written to a .tmp file first and then renamed over the slot, so a write that breaks off
-## leaves the old save. A file that doesn't read (bad JSON, another version) is refused: null.
+## is written to a .tmp file first, read back, and then renamed over the slot, so a write that breaks
+## off leaves the old save. A file that doesn't read (bad JSON, another version) is refused: null.
 
 const SLOTS := 3
 const VERSION := 1
 
 static var dir := "user://saves"  # tests point it elsewhere
-static var fail_writes := false  # tests: the next writes break off halfway
+static var fail_writes := false  # tests: the next writes break off halfway, as on a full disk
 
 
 static func path(slot: int) -> String:
@@ -25,12 +25,12 @@ static func save(slot: int, competition: Competition) -> bool:
 	if f == null:
 		push_error("SaveGame: can't write %s" % tmp)
 		return false
-	if fail_writes:
-		f.store_string(text.left(text.length() / 2))
-		f.close()
-		return false
-	f.store_string(text)
+	f.store_string(text.left(text.length() / 2) if fail_writes else text)
 	f.close()
+	if FileAccess.get_file_as_string(tmp) != text:  # a full disk: only now does it show
+		push_error("SaveGame: %s wasn't written whole; the old save stays" % tmp)
+		DirAccess.remove_absolute(tmp)
+		return false
 	return DirAccess.rename_absolute(tmp, path(slot)) == OK
 
 
