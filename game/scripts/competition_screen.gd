@@ -4,7 +4,7 @@ extends Control
 ## with one gold button, how you stand and who can't play. At full time the match hands its result
 ## back (Competition.finish, from Match._leave_full_time) and the screen shows the next round.
 ## Saved every time it shows, and when a match is left before its end, which loses it (Match.leave).
-## Esc goes back to the title.
+## A save that fails is told. Esc goes back to the title.
 
 const TITLE := "res://scenes/title.tscn"
 const MATCH := "res://scenes/main.tscn"
@@ -14,6 +14,7 @@ const RIGHT := 720.0  # the first page's second column
 const RED := Color(1, 0.5, 0.45)
 
 var page := 0
+var _saved := true  # the last _save() worked
 var _body := Control.new()  # everything but the list, rebuilt on each refresh
 var _frame := MenuFrame.new()
 var _list := MenuList.new()
@@ -48,6 +49,15 @@ func _choose(id: String) -> void:
 	match id:
 		"title": _leave()
 		"lineup": get_tree().change_scene_to_file(TeamManager.SCENE)
+
+
+## The screen's name, where you are (or, in red, that it couldn't be saved) and the keys that work
+## here, `keys` the page's own.
+func _head(name_: String, where: String, keys: Array) -> void:
+	if not _saved:
+		where = "NOT SAVED: is the disk full? The slot hasn't changed. It tries again when this screen opens"
+	_frame.say(name_, where, keys + [["Tab", "other page"], ["Esc", "title, it's saved" if _saved else "title, not saved"]])
+	_frame.where.add_theme_color_override("font_color", MenuFrame.GREY if _saved else RED)
 
 
 func _show_page(which: int) -> void:

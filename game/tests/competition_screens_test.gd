@@ -5,7 +5,7 @@ extends SceneTree
 ## saves a swap at once and can be reset; the substitutions ask for one and call it off. A match plays by
 ## the competition's rules (outdoors, everything normal, the half length picked with it and saved),
 ## not by the last friendly's, which come back afterwards; Start on a slot in use asks before it
-## replaces the save; a season's match left before its end is lost 0-3.
+## replaces the save; a season's match left before its end is lost 0-3. A save that fails is told.
 ## godot --headless --path game -s res://tests/competition_screens_test.gd
 
 const DIR := "user://saves_screens_test"
@@ -185,6 +185,9 @@ func _initialize() -> void:
 	await pick("title")
 	check(at() == "title" and M.competition == null, "back to the title")
 
+	for kind in ["cup", "season"]:
+		await _not_saved(M, save, kind)
+
 	# substitutions: asked for, called off, and the list keeps its place
 	M.players = 1
 	var m: Node = load("res://scenes/main.tscn").instantiate()
@@ -283,6 +286,27 @@ func _leave_season(M: GDScript, save: GDScript, m: Node) -> void:
 			"a season's match left (%s) [round, won, lost, for, against, my scorer counts, ratings, banned]: %s" % [how, line])
 		check(saved.rounds[0].all(func(g): return not g.result.is_empty()) and not f.result.is_empty(), "the round is closed (%s)" % how)
 		M.leave_competition()
+
+
+## A full disk: the screen says it isn't saved, in words and at Esc, until a save works.
+func _not_saved(M: GDScript, save: GDScript, kind: String) -> void:
+	_clean(save)
+	var told := func() -> Array: return ["NOT SAVED" in current_scene._frame.where.text, current_scene._frame._keys.back()[1]]
+	load("res://scripts/competition_menu.gd").page = 1 if kind == "cup" else 0
+	await open("competitions")
+	save.fail_writes = true
+	await pick("start")
+	check(at() == kind and save.load_slot(1) == null and told.call() == [true, "title, not saved"], "%s: a failed save is told: %s" % [kind, told.call()])
+	var line: Label = current_scene._frame.where
+	check(line.position.x + line.get_minimum_size().x < current_scene._frame._tab_rects()[0].position.x, "%s: clear of the pages' tabs" % kind)
+	await key(KEY_TAB)
+	check(told.call() == [true, "title, not saved"], "%s: on the next page too" % kind)
+	current_scene._show_page(0)
+	save.fail_writes = false
+	await pick("lineup")
+	await key(KEY_ESCAPE)
+	check(at() == kind and save.load_slot(1) != null and told.call() == [false, "title, it's saved"], "%s: back from the line-up it's saved: %s" % [kind, told.call()])
+	M.leave_competition()
 
 
 func _clean(save: GDScript) -> void:

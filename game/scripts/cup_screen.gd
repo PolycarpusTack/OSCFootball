@@ -12,7 +12,7 @@ static var slot := 1  # the cup's save slot
 
 
 func _save() -> void:
-	SaveGame.save(slot, Match.competition)
+	_saved = SaveGame.save(slot, Match.competition)
 
 
 func _pages() -> Array:
@@ -27,7 +27,7 @@ func _refresh() -> void:
 		_next(cup)
 	else:
 		_draw_bracket(cup)
-	_frame.say("Cup", cup.last_human_round() if cup.knocked_out() and not cup.done else cup.status(), ([["↑/↓", "choose"], ["Space", "go"]] if page == 0 else []) + [["Tab", "other page"], ["Esc", "title, it's saved"]])
+	_head("Cup", cup.last_human_round() if cup.knocked_out() and not cup.done else cup.status(), [["↑/↓", "choose"], ["Space", "go"]] if page == 0 else [])
 	_frame.tabs(_pages(), page)
 
 

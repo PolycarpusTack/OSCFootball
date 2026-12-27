@@ -19,7 +19,7 @@ var _shown := 0  # the round on the results page
 
 func _save() -> void:
 	var season := Match.competition as Season
-	SaveGame.save(slot, season)
+	_saved = SaveGame.save(slot, season)
 	_shown = maxi(0, season.round - 1)  # the last one played
 
 
@@ -36,9 +36,8 @@ func _refresh() -> void:
 		1: _table(season)
 		2: _results(season)
 		3: _stats(season)
-	_frame.say("Season", "Champions: %s" % season.winner if season.done else "Round %d of %d" % [season.round + 1, season.rounds.size()],
-		([["↑/↓", "choose"], ["Space", "go"]] if page == NEXT else [["←/→", "other round"]] if page == RESULTS else [])
-		+ [["Tab", "other page"], ["Esc", "title, it's saved"]])
+	_head("Season", "Champions: %s" % season.winner if season.done else "Round %d of %d" % [season.round + 1, season.rounds.size()],
+		([["↑/↓", "choose"], ["Space", "go"]] if page == NEXT else [["←/→", "other round"]] if page == RESULTS else []))
 	_frame.tabs(_pages(), page)
 
 
