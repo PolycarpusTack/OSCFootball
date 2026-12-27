@@ -1,12 +1,13 @@
-# Status: both lines of work merged (2026-12-27)
+# Status: both lines of work merged, the review's six bugs fixed (2026-12-27)
 
 ## Where things stand
 
-- **Two lines of work are now one**, on the local branch `merge/A-cup-into-zonder-fifa96` (folder
-  `~/Claude/oscf-merge`), **not pushed**: `claude/start-zonder-fifa96` as of `3f0d3f3` (2026-12-26: playing
+- **Two lines of work are now one**, on `main` and on GitHub since 2026-12-27 (`06266b8`, also the branch
+  `merge/A-cup-into-zonder-fifa96`): `claude/start-zonder-fifa96` as of `3f0d3f3` (2026-12-26: playing
   without FIFA 96's files, the new menus, the manager match, the new 3D motion) with
   `feature/A-cup` (`46db745`, 2026-12-22: the quality pass and the review's fixes) brought into it. Both
-  branches are as they were; `main`, `origin/main` and `origin/feature/A-cup` are at `f60a37a`.
+  branches are as they were.
+- **The six bugs from the review of 2026-12-26 are fixed**, on `main` too: see "The six bugs" below.
 - **Where both had done the same thing**, the first one's version stands (menus, line-up of a side with
   men missing, the title's intro). From the second came what it alone had: see "The quality pass" and
   "The review" below.
@@ -18,8 +19,8 @@
     Instructions, league season, injuries, replays, Tactic Slots;
   - polish slice 1, menus, fonts, commentary (`docs/gpm/backlog-polish.md`);
   - polish slice 2, the match engine for Pixel and 3D (`docs/gpm/backlog-polish.md`, ADR-005).
-- **Tests:** all 58 pass, both without FIFA 96's files (as GitHub has it) and with them. `air_test` can
-  fail by chance (8). In the Pixel edition a match starts with a few harmless `"fd" is null` font errors,
+- **Tests:** all 58 pass, both without FIFA 96's files (as GitHub has it) and with them. `air_test` and
+  `solid_test` can fail by chance (8). In the Pixel edition a match starts with a few harmless `"fd" is null` font errors,
   as it did on `claude/start-zonder-fifa96`.
 - **Builds**, both from `5d6d281`, so **without anything of 2026-12-25** (no new menus, no manager match):
   - `build/OSCF.x86_64` started cleanly;
@@ -29,6 +30,17 @@
   git-ignored.
 - **Another worktree** is at `~/Claude/oscf-c9` (branch `c9-balance`). It isn't from this work;
   leave it alone unless you say otherwise.
+
+## The six bugs (2026-12-27)
+
+| Bug | Now | Test |
+|---|---|---|
+| A full disk destroyed the save | The new save is read back before it replaces the old one | `save_test` |
+| A man sent off stayed in the wall | He leaves it, and the others close up | `wall_test` |
+| An advantage outlived a penalty; a second advantage lost the first one's card | A penalty ends the advantage; both cards come at the stoppage | `discipline_test` |
+| A card held back was lost at full time | It's shown at the end, golden goal and shoot-out too | `discipline_test` |
+| Two injuries opened two substitution screens | One | `injury_test` |
+| Two men of one club with the same name shared their bans, goals and cards | Both go by their full names (`Lineup.tell_apart`). In a season saved before, what stood under the shared name stays under it: a ban lapses | `lineup_test` |
 
 ## Done 2026-12-25 and 26 (branch `claude/start-zonder-fifa96`)
 
@@ -198,17 +210,9 @@ features, so they need the pause lifted.
   made-up players, so a build made without them would do; decide separately about the EA ratings,
   photos, crests and real names.
 
-### 7. Bugs found in the review of 2026-12-26, not fixed yet
+### 7. Left over from the six bugs
 
-Each was made to happen on the merged code too.
-- A full disk destroys the save (`save_game.gd` doesn't check that the new one was written whole before
-  it replaces the old one).
-- A man sent off can stay in the wall at the free kick.
-- An advantage outlives a penalty, and a second advantage loses the first one's card.
-- A card held back for play to go on is lost at full time.
-- Two injuries at once open two substitution screens.
-- Bans and injuries go by name: two men of one club with the same name (Charleroi's Cissés, Kortrijk's
-  De Smets) both miss the match.
+- When a save fails (a full disk), the old one stays but nobody is told: the screen still says "it's saved".
 
 ### 8. Small fixes and technical debt
 
@@ -218,8 +222,9 @@ Each was made to happen on the merged code too.
 - The TACTICS page's pitch drawing doesn't show what the instructions do.
 - Out of date: "Known simplifications" in `README.md` and `game/README.md` (the wall, advantage,
   cards and offside exist), and some statuses in `ROADMAP.md` (volume, the indoor hall).
-- `main.gd` is large (3,072 of the 14,341 lines of script).
-- `air_test` fails by chance about 1 time in 25: its winger may pass instead of cross.
+- `main.gd` is large (3,083 of the 14,365 lines of script).
+- `air_test` fails by chance about 1 time in 25: its winger may pass instead of cross. So does `solid_test`, about
+  1 time in 30 (seen with FIFA 96's files): its match isn't seeded, and now and then the ball isn't on the keeper's foot as he punts.
 - The engine probe's `DECISIONS` list lacks "through ball".
 
 ## How to work here
@@ -243,16 +248,15 @@ Each was made to happen on the merged code too.
 Paste this into a new session in `~/Claude/Games/OSCF`:
 
 ```
-Read STATUS.md in the repo root and pick up where we left off (2026-12-27: feature/A-cup merged into the
-claude/start-zonder-fifa96 line, on the local branch merge/A-cup-into-zonder-fifa96).
-1. Check git: has that branch been pushed or merged to main yet? Did claude/start-zonder-fifa96 get
-   anything after 3f0d3f3?
+Read STATUS.md in the repo root and pick up where we left off (2026-12-27: both lines of work merged into
+main, the review's six bugs fixed there).
+1. Check git: is main pushed, and did claude/start-zonder-fifa96 get anything after 3f0d3f3?
 2. If other Claude sessions are running (ListAgents), coordinate before touching the working
    tree. Leave ~/Claude/oscf-c9 alone.
 3. Ask me what I found playtesting the build ("Open / next", 1) and fix that first.
 4. Then ask whether features are still paused. If not, the proposal is N-1 (rematch / swap
    sides), N-2 (half-time panel), N-7 (quick match, random clubs), N-4 (shoot-out tally) and
    N-8 (banners), from docs/gpm/backlog-player.md: a failing test first, one story at a time.
-   If they are, offer the bugs ("Open / next", 7), the small fixes (8) or slice 3 (5).
+   If they are, offer the small fixes ("Open / next", 7 and 8) or slice 3 (5).
 Run Godot tests at most 2 at a time. Commit and push only when I say so.
 ```
