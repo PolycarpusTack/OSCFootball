@@ -20,22 +20,25 @@
   - polish slice 1, menus, fonts, commentary (`docs/gpm/backlog-polish.md`);
   - polish slice 2, the match engine for Pixel and 3D (`docs/gpm/backlog-polish.md`, ADR-005).
 - **Tests:** all 58 pass, both without FIFA 96's files (as GitHub has it) and with them. `air_test` and
-  `solid_test` can fail by chance (8). In the Pixel edition a match starts with a few harmless `"fd" is null` font errors,
+  `solid_test` can fail by chance (7). In the Pixel edition a match starts with a few harmless `"fd" is null` font errors,
   as it did on `claude/start-zonder-fifa96`.
-- **Builds**, both from `5d6d281`, so **without anything of 2026-12-25** (no new menus, no manager match):
-  - `build/OSCF.x86_64` started cleanly;
+- **Builds**, both of 2026-12-27 from `d695b84`, with everything above:
+  - `build/OSCF.x86_64` starts cleanly and plays in all three player arts;
   - `build/OSCF.exe` has the same code, but has never been run (no Windows or Wine here).
+
+  The builds of 2026-12-22 (`5d6d281`) are in `build/old-2026-12-22/`.
 
   Both hold FIFA 96's assets: keep them private, never upload or share them. `build/` is
   git-ignored.
 - **Another worktree** is at `~/Claude/oscf-c9` (branch `c9-balance`). It isn't from this work;
-  leave it alone unless you say otherwise.
+  leave it alone unless you say otherwise. Its branch and its loose files (`game/balance.gd`, the art prompts in
+  `game/brand/sprites/chaos_actions/`) are in `main` too. Git doesn't work inside it: it points to the project's old folder.
 
 ## The six bugs (2026-12-27)
 
 | Bug | Now | Test |
 |---|---|---|
-| A full disk destroyed the save | The new save is read back before it replaces the old one | `save_test` |
+| A full disk destroyed the save | The new save is read back before it replaces the old one. The cup's and the season's screen say so in red when a save fails (they said "it's saved") | `save_test`, `competition_screens_test` |
 | A man sent off stayed in the wall | He leaves it, and the others close up | `wall_test` |
 | An advantage outlived a penalty; a second advantage lost the first one's card | A penalty ends the advantage; both cards come at the stoppage | `discipline_test` |
 | A card held back was lost at full time | It's shown at the end, golden goal and shoot-out too | `discipline_test` |
@@ -136,7 +139,7 @@ plans' own: S, M, L.
 **Proposed next, waiting for your yes:** your playtest, then N-1, N-2, N-7, N-4 and N-8. They're
 features, so they need the pause lifted.
 
-### 1. Playtest (make a new build first)
+### 1. Playtest (the builds of 2026-12-27)
 
 - the new menus, with a real gamepad too (only tried with made-up button presses);
 - the manager match: its prices, odds and times are first guesses; highlights only and the crowd sound,
@@ -155,7 +158,6 @@ features, so they need the pause lifted.
 - Manager mode after the one match: a career, or not (`docs/gpm/backlog-manager.md`).
 - N-14 shielding: which key.
 - F-5, saving a goal to disk: on hold, because it's a large job.
-- Push, and merge to `main`?
 - The deviations listed in `docs/gpm/state/phase-*.md`, still awaiting your review.
 
 ### 3. Player backlog (A–G are done)
@@ -202,7 +204,7 @@ features, so they need the pause lifted.
   rolling subs, a wall-pass special.
 - **Competitions:** group stages, qualifying rounds, the shoot-out as its own mode.
 - **Chaos:** C.9, a balance pass from playtests; C.8, own art for the moves that borrow standard
-  animations. Four drawn moves are unused: Elastic Save, Rubber Boot, Rising Steal, Flying Intercept.
+  animations (the prompts are ready in `game/brand/sprites/chaos_actions/`). Four drawn moves are unused: Elastic Save, Rubber Boot, Rising Steal, Flying Intercept.
 - **Atmosphere:** music beyond the title screen, fireworks and flags, more stadiums and pitches.
 - **Settings:** gamepad rebinding, HUD toggles, passing and shooting assists.
 - **Modifiers:** big heads, curve ball.
@@ -210,21 +212,21 @@ features, so they need the pause lifted.
   made-up players, so a build made without them would do; decide separately about the EA ratings,
   photos, crests and real names.
 
-### 7. Left over from the six bugs
-
-- When a save fails (a full disk), the old one stays but nobody is told: the screen still says "it's saved".
-
-### 8. Small fixes and technical debt
+### 7. Small fixes and technical debt
 
 - A crash or a killed process mid-match keeps the save from before it, so that match can be replayed
   instead of being lost 0-3.
+- Quitting a match from the pause menu with a full disk: the loss isn't saved and nobody is told, so the match
+  can be replayed.
 - TD-S1: the facing still flicks back within 0.4 s 4.2 times a player-minute (was 7.2).
 - The TACTICS page's pitch drawing doesn't show what the instructions do.
 - Out of date: "Known simplifications" in `README.md` and `game/README.md` (the wall, advantage,
   cards and offside exist), and some statuses in `ROADMAP.md` (volume, the indoor hall).
-- `main.gd` is large (3,083 of the 14,365 lines of script).
+- `main.gd` is large (3,083 of the 14,374 lines of script).
 - `air_test` fails by chance about 1 time in 25: its winger may pass instead of cross. So does `solid_test`, about
-  1 time in 30 (seen with FIFA 96's files): its match isn't seeded, and now and then the ball isn't on the keeper's foot as he punts.
+  1 time in 30, with or without FIFA 96's files: its match isn't seeded, and now and then the ball isn't on the keeper's foot as he punts.
+- `game/balance.gd` (C.9: `SEED=1 GAMES=1 godot --headless --path game --fixed-fps 60 -s res://balance.gd`) stops at once:
+  it reads the teams a frame too early. An `await process_frame` after its `add_child` puts it right.
 - The engine probe's `DECISIONS` list lacks "through ball".
 
 ## How to work here
@@ -257,6 +259,6 @@ main, the review's six bugs fixed there).
 4. Then ask whether features are still paused. If not, the proposal is N-1 (rematch / swap
    sides), N-2 (half-time panel), N-7 (quick match, random clubs), N-4 (shoot-out tally) and
    N-8 (banners), from docs/gpm/backlog-player.md: a failing test first, one story at a time.
-   If they are, offer the small fixes ("Open / next", 7 and 8) or slice 3 (5).
+   If they are, offer the small fixes ("Open / next", 7) or slice 3 (5).
 Run Godot tests at most 2 at a time. Commit and push only when I say so.
 ```
